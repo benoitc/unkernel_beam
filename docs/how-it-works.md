@@ -156,6 +156,29 @@ accesses after it: not worth it here.
 They come from the module's `unkernel.initrd` and `unkernel.cmdline` custom
 sections, as the SDK reads them.
 
+## Two kernels
+
+The host boots unkernel's Linux kernel, or with `kernel => freebsd` the
+FreeBSD kernel of [stass/freebsd-unkernel](https://github.com/stass/freebsd-unkernel),
+which runs FreeBSD/arm64 programs on the same aarch64 emulator. The FreeBSD
+kernel imports 28 functions, all of them among the Linux kernel's, so the
+host serves it as it is. What differs is in `uk_vm`'s kernel profile:
+
+- It carries no custom sections: no initrd, command line or data-disk
+  template. Its root is `freebsd-minimal.uzip`, a UFS image under
+  geom_uzip, as the first disk, which its arguments name
+  (`vfs.root.mountfrom=ufs:/dev/kwblk0.uzip`, kenv through the WASI
+  arguments). Its data disk starts blank, and the image's `rc.d/kwdata`
+  formats it on the first boot.
+- It exports no `linux_banner`, and prints its own banner.
+- It has no `kw_resume` yet, so a snapshot is refused
+  (`kernel_cannot_resume`), and no 9p client over vsock, so `mount/3,4`
+  answers `enotsup`. Both wait for upstream.
+
+`make freebsd` fetches the kernel and the image from the project's page,
+which keeps no versions: the Makefile pins the build (its commits) and both
+files (their SHA-256).
+
 ## Modules
 
 | module | what it does | tested by |
