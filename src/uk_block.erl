@@ -38,6 +38,9 @@ through the image's size and mtime, another program.
 -define(F_FLUSH, 2).
 
 -define(HASH_CHUNK, (1 bsl 20)).
+%% A data disk for a kernel without a template: blank, for the guest to
+%% format, and as large as the FreeBSD boot page's.
+-define(BLANK_DISK, (8 bsl 30)).
 
 %% `gen': `{Uid, Generation}' once a snapshot has included the disk, read
 %% from its sidecar; `armed': the next write raises the generation first.
@@ -267,7 +270,9 @@ absolute(Path) -> unicode:characters_to_binary(filename:absname(Path)).
 -doc """
 Make the data disk `Path` from `Template`, the kernel's `unkernel.datadisk`
 section: a 4 GiB ext4 file system labelled `kwdata`, written as a sparse
-file, so it takes a few megabytes on the host until the guest fills it. A
+file, so it takes a few megabytes on the host until the guest fills it.
+With no template (`<<>>`), as the FreeBSD kernel has none, the disk is
+8 GiB of zeros, sparse too, which that guest formats on its first boot. A
 file that is already there is kept as it is, never replaced: it may hold
 the guest's changes.
 """.
@@ -275,6 +280,7 @@ the guest's changes.
 data_disk(Path, Template) ->
     case filelib:is_file(Path) of
         true -> ok;
+        false when Template =:= <<>> -> make_data_disk(Path, {?BLANK_DISK, 4096, []});
         false -> make_data_disk(Path, kwsparse(maybe_gunzip(Template)))
     end.
 
