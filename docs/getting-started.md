@@ -24,8 +24,7 @@ make shell    # compiles, then an Erlang shell with everything loaded
 ```
 
 `boot/1` returns once the kernel has started; it keeps booting in the
-background. The machine is linked to your shell, and one machine runs per
-node.
+background. The machine is linked to your shell.
 
 ## Run a program
 
@@ -90,10 +89,27 @@ with its exit status.
 You get everything the console printed since boot first, then what comes,
 as `{unkernel_output, Vm, Bytes}`.
 
+## Run several machines
+
+Call `boot/1` again for another machine. Each one has its own memory,
+disks, console and network, and they run at the same time:
+
+```erlang
+15> {ok, Vm2} = unkernel_beam:boot(#{}).
+16> {ok, #{stdout := <<"Linux\n">>}} = unkernel_beam:exec(Vm2, "uname", ["-s"], #{timeout => 600000}).
+17> unkernel_beam:stop(Vm2).
+```
+
+A machine runs one task at a time, so it keeps at most one core busy.
+Each one adds about 1 GB to the node with the kernel's compiled code
+(`make unit`), and 1.3 GB without. Give each machine its own data disk and
+its own console port: two machines writing to one disk break its file
+system.
+
 ## Stop
 
 ```erlang
-15> unkernel_beam:stop(Vm).
+18> unkernel_beam:stop(Vm).
 ok
 ```
 

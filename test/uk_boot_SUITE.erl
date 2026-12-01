@@ -17,7 +17,8 @@ only when `UNKERNEL_BOOT=1` is set and `priv/unkernel.wasm` is there
          connect_reaches_a_guest_tcp_port/1, mount_shares_a_directory/1,
          read_only_mount_refuses_writes/1, console_round_trip/1,
          net_is_configured_by_dhcp/1, net_reaches_a_host_server/1,
-         net_resolves_names/1, park_cycles_keep_one_process_a_task/1]).
+         net_resolves_names/1, park_cycles_keep_one_process_a_task/1,
+         two_machines_run_side_by_side/1]).
 
 suite() -> [{timetrap, {minutes, 30}}].
 
@@ -27,7 +28,7 @@ all() ->
      connect_reaches_a_guest_tcp_port, mount_shares_a_directory,
      read_only_mount_refuses_writes, console_round_trip,
      net_is_configured_by_dhcp, net_reaches_a_host_server, net_resolves_names,
-     park_cycles_keep_one_process_a_task].
+     park_cycles_keep_one_process_a_task, two_machines_run_side_by_side].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -174,17 +175,46 @@ console_round_trip(Config) ->
 %% process must go, or every cycle leaves the machine's tasks behind.
 park_cycles_keep_one_process_a_task(Config) ->
     Vm = vm(Config),
-    #{tasks := Before} = uk_vm:info(),
+    #{tasks := Before} = uk_vm:info(Vm),
     Cycle = "echo 1 > /proc/kwpark; sleep 1; cat /proc/kwpark",
     [begin
          {ok, #{stdout := Out, exit_code := 0}} =
              unkernel_beam:exec(Vm, "sh", ["-c", Cycle], #{user => 0}),
          {match, _} = re:run(Out, <<"result 0 ">>)
      end || _ <- [1, 2, 3]],
-    #{tasks := After} = uk_vm:info(),
+    #{tasks := After} = uk_vm:info(Vm),
     ct:log("tasks before ~b, after three cycles ~b", [Before, After]),
     true = After =< Before + 3,
     {ok, #{exit_code := 0}} = unkernel_beam:exec(Vm, "true", []).
+
+%% A second machine boots beside the first and is a machine of its own: its
+%% own files and its own console, both run at once, and killing it leaves
+%% the first running and takes its instance away.
+two_machines_run_side_by_side(Config) ->
+    Vm = vm(Config),
+    Port = free_port(),
+    {ok, Vm2} = unkernel_beam:boot(#{console => {tcp, Port}}),
+    Wait = #{timeout => timer:minutes(20)},
+    {ok, #{exit_code := 0}} =
+        unkernel_beam:exec(Vm2, "sh", ["-c", "echo two > /tmp/which"], Wait),
+    {ok, #{exit_code := 0}} = unkernel_beam:exec(Vm, "sh", ["-c", "echo one > /tmp/which"]),
+    {ok, #{stdout := <<"two\n">>}} = unkernel_beam:exec(Vm2, "cat", ["/tmp/which"]),
+    {ok, #{stdout := <<"one\n">>}} = unkernel_beam:exec(Vm, "cat", ["/tmp/which"]),
+    Self = self(),
+    _ = [spawn_link(fun() ->
+                            Self ! {done, V, unkernel_beam:exec(V, "sh", ["-c", "seq 3000 | tail -n 1"])}
+                    end) || V <- [Vm, Vm2]],
+    _ = [receive {done, V, {ok, #{stdout := <<"3000\n">>}}} -> ok
+         after 300000 -> ct:fail({no_answer, V})
+         end || V <- [Vm, Vm2]],
+    {ok, S} = gen_tcp:connect({127, 0, 0, 1}, Port, [binary, {active, false}]),
+    ok = gen_tcp:send(S, <<"echo console-$((40+3))\n">>),
+    ok = recv_until(S, <<"console-43\r\n">>, <<>>),
+    ok = gen_tcp:close(S),
+    unlink(Vm2),
+    exit(Vm2, kill),
+    ok = forgotten(Vm2, 50),
+    {ok, #{stdout := <<"one\n">>}} = unkernel_beam:exec(Vm, "cat", ["/tmp/which"]).
 
 %%% ------------------------------------------------------------- helpers ---
 
@@ -222,6 +252,31 @@ connect_retry(Vm, N) ->
     case unkernel_beam:connect(Vm, 8000) of
         {ok, C} -> C;
         {error, econnrefused} -> timer:sleep(2000), connect_retry(Vm, N - 1)
+    end.
+
+forgotten(Vm, 0) -> ct:fail({kept, Vm});
+forgotten(Vm, N) ->
+    case persistent_term:get({uk_vm, Vm}, undefined) of
+        undefined -> ok;
+        _ -> timer:sleep(100), forgotten(Vm, N - 1)
+    end.
+
+free_port() ->
+    {ok, L} = gen_tcp:listen(0, [{ip, loopback}]),
+    {ok, Port} = inet:port(L),
+    ok = gen_tcp:close(L),
+    Port.
+
+recv_until(S, Needle, Acc) ->
+    case gen_tcp:recv(S, 0, 120000) of
+        {ok, B} ->
+            All = <<Acc/binary, B/binary>>,
+            case binary:match(All, Needle) of
+                nomatch -> recv_until(S, Needle, All);
+                _ -> ok
+            end;
+        {error, Why} ->
+            ct:fail({console, Why, Acc})
     end.
 
 wait_for(Needle, Acc) ->

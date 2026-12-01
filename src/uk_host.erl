@@ -6,7 +6,7 @@ console and a vsock device.
 
 Every function here runs in the task process that is executing wasm, inside
 the host call. It reaches guest memory through the call's context and the
-machine's shared state through `uk_vm`.
+shared state of the task's machine through `uk_vm`.
 
 The vsock device moves whole packets: the guest's sends go to the host's
 end (`uk_vsock`), and the packets that end queues on `uk_vm` are read back
@@ -539,7 +539,7 @@ u32(V) -> V band 16#FFFFFFFF.
 put64(Ctx, P, V) -> ok = wasm:write_memory(Ctx, P, <<V:64/little>>).
 
 console() -> maps:get(console, context()).
-context() -> persistent_term:get({uk_vm, context}).
+context() -> uk_vm:context().
 
 results(#module{types = Types}, T) ->
     #subtype{body = #functype{results = Rs}} = lists:nth(T + 1, Types),

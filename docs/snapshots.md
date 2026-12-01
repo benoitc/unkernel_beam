@@ -60,8 +60,8 @@ ok = unkernel_beam:snapshot(Vm, "alpine-jq.snap", #{stop => true}),
 
 Every restore of the file starts the same machine, and the kernel reseeds
 its random numbers each time, so two restored machines do not draw the
-same ones. One machine runs per node: to run several from one file, start
-each in a node of its own.
+same ones. Restore the file once for each machine you want, in one node
+or in several.
 
 ## With a data disk
 
