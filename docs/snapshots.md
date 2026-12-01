@@ -6,6 +6,12 @@ time, or to start from a machine you prepared once: packages installed,
 files in place, programs running. A restored machine takes up where the
 saved one was, with its programs, its memory and its clock.
 
+![A machine saved, then restored: its file, its clock and its host
+directory are still there](assets/snapshots.gif)
+
+`escript scripts/snapshot-demo.escript` runs those steps on your machine,
+and `vhs scripts/snapshot-demo.tape` records them.
+
 ## Save a machine
 
 ```erlang
