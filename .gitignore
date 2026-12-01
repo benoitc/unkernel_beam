@@ -8,4 +8,9 @@ priv/unkernel-*.tgz
 erl_crash.dump
 doc/
 priv/unkernel.wasm.unit
+priv/freebsd.wasm
+priv/freebsd.wasm.unit
+priv/freebsd.version
+priv/freebsd-minimal.uzip
+priv/*.part
 _checkouts/
