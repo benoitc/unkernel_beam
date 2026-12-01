@@ -18,7 +18,9 @@ A snapshot of the machine keeps the mounts (`snapshot/1`, `restore/2`):
 each session's export, message size and fids, and the vsock connection
 it runs on, which the restored guest keeps too. A file a fid had open is
 opened again by its path; when it is gone, or another file now has the
-name, the fid answers `ESTALE`.
+name, the fid answers `ESTALE`. Another file is told by its inode: one
+created after the first was deleted may get the same inode back, and then
+counts as the same file.
 
 ## What the guest can reach
 

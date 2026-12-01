@@ -228,8 +228,12 @@ session_survives_a_restore(Config) ->
     3 = length(Fids),
     %% The old host is gone, and the guest's file was replaced.
     [begin unlink(P), exit(P, kill) end || P <- [?config(p9, Config), ?config(vsock, Config)]],
-    ok = file:delete(filename:join(Share, "swapped.txt")),
-    ok = file:write_file(filename:join(Share, "swapped.txt"), <<"new">>),
+    %% Replaced as an editor does: the new file is written beside the old
+    %% one and renamed over it, so it cannot get the old one's inode. Deleted
+    %% first, the new file may get it back (ext4 does), and then it is the
+    %% same file to the restore (uk_9p).
+    ok = file:write_file(filename:join(Share, "swapped.new"), <<"new">>),
+    ok = file:rename(filename:join(Share, "swapped.new"), filename:join(Share, "swapped.txt")),
     Self = self(),
     {ok, V2} = uk_vsock:start_link(fun(P) -> Self ! {to_guest, P} end),
     {ok, P2} = uk_9p:start_link(V2),
