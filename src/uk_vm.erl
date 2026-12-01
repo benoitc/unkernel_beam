@@ -27,7 +27,7 @@ the machine's instance in `persistent_term` under the machine's pid.
 -behaviour(gen_server).
 
 -export([start_link/1, stop/1]).
--export([input/2, console_size/3, console/1, vsock/1, ninep/1, info/1]).
+-export([input/2, console_size/3, console/1, vsock/1, ninep/1, info/1, context/1]).
 -export([switch/5, idle/1, unidle/1, read_stdin/1, stdin_queued/0,
          take_irqs/0, open/1, read_file/2, close/1, file_size/1,
          halt/1, stderr/1, info/0, context/0]).
@@ -71,7 +71,7 @@ the machine's instance in `persistent_term` under the machine's pid.
              vsock, vsock_rx = queue:new(), ninep, block,
              net, net_rx = queue:new(),
              kernel, machine, resumable = false, snapshot, vsock_dev,
-             heap_words = ?TASK_HEAP_WORDS}).
+             heap_words = ?TASK_HEAP_WORDS, jit}).
 
 %% The guest's MAC, the SDK's.
 -define(MAC, <<16#52, 16#54, 0, 16#12, 16#34, 16#56>>).
@@ -171,7 +171,10 @@ What the host functions read without a message: the instance, the devices'
 processes, the clock's origin. A reference into `persistent_term`, never a
 copy.
 """.
-context() -> persistent_term:get({?MODULE, vm()}).
+context() -> context(vm()).
+
+-doc "Machine `Vm`'s context, as `context/0` gives it to its tasks.".
+context(Vm) -> persistent_term:get({?MODULE, Vm}).
 
 %% The vsock device: the guest's driver comes up, and reads the packets the
 %% host's end queued for it, one at a time.
@@ -321,12 +324,23 @@ start(Opts) ->
              ninep = Ninep, block = case Disks of {B, _} -> B; none -> undefined end,
              net = Net, input = Input, kernel = Kernel, machine = Machine,
              resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev},
+    %% kwemu's JIT tier: blocks of guest code it compiles to wasm, which the
+    %% host compiles in turn (`uk_jit'). Off unless asked for.
+    {Jit, JitConf} = case maps:get(jit, Opts, false) of
+                         true ->
+                             {ok, Table} = wasm:extern(Inst, <<"__indirect_function_table">>),
+                             {ok, J} = uk_jit:start_link(#{vm => self(), mem => Mem,
+                                                           table => Table}),
+                             {J, uk_jit:conf(J)};
+                         false ->
+                             {undefined, undefined}
+                     end,
     ok = forget_with(self()),
     persistent_term:put({?MODULE, self()}, #{inst => Inst, irq_addr => IrqAddr,
                                                console => Console, t0 => T0,
                                                vsock => Vsock, disks => Disks,
                                                net => Net, mac => ?MAC,
-                                               vsock_keep => Keep}),
+                                               vsock_keep => Keep, jit => JitConf}),
     %% A restored kernel enters at `kw_resume': its idle task, on a fresh
     %% stack, resumes the parked tasks, each on a fresh stack too.
     Entry = case Restore of
@@ -337,7 +351,7 @@ start(Opts) ->
                     {ok, #{compile := true}} -> ?COMPILED_TASK_HEAP_WORDS;
                     _ -> ?TASK_HEAP_WORDS
                 end,
-    {_, St1} = spawn_task(St#st{heap_words = HeapWords}, Entry, []),
+    {_, St1} = spawn_task(St#st{heap_words = HeapWords, jit = Jit}, Entry, []),
     {ok, St1}.
 
 handle_call({switch, Prev, Next, IsNew, PrevDead, Self}, _From, St0) ->
@@ -557,11 +571,10 @@ handle_info(_Msg, St) ->
 %% The tasks are linked to this process but do not stop with it on their
 %% own: a stop is normal, and a parked task waits for a message forever.
 terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9,
-                    block = Block, net = Net}) ->
+                    block = Block, net = Net, jit = Jit}) ->
     _ = [exit(P, kill) || P <- maps:keys(Ps)],
-    _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net], is_pid(P)],
-    _ = persistent_term:erase({?MODULE, self()}),
-    ok.
+    _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net, Jit], is_pid(P)],
+    forget(self()).
 
 %%% -------------------------------------------------------------- helpers ---
 
@@ -591,19 +604,23 @@ run_task(Vm, Shared, Entry, Args) ->
     put(uk_vm, Vm),
     put(uk_shared, Shared),
     #{inst := Inst} = persistent_term:get({?MODULE, Vm}),
+    ok = uk_jit:sync(),
     exit({returned, wasm:call(Inst, Entry, Args, limits())}).
 
 park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
-%% The machine's context goes with it, also when it is killed and
-%% `terminate/2' does not run: its instance is about 200 MB.
+%% The machine's context and its JIT blocks go with it, also when it is
+%% killed and `terminate/2' does not run: its instance is about 200 MB.
 forget_with(Vm) ->
     _ = spawn(fun() ->
                       Ref = monitor(process, Vm),
-                      receive
-                          {'DOWN', Ref, process, Vm, _} -> persistent_term:erase({?MODULE, Vm})
-                      end
+                      receive {'DOWN', Ref, process, Vm, _} -> forget(Vm) end
               end),
+    ok.
+
+forget(Vm) ->
+    _ = [persistent_term:erase(K) || {{uk_jit, V, _} = K, _} <- persistent_term:get(), V =:= Vm],
+    _ = persistent_term:erase({?MODULE, Vm}),
     ok.
 
 %% A parked task can be started again on a fresh stack: after a park cycle

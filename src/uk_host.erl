@@ -62,6 +62,12 @@ host(<<"wasi_snapshot_preview1">>, Name, _Results, Args) ->
     wasi(Name, Args);
 host(<<"unkernel">>, <<"wasm_snapshot_point">>, _, _) ->
     fun snapshot_point/2;
+host(<<"unkernel">>, <<"kw_host_jit_caps">>, _, _) ->
+    fun(_Ctx, []) -> {ok, [uk_jit:caps()]} end;
+host(<<"unkernel">>, <<"kw_host_jit_compile">>, _, _) ->
+    fun(Ctx, [Ptr, Len, Slot, Flags]) -> {ok, [uk_jit:compile(Ctx, Ptr, Len, Slot, Flags)]} end;
+host(<<"unkernel">>, <<"kw_host_jit_free">>, _, _) ->
+    fun(_Ctx, [Slot]) -> ok = uk_jit:free(Slot), {ok, []} end;
 host(<<"unkernel">>, <<"wasm_switch_to">>, _, _) ->
     fun switch_to/2;
 host(<<"unkernel">>, <<"wasm_driver_console_size">>, _, _) ->
@@ -495,6 +501,7 @@ switch_to(_Ctx, [Prev, Next, IsNew, PrevDead]) ->
             receive
                 {uk_resume, From} ->
                     ok = wasm_instance:refresh_inflight(),
+                    ok = uk_jit:sync(),
                     {ok, [From]}
             end;
         _ ->
@@ -547,8 +554,6 @@ results(#module{types = Types}, T) ->
 
 %% What each device answers when it is not there, as the SDK's host does.
 absent(<<"wasm_driver_virtio_init">>) -> 0;
-absent(<<"kw_host_jit_caps">>) -> 0;
-absent(<<"kw_host_jit_compile">>) -> -1;
 absent(Name) ->
     case binary:match(Name, <<"_init">>) of
         nomatch -> 0;
