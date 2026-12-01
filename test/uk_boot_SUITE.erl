@@ -18,7 +18,7 @@ only when `UNKERNEL_BOOT=1` is set and `priv/unkernel.wasm` is there
          read_only_mount_refuses_writes/1, console_round_trip/1,
          net_is_configured_by_dhcp/1, net_reaches_a_host_server/1,
          net_resolves_names/1, park_cycles_keep_one_process_a_task/1,
-         two_machines_run_side_by_side/1]).
+         two_machines_run_side_by_side/1, jit_compiles_blocks_of_its_own_machine/1]).
 
 suite() -> [{timetrap, {minutes, 30}}].
 
@@ -28,7 +28,8 @@ all() ->
      connect_reaches_a_guest_tcp_port, mount_shares_a_directory,
      read_only_mount_refuses_writes, console_round_trip,
      net_is_configured_by_dhcp, net_reaches_a_host_server, net_resolves_names,
-     park_cycles_keep_one_process_a_task, two_machines_run_side_by_side].
+     park_cycles_keep_one_process_a_task, two_machines_run_side_by_side,
+     jit_compiles_blocks_of_its_own_machine].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -215,6 +216,25 @@ two_machines_run_side_by_side(Config) ->
     exit(Vm2, kill),
     ok = forgotten(Vm2, 50),
     {ok, #{stdout := <<"one\n">>}} = unkernel_beam:exec(Vm, "cat", ["/tmp/which"]).
+
+%% A machine with the JIT on, beside one without: its programs run as
+%% they do without it, it compiles blocks of its own, and the other
+%% machine's JIT stays off.
+jit_compiles_blocks_of_its_own_machine(Config) ->
+    Vm = vm(Config),
+    {ok, Jit} = unkernel_beam:boot(#{jit => true}),
+    try
+        Cmd = "head -c 65536 /dev/zero | sha256sum",
+        {ok, #{stdout := Out, exit_code := 0}} =
+            unkernel_beam:exec(Jit, "sh", ["-c", Cmd], #{timeout => timer:minutes(20)}),
+        {ok, #{stdout := Out}} = unkernel_beam:exec(Vm, "sh", ["-c", Cmd]),
+        #{compiled := Compiled, failed := 0} = Stats = uk_jit:stats(Jit),
+        ct:log("JIT: ~p", [Stats]),
+        true = Compiled > 0,
+        0 = map_size(uk_jit:stats(Vm))
+    after
+        unkernel_beam:stop(Jit)
+    end.
 
 %%% ------------------------------------------------------------- helpers ---
 

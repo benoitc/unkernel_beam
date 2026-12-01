@@ -182,10 +182,13 @@ read-only disk image under an overlay root, whose changes go to a data disk
 or to memory. With `net` it has a network, which reaches what the Erlang
 node reaches. Nothing else is attached: no display, input, sound, shared
 memory, serial ports, USB, Bluetooth or camera, each of which the kernel
-reports as absent at boot. The kernel's user-code JIT is off. erlang_wasm
-can compile and run the blocks it generates, but it compiles a block only
-after the block has run 2^17 guest instructions, which takes close to a
-second here: a short shell loop gained nothing, and a long sort 1.45x.
+reports as absent at boot. The emulator's JIT is off unless you boot with
+`jit => true`. It turns the blocks of a program that run often into small
+wasm modules for the host to compile, but erlang_wasm runs the kernel's
+calls into those modules on its interpreter, which is slower than the
+emulator's own compiled loop. With the compiled code, `seq 20000 | sort -r`
+took about 165 s with the JIT against 66 s without, on the M5 Pro with
+erlang_wasm 0.16.0.
 
 The compiled tier is on by default (`compile => true`), but on its own it
 compiles nothing here: it compiles once enough calls into the module have
