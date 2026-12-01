@@ -229,13 +229,19 @@ start(Opts) ->
     Restore = restore_file(Opts),
     Os = maps:get(kernel, Opts, linux),
     Profile = kernel_profile(Os),
-    Path = maps:get(module, Opts,
-                    filename:join(code:priv_dir(unkernel_beam), maps:get(file, Profile))),
     %% The kernel's compiled code built ahead of time (`make unit') loads
     %% while this process reads and instantiates the kernel, and `_start'
-    %% waits for it. A unit built for another kernel, or none, is a miss:
-    %% the kernel boots interpreted.
-    Preload = start_preload(unicode:characters_to_list([Path, ".unit"])),
+    %% waits for it; a miss, such as no unit file, boots interpreted. Only
+    %% for a kernel of ours, named by `kernel': one given by path (`module')
+    %% gets no unit, which `make hot' relies on to profile without it.
+    {Path, Preload} =
+        case maps:find(module, Opts) of
+            {ok, Module} ->
+                {Module, none};
+            error ->
+                Own = filename:join(code:priv_dir(unkernel_beam), maps:get(file, Profile)),
+                {Own, start_preload(Own ++ ".unit")}
+        end,
     Bin = case file:read_file(Path) of
               {ok, Read} -> Read;
               {error, Unread} -> throw({stop, {kernel, Path, Unread}})
@@ -706,6 +712,8 @@ preload(File, Deadline) ->
             Unit
     end.
 
+await_preload(none) ->
+    {miss, other_module};
 await_preload({Pid, Ref}) ->
     receive
         {Pid, preloaded, Unit} -> demonitor(Ref, [flush]), Unit;
