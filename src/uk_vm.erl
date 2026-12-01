@@ -48,6 +48,10 @@ One machine runs per node: the process is registered as `uk_vm`.
 -define(SNAPSHOT_RETRY, 100).
 -define(ENODEV, -19).
 -define(PAGE, 4096).
+%% The least heap a task starts with, interpreted and compiled
+%% (`spawn_task/3').
+-define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
+-define(COMPILED_TASK_HEAP_WORDS, (1024 * 1024)).
 
 %% The options that make the machine, which a snapshot records and a
 %% restore takes back; the others (`console', `output', `owner', `compile',
@@ -62,7 +66,8 @@ One machine runs per node: the process is registered as `uk_vm`.
              console, owner, stderr = <<>>, t0, shared,
              vsock, vsock_rx = queue:new(), ninep, block,
              net, net_rx = queue:new(),
-             kernel, machine, resumable = false, snapshot, vsock_dev}).
+             kernel, machine, resumable = false, snapshot, vsock_dev,
+             heap_words = ?TASK_HEAP_WORDS}).
 
 %% The guest's MAC, the SDK's.
 -define(MAC, <<16#52, 16#54, 0, 16#12, 16#34, 16#56>>).
@@ -313,7 +318,11 @@ start(Opts) ->
                 none -> <<"_start">>;
                 _ -> <<"kw_resume">>
             end,
-    {_, St1} = spawn_task(St, Entry, []),
+    HeapWords = case {Unit, Tier} of
+                    {ok, #{compile := true}} -> ?COMPILED_TASK_HEAP_WORDS;
+                    _ -> ?TASK_HEAP_WORDS
+                end,
+    {_, St1} = spawn_task(St#st{heap_words = HeapWords}, Entry, []),
     {ok, St1}.
 
 handle_call({switch, Prev, Next, IsNew, PrevDead, Self}, _From, St0) ->
@@ -554,11 +563,13 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
 %% heap is collected hundreds of times a second and its full collections
 %% copy those bodies. A 32 MiB floor took the boot to the prompt from 96 s
 %% to 35-40 s for about 1 GB more; 128 MiB gave 30 s for 4.5 GB more.
--define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
-
-spawn_task(#st{task_pids = Ps} = St, Entry, Args) ->
+%%
+%% A kernel that runs its compiled unit interprets little. There an 8 MiB
+%% floor runs programs about 1% slower than 32 MiB, and each machine takes
+%% about 1 GB of the node instead of 1.25 GB (Apple M5 Pro).
+spawn_task(#st{task_pids = Ps, heap_words = Words} = St, Entry, Args) ->
     Pid = spawn_opt(fun() -> run_task(Entry, Args) end,
-                    [link, {min_heap_size, ?TASK_HEAP_WORDS}]),
+                    [link, {min_heap_size, Words}]),
     {Pid, St#st{task_pids = Ps#{Pid => {Entry, Args}}}}.
 
 run_task(Entry, Args) ->
