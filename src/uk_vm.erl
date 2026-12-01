@@ -793,7 +793,7 @@ restore_irqs(Inst, Addr, {_, #{console := Saved}}, Size, Input) ->
     wasm:write_memory(Inst, Addr, <<Bits:32/little>>).
 
 restored_line(none) -> [];
-restored_line({File, _}) -> io_lib:format("[unkernel_beam] restored from ~ts~n", [File]).
+restored_line({File, _}) -> io_lib:format("[unkernel_beam] restored from ~ts\r\n", [File]).
 
 limits() ->
     #{fuel => infinity, timeout => infinity, max_depth => 16384}.
@@ -815,8 +815,9 @@ banner(Inst, MiB, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
                  _ -> <<>>
              end,
     iolist_to_binary(
-      io_lib:format("[unkernel_beam] ~ts~n[unkernel_beam] ~b MiB, initrd ~b KiB, cmdline \"~ts\"~n"
-                    "[unkernel_beam] booting on erlang_wasm, ~ts; Ctrl-] quits~n",
+      io_lib:format("[unkernel_beam] ~ts\r\n[unkernel_beam] ~b MiB, initrd ~b KiB, "
+                    "cmdline \"~ts\"\r\n"
+                    "[unkernel_beam] booting on erlang_wasm, ~ts; Ctrl-] quits\r\n",
                     [string:trim(Banner), MiB, InitrdBytes div 1024, Cmdline,
                      case Unit of
                          ok -> "compiled";
@@ -830,4 +831,4 @@ disks_line({_, Table}) ->
     Names = [io_lib:format("wd~c ~b MiB~s", [$a + I, Size bsr 20,
                                               case Flags band 1 of 1 -> " ro"; 0 -> "" end])
              || {I, {Size, Flags}} <- lists:enumerate(0, tuple_to_list(Table))],
-    io_lib:format("[unkernel_beam] disks: ~ts~n", [lists:join(", ", Names)]).
+    io_lib:format("[unkernel_beam] disks: ~ts\r\n", [lists:join(", ", Names)]).
