@@ -119,35 +119,27 @@ start is aarch64 code that the kernel emulates. Programs you run with
 `exec/3` wait for the boot, because the guest's terminal server starts once
 the init scripts are done.
 
-Measured on an Apple M4 Pro with OTP 29.1.3 and erlang_wasm 0.13.0, on the
-interpreter, with the node using about 1.8 GB:
+Measured on an idle Apple M5 Pro with OTP 29.1.3, erlang_wasm 0.16.0 and the
+kernel of unkernel 0.3.0, three boots of each, from `boot/1`:
 
-| step | time |
-| --- | ---: |
-| the kernel reaches `/init` | about 4 s |
-| the shell prompt, from launch | 35 to 40 s |
-| the first `exec/3` answers, from launch | 37 s |
-| each `exec/3` after that | under 1 s |
-| a guest program connects to `vsock_listen/2` and sends a line | about 1 s |
-| `connect/2` to a guest `nc -l`, one line each way | about 4 s |
-| `mount/3`, until the guest has mounted the directory | under 1 s |
+| step | compiled (`make unit`) | interpreted |
+| --- | ---: | ---: |
+| the kernel reaches `/init` | 1.6 to 2.4 s | 2.1 to 2.4 s |
+| the shell prompt | 3.1 to 4.1 s | 23.5 to 25.6 s |
+| the first `exec/3` answers | 4.2 to 5.1 s | 25.3 to 27.4 s |
+| each `exec/3` after that | 34 to 39 ms | 0.37 to 0.41 s |
+| a guest program connects to `vsock_listen/2` and sends a line | 61 to 68 ms | 0.71 to 0.82 s |
+| `connect/2` to a guest `nc -l`, one line each way | 0.78 s | 1.5 to 1.7 s |
+| `mount/3`, until the guest has mounted the directory | 44 to 59 ms | 0.34 to 0.38 s |
+| the node's memory | about 1.9 GiB | about 2.2 GiB |
 
-With the kernel's compiled code built by `make unit` and loaded before the
-kernel starts, the shell prompt comes in **3.4 s instead of 21.7 s**, measured
-on an Apple M5 Pro with OTP 29.1.3 and erlang_wasm 0.14.0, both boots with the
-same heap settings. erlang_wasm 0.15 holds the kernel's memory in one array,
-which brought the compiled boot to about 2.8 s in erlang_wasm's own
-measurement on the same machine (its `test/audit/PERF.md`, "A memory that
-cannot grow is one array"). Those figures are for the kernel of unkernel
-0.2.0. The kernel of 0.3.0 boots in about the same time: a median of 4.5 s
-against 4.4 s, in interleaved boots on an Apple M4 Pro at a load of about 11.
-With it, on an idle M5 Pro, the prompt comes in about 3.05 s, on erlang_wasm
-0.15.1 and 0.16.0 alike, in eight interleaved boots of each; a few boots of
-both take about 3.7 s.
-The code covers the 329 functions a boot to the prompt spends its time in
-(`priv/unkernel.hot`), nearly all of it in the kernel's aarch64 emulator;
-every other function runs interpreted. `make hot` finds them again, by
-profiling boots, when the kernel changes.
+The compiled code, which `boot/1` loads before the kernel starts, is what
+`make unit` builds from the 329 functions a boot to the prompt spends its
+time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
+emulator; every other function runs interpreted. `make hot` finds them again, by
+profiling boots, when the kernel changes. A compiled boot reaches the
+prompt in about 3.1 s or in about 3.9 s, and why it falls in two groups is
+not known yet ([Features to come](docs/features.md)).
 
 A machine restored from a snapshot (`boot/1` with `restore`) skips the
 kernel's start and the base system's. Its first program answered 1.9 s
@@ -157,15 +149,17 @@ node, at a load of 6 to 13 ([Save and restore a
 machine](docs/snapshots.md)).
 
 Expect a slower machine to take longer: on a GitHub-hosted runner
-(`ubuntu-latest`) the boot suite, which boots once and runs nine checks,
-takes 2 min 56 s, against 56 s on the M4 Pro.
+(`ubuntu-latest`), which boots interpreted, the boot and restore suites (18
+checks) take about 6.5 minutes, against 31 s on the M5 Pro with the
+compiled code.
 
 The kernel runs as WebAssembly on an interpreter written in Erlang, and every
 user program is aarch64 code that the kernel's own emulator runs on top of
-that. A profile of the boot from `/init` to the prompt puts 93% of the
-guest's time in that emulator's run loop (`kw_run`), and under 2% in the
-kernel's own code. On the Erlang side most of the rest is garbage
-collection: the interpreter allocates about 1.2 GB a second.
+that. A profile of an interpreted boot from `/init` to the prompt, on the
+kernel of unkernel 0.2.0, put 93% of the guest's time in that emulator's
+run loop (`kw_run`), and under 2% in the kernel's own code. On the Erlang
+side most of the rest was garbage collection: the interpreter allocated
+about 1.2 GB a second.
 
 ## What the machine has
 

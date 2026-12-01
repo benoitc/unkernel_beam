@@ -14,10 +14,11 @@ restores do not change. Measured on macOS, where the sync does not reach
 the disk: measure on Linux, where it does, before offering it as an
 option of `snapshot/3`, compressed staying the default.
 
-## Restores that take one time or another
+## Boots and restores that take one time or another
 
 A restore takes about 1.3 s or about 1.8 s, whatever the file, in runs a
-fresh VM each (base system, M5 Pro, idle). Reading the file and writing
+fresh VM each (base system, M5 Pro, idle), and a compiled boot reaches the
+prompt in about 3.1 s or about 3.9 s. Reading the file and writing
 its pages take under 50 ms together, so the difference is elsewhere in
 `start/1` of `uk_vm`: time the compile, the unit preload and the
 instantiation to find it.
