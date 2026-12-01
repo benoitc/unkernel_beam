@@ -163,9 +163,12 @@ at once all answered their first program 4.7 s after `boot/1`, against
 3.5 s for one booted alone, and the node used about 3.1 GB. `sha256sum` of
 256 KiB took 6.5 s on each of the three at once, against 6.1 s on one.
 
-Expect a slower machine to take longer: on a GitHub-hosted runner
-(`ubuntu-latest`) the boot suite, which boots once and runs nine checks,
-takes 2 min 56 s, against 56 s on the M4 Pro.
+Expect a slower machine to take longer. With the compiled code, the boot
+suite, which boots three machines and runs fifteen checks, takes 60 s on a
+GitHub-hosted runner (`ubuntu-latest`), against 48 s on the M4 Pro at a
+load of about 35. Building the compiled code takes 5 min 13 s on the
+runner, which CI keeps until the kernel, its hot functions, erlang_wasm or
+OTP change.
 
 The kernel runs as WebAssembly on an interpreter written in Erlang, and every
 user program is aarch64 code that the kernel's own emulator runs on top of
