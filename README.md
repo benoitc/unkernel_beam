@@ -14,6 +14,12 @@ base ~ # uname -a
 Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux
 ```
 
+A running machine saved to a file, and a new one started from it
+([Save and restore a machine](docs/snapshots.md)):
+
+![A machine saved, then restored: its file, its clock and its host
+directory are still there](https://github.com/benoitc/unkernel_beam/raw/main/docs/assets/snapshots.gif)
+
 ## Run it
 
 You need Erlang/OTP 29, rebar3, and `npm` to fetch the kernel once. No C or
