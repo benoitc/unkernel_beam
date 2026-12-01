@@ -188,8 +188,8 @@ park_cycles_keep_one_process_a_task(Config) ->
     {ok, #{exit_code := 0}} = unkernel_beam:exec(Vm, "true", []).
 
 %% A second machine boots beside the first and is a machine of its own: its
-%% own files and its own console, both run at once, and stopping it leaves
-%% the first running.
+%% own files and its own console, both run at once, and killing it leaves
+%% the first running and takes its instance away.
 two_machines_run_side_by_side(Config) ->
     Vm = vm(Config),
     Port = free_port(),
@@ -211,7 +211,9 @@ two_machines_run_side_by_side(Config) ->
     ok = gen_tcp:send(S, <<"echo console-$((40+3))\n">>),
     ok = recv_until(S, <<"console-43\r\n">>, <<>>),
     ok = gen_tcp:close(S),
-    ok = unkernel_beam:stop(Vm2),
+    unlink(Vm2),
+    exit(Vm2, kill),
+    ok = forgotten(Vm2, 50),
     {ok, #{stdout := <<"one\n">>}} = unkernel_beam:exec(Vm, "cat", ["/tmp/which"]).
 
 %%% ------------------------------------------------------------- helpers ---
@@ -250,6 +252,13 @@ connect_retry(Vm, N) ->
     case unkernel_beam:connect(Vm, 8000) of
         {ok, C} -> C;
         {error, econnrefused} -> timer:sleep(2000), connect_retry(Vm, N - 1)
+    end.
+
+forgotten(Vm, 0) -> ct:fail({kept, Vm});
+forgotten(Vm, N) ->
+    case persistent_term:get({uk_vm, Vm}, undefined) of
+        undefined -> ok;
+        _ -> timer:sleep(100), forgotten(Vm, N - 1)
     end.
 
 free_port() ->

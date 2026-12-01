@@ -51,6 +51,7 @@ the machine's instance in `persistent_term` under the machine's pid.
 -define(ENODEV, -19).
 -define(PAGE, 4096).
 -define(PRELOAD_RETRY, 100).
+-define(PRELOAD_WAIT, 30000).
 %% The least heap a task starts with, interpreted and compiled
 %% (`spawn_task/3').
 -define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
@@ -320,6 +321,7 @@ start(Opts) ->
              ninep = Ninep, block = case Disks of {B, _} -> B; none -> undefined end,
              net = Net, input = Input, kernel = Kernel, machine = Machine,
              resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev},
+    ok = forget_with(self()),
     persistent_term:put({?MODULE, self()}, #{inst => Inst, irq_addr => IrqAddr,
                                                console => Console, t0 => T0,
                                                vsock => Vsock, disks => Disks,
@@ -593,6 +595,17 @@ run_task(Vm, Shared, Entry, Args) ->
 
 park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
+%% The machine's context goes with it, also when it is killed and
+%% `terminate/2' does not run: its instance is about 200 MB.
+forget_with(Vm) ->
+    _ = spawn(fun() ->
+                      Ref = monitor(process, Vm),
+                      receive
+                          {'DOWN', Ref, process, Vm, _} -> persistent_term:erase({?MODULE, Vm})
+                      end
+              end),
+    ok.
+
 %% A parked task can be started again on a fresh stack: after a park cycle
 %% (`/proc/kwpark', the base of snapshots) the kernel resumes every task
 %% that way. Its old stack never runs again, so the process waiting in it
@@ -647,12 +660,21 @@ start_preload(File) ->
                   end).
 
 %% A machine booting while another one loads the same unit waits for that
-%% load, and then holds the unit too, rather than boot interpreted. The wait
-%% ends: erlang_wasm gives a load at most a minute.
+%% load, about 3 s, and then holds the unit too, rather than boot
+%% interpreted. The tier compiling the kernel is also `loading', for much
+%% longer: after 30 s the machine boots interpreted.
 preload(File) ->
+    preload(File, erlang:monotonic_time(millisecond) + ?PRELOAD_WAIT).
+
+preload(File, Deadline) ->
     case wasm:preload(File) of
-        {miss, loading} -> timer:sleep(?PRELOAD_RETRY), preload(File);
-        Unit -> Unit
+        {miss, loading} = Miss ->
+            case erlang:monotonic_time(millisecond) < Deadline of
+                true -> timer:sleep(?PRELOAD_RETRY), preload(File, Deadline);
+                false -> Miss
+            end;
+        Unit ->
+            Unit
     end.
 
 await_preload(none) ->
