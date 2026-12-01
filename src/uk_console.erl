@@ -55,8 +55,9 @@ unsubscribe(Pid, Sub) -> Pid ! {unsubscribe, Sub}, ok.
 
 init(Mode, Opts, Parent) ->
     Owner = maps:get(owner, Opts, undefined),
-    Dev = device(Mode, Owner),
-    St0 = #st{dev = Dev, vm = maps:get(vm, Opts, Parent), owner = Owner},
+    Vm = maps:get(vm, Opts, Parent),
+    Dev = device(Mode, Owner, Vm),
+    St0 = #st{dev = Dev, vm = Vm, owner = Owner},
     St = case maps:get(output, Opts, undefined) of
              undefined -> St0;
              Sub -> add_sub(Sub, St0)
@@ -64,16 +65,16 @@ init(Mode, Opts, Parent) ->
     Parent ! {self(), ready},
     loop(St).
 
-device(stdio, Owner) ->
+device(stdio, Owner, Vm) ->
     _ = shell:start_interactive({noshell, raw}),
     ok = io:setopts(standard_io, [binary, {encoding, latin1}]),
-    spawn_link(fun() -> stdio_reader(Owner) end),
+    spawn_link(fun() -> stdio_reader(Owner, Vm) end),
     stdio;
-device(log, _Owner) ->
+device(log, _Owner, _Vm) ->
     stdio;
-device(none, _Owner) ->
+device(none, _Owner, _Vm) ->
     none;
-device({tcp, Port}, _Owner) ->
+device({tcp, Port}, _Owner, _Vm) ->
     {ok, L} = gen_tcp:listen(Port, [binary, {active, false}, {reuseaddr, true},
                                     {ip, loopback}]),
     io:format("[unkernel_beam] console on 127.0.0.1:~b; "
@@ -105,8 +106,8 @@ loop(#st{dev = Dev, subs = Subs, vm = Vm} = St) ->
             loop(St#st{dev = {tcp, S}});
         {tcp, S, Data} when Dev =:= {tcp, S} ->
             case binary:split(Data, <<?QUIT>>) of
-                [Before, _] -> send_input(Before), quit(St);
-                [All] -> send_input(All)
+                [Before, _] -> send_input(Vm, Before), quit(St);
+                [All] -> send_input(Vm, All)
             end,
             loop(St);
         {tcp_closed, S} when Dev =:= {tcp, S} ->
@@ -148,12 +149,12 @@ quit(#st{owner = Owner}) -> Owner ! uk_console_quit, ok.
 
 %%% ------------------------------------------------------------- readers ---
 
-stdio_reader(Owner) ->
+stdio_reader(Owner, Vm) ->
     case io:get_chars(standard_io, "", 1) of
         <<?QUIT>> -> tell_quit(Owner);
         Bytes when is_binary(Bytes) ->
-            uk_vm:input(Bytes),
-            stdio_reader(Owner);
+            uk_vm:input(Vm, Bytes),
+            stdio_reader(Owner, Vm);
         eof -> tell_quit(Owner);
         {error, _} -> tell_quit(Owner)
     end.
@@ -166,5 +167,5 @@ accept(L, Console) ->
     ok = gen_tcp:controlling_process(S, Console),
     Console ! {connected, S}.
 
-send_input(<<>>) -> ok;
-send_input(Bytes) -> uk_vm:input(Bytes).
+send_input(_Vm, <<>>) -> ok;
+send_input(Vm, Bytes) -> uk_vm:input(Vm, Bytes).

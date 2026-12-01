@@ -33,6 +33,11 @@ A kernel that runs its compiled unit interprets little, and its tasks
 start with 8 MiB: programs run about 1% slower, and each machine takes
 about 1 GB of the node instead of 1.25 GB.
 
+Each machine is a `uk_vm` process of its own, with its own tasks, so a
+node runs several side by side. A task keeps its machine's pid in its
+process dictionary, and finds the instance in `persistent_term` under
+that pid.
+
 erlang_wasm keeps an instance's globals and tables with the call that runs
 them and writes them back at its end. So the task that parks commits them
 (`wasm_instance:commit_inflight/0`) and the one that resumes reads them

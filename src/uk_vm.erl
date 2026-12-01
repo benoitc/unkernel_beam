@@ -20,15 +20,17 @@ each parked task is waiting in, and the idle task to wake when input or a
 packet arrives. It starts the console (`uk_console`) and the host's end of
 vsock (`uk_vsock`), and they stop with it.
 
-One machine runs per node: the process is registered as `uk_vm`.
+A node runs as many machines as its memory holds, each a `uk_vm` process
+of its own. A task knows its machine from its process dictionary, and finds
+the machine's instance in `persistent_term` under the machine's pid.
 """.
 -behaviour(gen_server).
 
 -export([start_link/1, stop/1]).
--export([input/1, input/2, console_size/3, console/1, vsock/1, ninep/1]).
+-export([input/2, console_size/3, console/1, vsock/1, ninep/1, info/1]).
 -export([switch/5, idle/1, unidle/1, read_stdin/1, stdin_queued/0,
          take_irqs/0, open/1, read_file/2, close/1, file_size/1,
-         halt/1, stderr/1, info/0]).
+         halt/1, stderr/1, info/0, context/0]).
 -export([vsock_init/2, vsock_rx_len/0, vsock_recv/0, vsock_deliver/2]).
 -export([net_rx_len/0, net_recv/0, net_deliver/2]).
 -export([snapshot/3, snapshot_point/0, snapshot_taken/3, snapshot_failed/2]).
@@ -48,6 +50,7 @@ One machine runs per node: the process is registered as `uk_vm`.
 -define(SNAPSHOT_RETRY, 100).
 -define(ENODEV, -19).
 -define(PAGE, 4096).
+-define(PRELOAD_RETRY, 100).
 %% The least heap a task starts with, interpreted and compiled
 %% (`spawn_task/3').
 -define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
@@ -85,12 +88,11 @@ the hottest functions to BEAM code; `distro`, `disks` and `data`, the disks,
 and `net`, the network (`unkernel_beam:boot/1`).
 """.
 start_link(Opts) ->
-    gen_server:start_link({local, ?MODULE}, ?MODULE, Opts, [{timeout, infinity}]).
+    gen_server:start_link(?MODULE, Opts, [{timeout, infinity}]).
 
 stop(Vm) -> gen_server:stop(Vm).
 
 -doc "Bytes typed at the console.".
-input(Bytes) -> input(?MODULE, Bytes).
 input(Vm, Bytes) -> gen_server:cast(Vm, {input, Bytes}).
 
 console_size(Vm, Cols, Rows) -> gen_server:cast(Vm, {size, Cols, Rows}).
@@ -103,6 +105,9 @@ vsock(Vm) -> gen_server:call(Vm, vsock).
 
 -doc "The 9p server (`uk_9p`), or `undefined` without vsock.".
 ninep(Vm) -> gen_server:call(Vm, ninep).
+
+-doc "How many tasks the machine has and how many are parked, its console's input and size.".
+info(Vm) -> gen_server:call(Vm, info).
 
 -doc """
 Save the machine to `File` (`unkernel_beam:snapshot/3`). The kernel parks
@@ -143,52 +148,63 @@ left(infinity) -> infinity;
 left(Deadline) -> max(0, Deadline - erlang:monotonic_time(millisecond)).
 
 
-%% The calls below are made from task processes, inside host functions.
+%% The calls below are made from task processes, inside host functions, to
+%% the task's own machine.
 
 switch(Prev, Next, IsNew, PrevDead, Self) ->
-    gen_server:call(?MODULE, {switch, Prev, Next, IsNew, PrevDead, Self}, infinity).
+    gen_server:call(vm(), {switch, Prev, Next, IsNew, PrevDead, Self}, infinity).
 
-idle(Self) -> gen_server:call(?MODULE, {idle, Self}, infinity).
-unidle(Self) -> gen_server:call(?MODULE, {unidle, Self}, infinity).
-read_stdin(Want) -> gen_server:call(?MODULE, {read_stdin, Want}, infinity).
-open(Name) -> gen_server:call(?MODULE, {open, Name}, infinity).
-read_file(Fd, Want) -> gen_server:call(?MODULE, {read_file, Fd, Want}, infinity).
-close(Fd) -> gen_server:call(?MODULE, {close, Fd}, infinity).
-file_size(Fd) -> gen_server:call(?MODULE, {file_size, Fd}, infinity).
-halt(Code) -> gen_server:cast(?MODULE, {halt, Code}).
-stderr(Bytes) -> gen_server:cast(?MODULE, {stderr, Bytes}).
-info() -> gen_server:call(?MODULE, info).
+idle(Self) -> gen_server:call(vm(), {idle, Self}, infinity).
+unidle(Self) -> gen_server:call(vm(), {unidle, Self}, infinity).
+read_stdin(Want) -> gen_server:call(vm(), {read_stdin, Want}, infinity).
+open(Name) -> gen_server:call(vm(), {open, Name}, infinity).
+read_file(Fd, Want) -> gen_server:call(vm(), {read_file, Fd, Want}, infinity).
+close(Fd) -> gen_server:call(vm(), {close, Fd}, infinity).
+file_size(Fd) -> gen_server:call(vm(), {file_size, Fd}, infinity).
+halt(Code) -> gen_server:cast(vm(), {halt, Code}).
+stderr(Bytes) -> gen_server:cast(vm(), {stderr, Bytes}).
+info() -> info(vm()).
+
+-doc """
+What the host functions read without a message: the instance, the devices'
+processes, the clock's origin. A reference into `persistent_term`, never a
+copy.
+""".
+context() -> persistent_term:get({?MODULE, vm()}).
 
 %% The vsock device: the guest's driver comes up, and reads the packets the
 %% host's end queued for it, one at a time.
-vsock_init(Cid, RxMax) -> gen_server:call(?MODULE, {vsock_init, Cid, RxMax}, infinity).
-vsock_rx_len() -> gen_server:call(?MODULE, vsock_rx_len, infinity).
-vsock_recv() -> gen_server:call(?MODULE, vsock_recv, infinity).
+vsock_init(Cid, RxMax) -> gen_server:call(vm(), {vsock_init, Cid, RxMax}, infinity).
+vsock_rx_len() -> gen_server:call(vm(), vsock_rx_len, infinity).
+vsock_recv() -> gen_server:call(vm(), vsock_recv, infinity).
 
 -doc "Queue a packet for the guest and raise the vsock interrupt.".
 vsock_deliver(Vm, Packet) -> gen_server:cast(Vm, {vsock_deliver, Packet}).
 
 %% The network device: the guest reads the frames the stack queued for it,
 %% one at a time.
-net_rx_len() -> gen_server:call(?MODULE, net_rx_len, infinity).
-net_recv() -> gen_server:call(?MODULE, net_recv, infinity).
+net_rx_len() -> gen_server:call(vm(), net_rx_len, infinity).
+net_recv() -> gen_server:call(vm(), net_recv, infinity).
 
 -doc "Queue a frame for the guest and raise the network interrupt.".
 net_deliver(Vm, Frame) -> gen_server:cast(Vm, {net_deliver, Frame}).
 
 %% The snapshot point, every task parked: whether a snapshot is wanted, and
 %% then the memory the task copied, or why the kernel could not park.
-snapshot_point() -> gen_server:call(?MODULE, snapshot_point, infinity).
+snapshot_point() -> gen_server:call(vm(), snapshot_point, infinity).
 snapshot_taken(Bytes, Pages, MonotonicNs) ->
-    gen_server:call(?MODULE, {snapshot_taken, Bytes, Pages, MonotonicNs}, infinity).
-snapshot_failed(Errno, Blocker) -> gen_server:cast(?MODULE, {snapshot_failed, Errno, Blocker}).
+    gen_server:call(vm(), {snapshot_taken, Bytes, Pages, MonotonicNs}, infinity).
+snapshot_failed(Errno, Blocker) -> gen_server:cast(vm(), {snapshot_failed, Errno, Blocker}).
 
 %% Read without a message: the shared counters, which a task asks on every
 %% clock read.
 stdin_queued() -> atomics:get(shared(), 1).
 take_irqs() -> atomics:exchange(shared(), 2, 0).
 
-shared() -> persistent_term:get({?MODULE, shared}).
+%% The task's machine and its counters, which the task keeps from its start
+%% (`run_task/4').
+vm() -> get(uk_vm).
+shared() -> get(uk_shared).
 
 %%% ------------------------------------------------------------- callbacks ---
 
@@ -197,14 +213,11 @@ init(Opts) ->
     try
         start(Opts)
     catch
-        throw:{stop, Why} ->
-            _ = persistent_term:erase({?MODULE, shared}),
-            {stop, Why}
+        throw:{stop, Why} -> {stop, Why}
     end.
 
 start(Opts) ->
     Shared = atomics:new(2, [{signed, false}]),
-    persistent_term:put({?MODULE, shared}, Shared),
     Restore = restore_file(Opts),
     Default = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
     Path = maps:get(module, Opts, Default),
@@ -307,7 +320,7 @@ start(Opts) ->
              ninep = Ninep, block = case Disks of {B, _} -> B; none -> undefined end,
              net = Net, input = Input, kernel = Kernel, machine = Machine,
              resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev},
-    persistent_term:put({?MODULE, context}, #{inst => Inst, irq_addr => IrqAddr,
+    persistent_term:put({?MODULE, self()}, #{inst => Inst, irq_addr => IrqAddr,
                                                console => Console, t0 => T0,
                                                vsock => Vsock, disks => Disks,
                                                net => Net, mac => ?MAC,
@@ -545,8 +558,7 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
                     block = Block, net = Net}) ->
     _ = [exit(P, kill) || P <- maps:keys(Ps)],
     _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net], is_pid(P)],
-    _ = persistent_term:erase({?MODULE, context}),
-    _ = persistent_term:erase({?MODULE, shared}),
+    _ = persistent_term:erase({?MODULE, self()}),
     ok.
 
 %%% -------------------------------------------------------------- helpers ---
@@ -567,13 +579,16 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
 %% A kernel that runs its compiled unit interprets little. There an 8 MiB
 %% floor runs programs about 1% slower than 32 MiB, and each machine takes
 %% about 1 GB of the node instead of 1.25 GB (Apple M5 Pro).
-spawn_task(#st{task_pids = Ps, heap_words = Words} = St, Entry, Args) ->
-    Pid = spawn_opt(fun() -> run_task(Entry, Args) end,
+spawn_task(#st{task_pids = Ps, shared = Shared, heap_words = Words} = St, Entry, Args) ->
+    Vm = self(),
+    Pid = spawn_opt(fun() -> run_task(Vm, Shared, Entry, Args) end,
                     [link, {min_heap_size, Words}]),
     {Pid, St#st{task_pids = Ps#{Pid => {Entry, Args}}}}.
 
-run_task(Entry, Args) ->
-    #{inst := Inst} = persistent_term:get({?MODULE, context}),
+run_task(Vm, Shared, Entry, Args) ->
+    put(uk_vm, Vm),
+    put(uk_shared, Shared),
+    #{inst := Inst} = persistent_term:get({?MODULE, Vm}),
     exit({returned, wasm:call(Inst, Entry, Args, limits())}).
 
 park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
@@ -627,9 +642,18 @@ start_preload(File) ->
     Vm = self(),
     spawn_monitor(fun() ->
                           Down = monitor(process, Vm),
-                          Vm ! {self(), preloaded, wasm:preload(File)},
+                          Vm ! {self(), preloaded, preload(File)},
                           receive {'DOWN', Down, process, Vm, _} -> ok end
                   end).
+
+%% A machine booting while another one loads the same unit waits for that
+%% load, and then holds the unit too, rather than boot interpreted. The wait
+%% ends: erlang_wasm gives a load at most a minute.
+preload(File) ->
+    case wasm:preload(File) of
+        {miss, loading} -> timer:sleep(?PRELOAD_RETRY), preload(File);
+        Unit -> Unit
+    end.
 
 await_preload(none) ->
     {miss, other_module};

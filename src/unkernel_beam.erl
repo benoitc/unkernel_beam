@@ -34,7 +34,8 @@ it from Erlang the way the JavaScript SDK does from JavaScript.
 
 Programs run through the guest's terminal server, kwtty, which the base
 system starts on vsock once it has booted; `exec/4` and the others wait for
-it, five minutes unless you pass `timeout`. One machine runs per node.
+it, five minutes unless you pass `timeout`. Each `boot/1` starts another
+machine, beside those the node already runs.
 """.
 
 -compile({no_auto_import, [spawn/1, spawn/4]}).

@@ -156,6 +156,12 @@ Alpine: medians of four interleaved runs on the M4 Pro, each in a fresh
 node, at a load of 6 to 13 ([Save and restore a
 machine](docs/snapshots.md)).
 
+A node runs several machines side by side, each one keeping one core busy
+at most. On the idle M5 Pro, with the compiled code, three machines booted
+at once all answered their first program 4.7 s after `boot/1`, against
+3.5 s for one booted alone, and the node used about 3.1 GB. `sha256sum` of
+256 KiB took 6.5 s on each of the three at once, against 6.1 s on one.
+
 Expect a slower machine to take longer: on a GitHub-hosted runner
 (`ubuntu-latest`) the boot suite, which boots once and runs nine checks,
 takes 2 min 56 s, against 56 s on the M4 Pro.

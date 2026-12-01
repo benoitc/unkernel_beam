@@ -83,19 +83,19 @@ restore_takes_up_where_it_was_saved(Config) ->
         unkernel_beam:stop(Vm)
     end.
 
-%% The kernel reseeds its random numbers on each restore: two machines from
-%% one file do not share them.
+%% Two machines restored from one file run side by side, and the kernel
+%% reseeds its random numbers on each restore: they do not share them.
 two_restores_draw_their_own_random(Config) ->
-    [A, B] = [begin
-                  Vm = restore(Config, "going-on.snap"),
-                  try
+    Vms = [restore(Config, "going-on.snap") || _ <- [1, 2]],
+    try
+        [A, B] = [begin
                       {ok, #{stdout := R}} = sh(Vm, "head -c 16 /dev/urandom | od -An -tx1"),
                       R
-                  after
-                      unkernel_beam:stop(Vm)
-                  end
-              end || _ <- [1, 2]],
-    true = A =/= B.
+                  end || Vm <- Vms],
+        true = A =/= B
+    after
+        _ = [unkernel_beam:stop(Vm) || Vm <- Vms]
+    end.
 
 snapshot_with_stop_keeps_the_end(Config) ->
     Vm = restore(Config, "stopped.snap"),

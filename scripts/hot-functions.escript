@@ -27,7 +27,7 @@ main(Args) ->
             end,
     _ = [code:add_patha(E) || E <- filelib:wildcard("_build/default/lib/*/ebin")],
     {ok, _} = application:ensure_all_started(unkernel_beam),
-    Ran = boot(fun ran/2, #{}),
+    Ran = boot(fun ran/3, #{}),
     say("~b functions ran in an interpreted boot", [map_size(Ran)]),
     Functions = lists:sort(maps:keys(Ran)),
     {ok, Bin} = file:read_file(?KERNEL),
@@ -39,7 +39,7 @@ main(Args) ->
     ok = hold(File),
     say("compiled ~b functions for the profile", [length(Functions)]),
     Samples = lists:foldl(fun(I, Acc) ->
-                                  S = boot(fun sampled/2, Acc),
+                                  S = boot(fun sampled/3, Acc),
                                   say("boot ~b of ~b: ~b samples", [I, Boots, total(S)]),
                                   S
                           end, #{}, lists:seq(1, Boots)),
@@ -48,7 +48,7 @@ main(Args) ->
     say("~ts: ~b functions, from ~b samples", [?OUT, length(Hot), total(Samples)]),
     halt(0).
 
-%% One boot to the prompt, calling `Look(Tasks, Acc)' every millisecond
+%% One boot to the prompt, calling `Look(Vm, Tasks, Acc)' every millisecond
 %% meanwhile. A path other than the default one, so the machine loads no
 %% unit of its own: only what this script holds.
 boot(Look, Acc0) ->
@@ -66,12 +66,12 @@ poll(Vm, Look, Acc) ->
         prompt -> Acc
     after 1 ->
         Tasks = [P || P <- element(2, process_info(Vm, links)), is_pid(P)],
-        poll(Vm, Look, Look(Tasks, Acc))
+        poll(Vm, Look, Look(Vm, Tasks, Acc))
     end.
 
 %% The functions each task has run, which it keeps in its dictionary.
-ran(Tasks, Acc) ->
-    #{inst := Inst} = persistent_term:get({uk_vm, context}),
+ran(Vm, Tasks, Acc) ->
+    #{inst := Inst} = persistent_term:get({uk_vm, Vm}),
     Key = {wasm_ir_keys, wasm_instance:id(Inst)},
     lists:foldl(fun(P, A) ->
                         case process_info(P, {dictionary, Key}) of
@@ -84,7 +84,7 @@ ran(Tasks, Acc) ->
 
 %% A task running compiled code is in a function named after its position
 %% in its unit's function list: `wasm_f_K', or a closure of it.
-sampled(Tasks, Acc) ->
+sampled(_Vm, Tasks, Acc) ->
     lists:foldl(fun(P, A) ->
                         case process_info(P, current_function) of
                             {current_function, {M, F, _}} -> count(M, F, A);
