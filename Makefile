@@ -41,16 +41,21 @@ priv/unkernel.version: FORCE
 # release, so the script runs again when `rebar.lock' changes and builds the
 # unit again if it was made for another release: the new release would refuse
 # the old one at boot and the kernel would boot interpreted, without an error.
-unit: all priv/unkernel.wasm.unit
+# The FreeBSD kernel's unit is built too once `make freebsd' fetched it.
+unit: all priv/unkernel.wasm.unit $(if $(wildcard priv/freebsd.wasm),priv/freebsd.wasm.unit)
 
 priv/unkernel.wasm.unit: priv/unkernel.wasm priv/unkernel.hot rebar.lock
 	escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
 
+priv/freebsd.wasm.unit: priv/freebsd.wasm priv/freebsd.hot rebar.lock
+	escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
+
 # Writes `priv/unkernel.hot' again from boots of this kernel, about seven
-# minutes. A function index belongs to one kernel build, so run it when
-# UNKERNEL_VERSION changes and commit the list with the new version.
+# minutes, or with KERNEL=freebsd `priv/freebsd.hot'. A function index
+# belongs to one kernel build, so run it when UNKERNEL_VERSION or the
+# FreeBSD pins change, and commit the list with them.
 hot: all
-	escript scripts/hot-functions.escript
+	escript scripts/hot-functions.escript $(or $(KERNEL),linux)
 
 # Fetched again when a pin changes, as the Linux kernel is.
 freebsd: priv/freebsd-minimal.uzip

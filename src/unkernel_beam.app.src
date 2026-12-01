@@ -9,6 +9,9 @@
     %% build made once can afford.
     {env, [{wasm_modules, [#{file => "priv/unkernel.wasm",
                              functions => "priv/unkernel.hot",
+                             quality => full},
+                           #{file => "priv/freebsd.wasm",
+                             functions => "priv/freebsd.hot",
                              quality => full}]}]},
     {modules, []},
     {licenses, ["Apache-2.0"]}
