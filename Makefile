@@ -6,13 +6,12 @@ UNKERNEL_VERSION = 0.3.0-261130-3ef745b
 # The FreeBSD kernel and its minimal image, from the boot page of
 # stass/freebsd-unkernel: a build of stass/freebsd-src-wasm at
 # FREEBSD_KERNEL_COMMIT, linking unkernel at FREEBSD_UNKERNEL_COMMIT. The
-# page keeps no versions, so both files are pinned by their SHA-256, and
-# `make freebsd' refuses a page that holds another build. GPL too: fetched,
-# not committed.
-FREEBSD_KERNEL_COMMIT = 80cb91a1504d2664601c93d2ee40747ed805c944
-FREEBSD_UNKERNEL_COMMIT = ad2302694d52105f94d9ea5afeaf92ad22deca12
-FREEBSD_KERNEL_SHA256 = 37eceff305167068e890b974cfef84cf96df3107769808c877e529717d32e260
-FREEBSD_IMAGE_SHA256 = 42b0f482040a9e716803eba60c57b83833836c84223815e9a12e238afc7925dc
+# page names each file after its SHA-256, and both are pinned by it. GPL
+# too: fetched, not committed.
+FREEBSD_KERNEL_COMMIT = 005767e422da91a0f05ef0bd3cf4f3a42d36e99c
+FREEBSD_UNKERNEL_COMMIT = b1f375d7a173a2a6d2bbc1903a6c8cfa72b914f4
+FREEBSD_KERNEL_SHA256 = 9c1e64d7ec7cb2bfc111bee38108bc0d9b84c0622b9a37dbba4e5d666374b5d8
+FREEBSD_IMAGE_SHA256 = 7304d215d64c5d5453df912ea668c0f46abc14579f89e3a8ce97f26b549cdf8f
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256)
 
