@@ -861,17 +861,27 @@ kernel_profile(freebsd) ->
 kernel_profile(Other) ->
     throw({stop, {kernel, Other}}).
 
-%% The snapshot's pages over a fresh instance's memory. Below `_end' the
-%% instance holds the kernel image its data segments wrote, which the guest
-%% may have freed and reused since: every page there that the snapshot left
-%% out, a free page, is cleared. Above it, a fresh memory is zero already.
+%% The snapshot's pages over a fresh instance's memory. Below the kernel
+%% image's end the instance holds the image its data segments wrote, which
+%% the guest may have freed and reused since: every page there that the
+%% snapshot left out, a free page, is cleared. Above it, a fresh memory is
+%% zero already.
 restore_memory(_Inst, none) ->
     ok;
 restore_memory(Inst, {_, #{pages := Pages}}) ->
     _ = [ok = wasm:write_memory(Inst, Off, Bin) || {Off, Bin} <- Pages],
-    End = (global(Inst, <<"_end">>) + ?PAGE - 1) band bnot (?PAGE - 1),
+    End = (image_end(Inst) + ?PAGE - 1) band bnot (?PAGE - 1),
     _ = [zero(Inst, A, B) || {A, B} <- gaps(Pages, 0, End)],
     ok.
+
+%% Linux's linker script exports `_end'. A kernel linked without one,
+%% FreeBSD's, has wasm-ld's `__heap_base', past its data segments, which is
+%% what unkernel's own host reads then.
+image_end(Inst) ->
+    case wasm:get_global(Inst, <<"_end">>) of
+        {ok, [End]} -> End;
+        {error, _} -> global(Inst, <<"__heap_base">>)
+    end.
 
 gaps([{Off, Bin} | Rest], From, End) when From < End ->
     [{From, min(Off, End)} || Off > From] ++ gaps(Rest, Off + byte_size(Bin), End);
