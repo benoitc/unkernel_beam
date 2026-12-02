@@ -3,7 +3,19 @@
 # `dist/unkernel.wasm' is kept.
 UNKERNEL_VERSION = 0.3.0-261130-3ef745b
 
-.PHONY: all fetch unit hot alpine debian run tcp shell test boot-test docs clean distclean FORCE
+# The FreeBSD kernel and its minimal image, from the boot page of
+# stass/freebsd-unkernel: a build of stass/freebsd-src-wasm at
+# FREEBSD_KERNEL_COMMIT, linking unkernel at FREEBSD_UNKERNEL_COMMIT. The
+# page names each file after its SHA-256, and both are pinned by it. GPL
+# too: fetched, not committed.
+FREEBSD_KERNEL_COMMIT = 005767e422da91a0f05ef0bd3cf4f3a42d36e99c
+FREEBSD_UNKERNEL_COMMIT = b1f375d7a173a2a6d2bbc1903a6c8cfa72b914f4
+FREEBSD_KERNEL_SHA256 = 9c1e64d7ec7cb2bfc111bee38108bc0d9b84c0622b9a37dbba4e5d666374b5d8
+FREEBSD_IMAGE_SHA256 = 7304d215d64c5d5453df912ea668c0f46abc14579f89e3a8ce97f26b549cdf8f
+FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
+               $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256)
+
+.PHONY: all fetch unit hot alpine debian freebsd run tcp shell test boot-test docs clean distclean FORCE
 
 all: priv/unkernel.wasm
 	rebar3 compile
@@ -40,6 +52,17 @@ priv/unkernel.wasm.unit: priv/unkernel.wasm priv/unkernel.hot rebar.lock
 hot: all
 	escript scripts/hot-functions.escript
 
+# Fetched again when a pin changes, as the Linux kernel is.
+freebsd: priv/freebsd-minimal.uzip
+
+priv/freebsd.wasm: priv/freebsd.version
+	escript scripts/fetch-freebsd.escript $(FREEBSD_PINS)
+
+priv/freebsd-minimal.uzip: priv/freebsd.wasm
+
+priv/freebsd.version: FORCE
+	@echo '$(FREEBSD_PINS)' | cmp -s - $@ || echo '$(FREEBSD_PINS)' > $@
+
 # The distro images of the unkernel release that goes with the kernel,
 # checked against the release's index: Alpine (4 MB) and Debian (78 MB).
 alpine debian: %: priv/%.erofs
@@ -48,11 +71,13 @@ priv/%.erofs: priv/unkernel.version
 	escript scripts/fetch-distro.escript $(UNKERNEL_VERSION) $*
 
 # Boots the kernel with its console on this terminal. Ctrl-] quits.
-# DISTRO=alpine or debian boots that distro instead of the base shell,
-# DATA=PATH keeps its changes on a data disk there, NET=1 gives the
-# guest a network, and RESTORE=FILE starts from a snapshot instead.
-run: all $(if $(DISTRO),priv/$(DISTRO).erofs)
+# KERNEL=freebsd boots FreeBSD instead of Linux, DISTRO=alpine or debian
+# boots that distro instead of the base shell, DATA=PATH keeps its changes
+# on a data disk there, NET=1 gives the guest a network, and RESTORE=FILE
+# starts from a snapshot instead.
+run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),priv/freebsd-minimal.uzip)
 	erl -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
+	    $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
 	    $(if $(RESTORE),restore=$(RESTORE))
 
@@ -80,4 +105,5 @@ clean:
 	rebar3 clean
 
 distclean: clean
-	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs
+	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs \
+	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip

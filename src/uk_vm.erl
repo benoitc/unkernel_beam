@@ -34,6 +34,7 @@ the machine's instance in `persistent_term` under the machine's pid.
 -export([vsock_init/2, vsock_rx_len/0, vsock_recv/0, vsock_deliver/2]).
 -export([net_rx_len/0, net_recv/0, net_deliver/2]).
 -export([snapshot/3, snapshot_point/0, snapshot_taken/3, snapshot_failed/2]).
+-export([kernel/1]).
 -export([init/1, handle_call/3, handle_cast/2, handle_info/2, terminate/2]).
 
 -include_lib("wasm/include/wasm.hrl").
@@ -71,7 +72,7 @@ the machine's instance in `persistent_term` under the machine's pid.
              vsock, vsock_rx = queue:new(), ninep, block,
              net, net_rx = queue:new(),
              kernel, machine, resumable = false, snapshot, vsock_dev,
-             heap_words = ?TASK_HEAP_WORDS, jit}).
+             heap_words = ?TASK_HEAP_WORDS, jit, os = linux}).
 
 %% The guest's MAC, the SDK's.
 -define(MAC, <<16#52, 16#54, 0, 16#12, 16#34, 16#56>>).
@@ -149,6 +150,9 @@ left(infinity) -> infinity;
 left(Deadline) -> max(0, Deadline - erlang:monotonic_time(millisecond)).
 
 
+-doc "Which kernel the machine runs: `linux` or `freebsd`.".
+kernel(Vm) -> gen_server:call(Vm, kernel).
+
 %% The calls below are made from task processes, inside host functions, to
 %% the task's own machine.
 
@@ -223,25 +227,36 @@ init(Opts) ->
 start(Opts) ->
     Shared = atomics:new(2, [{signed, false}]),
     Restore = restore_file(Opts),
-    Default = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
-    Path = maps:get(module, Opts, Default),
+    Os = maps:get(kernel, Opts, linux),
+    Profile = kernel_profile(Os),
     %% The kernel's compiled code built ahead of time (`make unit') loads
     %% while this process reads and instantiates the kernel, and `_start'
-    %% waits for it. Only for the kernel the unit was built from; a miss, such
-    %% as no unit file, boots interpreted.
-    Preload = case Path =:= Default of
-                  true -> start_preload(Default ++ ".unit");
-                  false -> none
-              end,
-    {ok, Bin} = file:read_file(Path),
+    %% waits for it; a miss, such as no unit file, boots interpreted. Only
+    %% for a kernel of ours, named by `kernel': one given by path (`module')
+    %% gets no unit, which `make hot' relies on to profile without it.
+    {Path, Preload} =
+        case maps:find(module, Opts) of
+            {ok, Module} ->
+                {Module, none};
+            error ->
+                Own = filename:join(code:priv_dir(unkernel_beam), maps:get(file, Profile)),
+                {Own, start_preload(Own ++ ".unit")}
+        end,
+    Bin = case file:read_file(Path) of
+              {ok, Read} -> Read;
+              {error, Unread} -> throw({stop, {kernel, Path, Unread}})
+          end,
     %% Named by the hash of its bytes, which is what the unit is built for, so
     %% the kernel's tasks find it.
     Kernel = crypto:hash(sha256, Bin),
     {ok, Mod} = wasm:compile(Bin, #{identity => {sha256, Kernel}}),
-    Machine = machine(Opts, Restore, Kernel),
+    Machine = machine(Opts, Restore, Kernel, Profile),
     Initrd = custom(Mod, <<"unkernel.initrd">>),
-    Cmdline = string:trim(<<(custom(Mod, <<"unkernel.cmdline">>))/binary, " ",
-                            (maps:get(cmdline, Machine))/binary>>),
+    Cmdline = iolist_to_binary(
+                lists:join(" ", [A || A <- [custom(Mod, <<"unkernel.cmdline">>),
+                                            maps:get(args, Profile),
+                                            maps:get(cmdline, Machine)],
+                                      A =/= <<>>])),
     ok = check_disks(Machine, Restore),
     Disks = start_disks(Machine, Mod),
     MiB = maps:get(memory_mib, Machine),
@@ -323,7 +338,8 @@ start(Opts) ->
              shared = Shared, cols = Cols, rows = Rows, vsock = Vsock,
              ninep = Ninep, block = case Disks of {B, _} -> B; none -> undefined end,
              net = Net, input = Input, kernel = Kernel, machine = Machine,
-             resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev},
+             resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev,
+             os = Os},
     %% kwemu's JIT tier: blocks of guest code it compiles to wasm, which the
     %% host compiles in turn (`uk_jit'). Off unless asked for.
     {Jit, JitConf} = case maps:get(jit, Opts, false) of
@@ -511,6 +527,8 @@ handle_call({snapshot_taken, Bytes, Pages, Ns}, _From,
     end;
 handle_call({snapshot_taken, _, _, _}, _From, St) ->
     {reply, continue, St};
+handle_call(kernel, _From, St) ->
+    {reply, St#st.os, St};
 handle_call(info, _From, St) ->
     {reply, #{tasks => map_size(St#st.task_pids), parked => map_size(St#st.tasks),
               input => byte_size(St#st.input), cols => St#st.cols,
@@ -782,8 +800,8 @@ restore_file(Opts) ->
 %% absolute, the distro by name or by path, the defaults filled in. A
 %% restore takes the saved ones; an option given beside `restore' must say
 %% the same.
-machine(Opts, none, _Kernel) ->
-    Given = given(Opts),
+machine(Opts, none, _Kernel, Profile) ->
+    Given = maps:merge(#{distro => maps:get(distro, Profile)}, given(Opts)),
     maps:merge(#{memory_mib => case maps:get(distro, Given, none) of
                                    none -> 128;
                                    _ -> 512
@@ -791,7 +809,7 @@ machine(Opts, none, _Kernel) ->
                  vsock => true, net => false, cmdline => <<>>, distro => none,
                  disks => [], data => none},
                Given);
-machine(Opts, {File, #{kernel := Saved, machine := M, memory_bytes := Bytes}}, Kernel) ->
+machine(Opts, {File, #{kernel := Saved, machine := M, memory_bytes := Bytes}}, Kernel, _Profile) ->
     Saved =:= Kernel orelse throw({stop, {restore, File, another_kernel}}),
     Bytes =:= maps:get(memory_mib, M) bsl 20 orelse throw({stop, {restore, File, corrupt}}),
     case [K || {K, V} <- maps:to_list(given(Opts)), maps:get(K, M) =/= V] of
@@ -829,17 +847,41 @@ check_disks(Machine, {File, #{disks := Saved}}) ->
          || {#{path := P} = S, Id} <- lists:zip(Specs, Saved), uk_block:identity(S) =/= Id],
     ok.
 
-%% The snapshot's pages over a fresh instance's memory. Below `_end' the
-%% instance holds the kernel image its data segments wrote, which the guest
-%% may have freed and reused since: every page there that the snapshot left
-%% out, a free page, is cleared. Above it, a fresh memory is zero already.
+%% The kernels this host boots. Linux carries its initrd, its command line
+%% and the data disk's template in custom sections. The FreeBSD kernel of
+%% stass/freebsd-unkernel carries none: its root is a UFS image under
+%% geom_uzip on its first disk, which its arguments (kenv) name, and its
+%% data disk starts blank, for the guest to format.
+kernel_profile(linux) ->
+    #{file => "unkernel.wasm", args => <<>>, distro => none};
+kernel_profile(freebsd) ->
+    #{file => "freebsd.wasm", args => <<"vfs.root.mountfrom=ufs:/dev/kwblk0.uzip">>,
+      distro => {path, absolute(filename:join(code:priv_dir(unkernel_beam),
+                                              "freebsd-minimal.uzip"))}};
+kernel_profile(Other) ->
+    throw({stop, {kernel, Other}}).
+
+%% The snapshot's pages over a fresh instance's memory. Below the kernel
+%% image's end the instance holds the image its data segments wrote, which
+%% the guest may have freed and reused since: every page there that the
+%% snapshot left out, a free page, is cleared. Above it, a fresh memory is
+%% zero already.
 restore_memory(_Inst, none) ->
     ok;
 restore_memory(Inst, {_, #{pages := Pages}}) ->
     _ = [ok = wasm:write_memory(Inst, Off, Bin) || {Off, Bin} <- Pages],
-    End = (global(Inst, <<"_end">>) + ?PAGE - 1) band bnot (?PAGE - 1),
+    End = (image_end(Inst) + ?PAGE - 1) band bnot (?PAGE - 1),
     _ = [zero(Inst, A, B) || {A, B} <- gaps(Pages, 0, End)],
     ok.
+
+%% Linux's linker script exports `_end'. A kernel linked without one,
+%% FreeBSD's, has wasm-ld's `__heap_base', past its data segments, which is
+%% what unkernel's own host reads then.
+image_end(Inst) ->
+    case wasm:get_global(Inst, <<"_end">>) of
+        {ok, [End]} -> End;
+        {error, _} -> global(Inst, <<"__heap_base">>)
+    end.
 
 gaps([{Off, Bin} | Rest], From, End) when From < End ->
     [{From, min(Off, End)} || Off > From] ++ gaps(Rest, Off + byte_size(Bin), End);
@@ -882,22 +924,32 @@ global(Inst, Name) ->
     {ok, [V]} = wasm:get_global(Inst, Name),
     V.
 
+%% Linux names itself in `linux_banner'; a kernel without it, FreeBSD's,
+%% prints its own banner once it runs.
 banner(Inst, MiB, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
-    Addr = global(Inst, <<"linux_banner">>),
-    Banner = case wasm:read_memory(Inst, Addr, 160) of
-                 {ok, B} -> hd(binary:split(B, <<0>>));
-                 _ -> <<>>
+    Banner = case wasm:get_global(Inst, <<"linux_banner">>) of
+                 {ok, [Addr]} ->
+                     case wasm:read_memory(Inst, Addr, 160) of
+                         {ok, B} ->
+                             io_lib:format("[unkernel_beam] ~ts\r\n",
+                                           [string:trim(hd(binary:split(B, <<0>>)))]);
+                         _ ->
+                             []
+                     end;
+                 _ ->
+                     []
              end,
     iolist_to_binary(
-      io_lib:format("[unkernel_beam] ~ts\r\n[unkernel_beam] ~b MiB, initrd ~b KiB, "
+      [Banner |
+      io_lib:format("[unkernel_beam] ~b MiB, initrd ~b KiB, "
                     "cmdline \"~ts\"\r\n"
                     "[unkernel_beam] booting on erlang_wasm, ~ts; Ctrl-] quits\r\n",
-                    [string:trim(Banner), MiB, InitrdBytes div 1024, Cmdline,
+                    [MiB, InitrdBytes div 1024, Cmdline,
                      case Unit of
                          ok -> "compiled";
                          {miss, _} -> "interpreted"
                      end])
-      ++ disks_line(Disks) ++ restored_line(Restore)).
+       ++ disks_line(Disks) ++ restored_line(Restore)]).
 
 disks_line(none) ->
     [];

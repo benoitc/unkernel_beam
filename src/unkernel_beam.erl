@@ -54,7 +54,8 @@ machine, beside those the node already runs.
 -type vm() :: pid().
 
 -doc "What `boot/1` takes.".
--type boot_opts() :: #{console => none | stdio | log | {tcp, inet:port_number()},
+-type boot_opts() :: #{kernel => linux | freebsd,
+                       console => none | stdio | log | {tcp, inet:port_number()},
                        output => pid(),
                        memory_mib => pos_integer(),
                        cmdline => iodata(),
@@ -107,7 +108,7 @@ main() -> main([]).
 
 -doc """
 `main/0` with `boot/1` options from the command line, as `-s` passes them:
-`distro=alpine`, `data=PATH`, `net`, `restore=PATH`.
+`kernel=freebsd`, `distro=alpine`, `data=PATH`, `net`, `restore=PATH`.
 """.
 -spec main([atom()]) -> no_return().
 main(Args) -> halt_with(start(maps:merge(#{console => stdio}, cli_opts(Args)))).
@@ -139,6 +140,8 @@ start(Opts) ->
 cli_opts(Args) ->
     maps:from_list([cli_opt(string:split(atom_to_list(A), "=")) || A <- Args]).
 
+cli_opt(["kernel", "linux"]) -> {kernel, linux};
+cli_opt(["kernel", "freebsd"]) -> {kernel, freebsd};
 cli_opt(["distro", Name]) ->
     {distro, case Name of
                  "alpine" -> alpine;
@@ -161,6 +164,10 @@ Boot a machine, linked to the caller, and return it once the kernel has
 started. The caller gets `{unkernel_exit, Vm, Code, Reason}` when the kernel
 stops. `Opts`:
 
+- `kernel`: `linux`, the default, or `freebsd`, the FreeBSD kernel of
+  stass/freebsd-unkernel that `make freebsd` fetched, which boots its
+  minimal image (the `distro` unless set) with a blank data disk for
+  `data`;
 - `console`: `none` (the default), `stdio`, `{tcp, Port}` or `log`;
 - `output`: a pid that gets the console's output from the first byte;
 - `memory_mib`: guest memory, 128 unless set;
@@ -334,11 +341,18 @@ what the guest writes there lands in `HostDir`, and what you change in
 `HostDir` the guest sees. It returns once the guest has mounted it.
 `Opts`: `read_only`, `true` to refuse every change from the guest;
 `timeout`, how long to wait for the guest's kwtty. See `uk_9p` for what
-the guest can and cannot reach.
+the guest can and cannot reach. FreeBSD has no 9p client over vsock yet:
+`{error, enotsup}` there.
 """.
 -spec mount(vm(), unicode:chardata(), file:filename_all(),
             #{read_only => boolean(), timeout => timeout()}) -> ok | {error, term()}.
 mount(Vm, GuestPath, HostDir, Opts) ->
+    case uk_vm:kernel(Vm) of
+        freebsd -> {error, enotsup};
+        linux -> mount_9p(Vm, GuestPath, HostDir, Opts)
+    end.
+
+mount_9p(Vm, GuestPath, HostDir, Opts) ->
     Path = guest_path(GuestPath),
     ReadOnly = maps:get(read_only, Opts, false),
     with_vsock(Vm, fun(V) ->
