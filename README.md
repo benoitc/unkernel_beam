@@ -45,6 +45,14 @@ make run DISTRO=alpine DATA=data.img    # keep its changes in data.img
 make run DISTRO=alpine NET=1            # with a network: apk add works
 ```
 
+To boot FreeBSD instead of Linux, fetch its kernel and its minimal image
+from the freebsd-unkernel project, and build its compiled code too:
+
+```sh
+make freebsd unit                      # 5 MB and 52 MB, pinned by hash
+make run KERNEL=freebsd                # FreeBSD 16.0-CURRENT, arm64 programs
+```
+
 Or put the console on a TCP port and connect from any terminal:
 
 ```sh
@@ -104,6 +112,8 @@ The guides go through each one:
   from one boot to the next, and host files.
 - [Use the network](docs/network.md): DHCP, DNS, TCP and UDP through the
   node's sockets.
+- [Boot FreeBSD](docs/freebsd.md): the FreeBSD kernel of freebsd-unkernel,
+  its minimal image and a data disk.
 - [Save and restore a machine](docs/snapshots.md): a running machine to a
   file, and new machines from it in a few seconds.
 - [How it works](docs/how-it-works.md): the host, module by module.
@@ -177,7 +187,8 @@ The base system that ships inside `unkernel.wasm`: busybox in an initramfs,
 one CPU, 128 MiB of memory, a console, vsock, and the host directories you
 share over 9p. With `distro` it boots Alpine or Debian instead, from a
 read-only disk image under an overlay root, whose changes go to a data disk
-or to memory. With `net` it has a network, which reaches what the Erlang
+or to memory. With `kernel => freebsd` it boots FreeBSD instead of Linux, on
+its own minimal image ([Boot FreeBSD](docs/freebsd.md)). With `net` it has a network, which reaches what the Erlang
 node reaches. Nothing else is attached: no display, input, sound, shared
 memory, serial ports, USB, Bluetooth or camera, each of which the kernel
 reports as absent at boot. The emulator's JIT is off unless you boot with
@@ -201,6 +212,7 @@ rebar3 ct                                           # no kernel needed, seconds
 UNKERNEL_BOOT=1 rebar3 ct --suite uk_boot_SUITE     # boots the kernel, minutes
 UNKERNEL_BOOT=1 rebar3 ct --suite uk_restore_SUITE  # saves it and restores it
 UNKERNEL_DISTRO=1 rebar3 ct --suite uk_distro_SUITE # boots Alpine, minutes
+UNKERNEL_FREEBSD=1 rebar3 ct --suite uk_freebsd_SUITE # boots FreeBSD, with make freebsd unit
 ```
 
 The first run plays the guest's side of vsock, kwtty, 9p and the network
@@ -209,7 +221,9 @@ scratch files. The second boots the kernel and drives it through the API,
 network included. The third saves a booted machine, going on and
 stopping, and restores each save. The fourth boots Alpine on a data disk,
 then again on the same disk, then from a snapshot; it needs `make alpine`.
-CI runs all four.
+The fifth boots FreeBSD on a data disk, saves it and restores it, then
+boots it again with the network; it needs `make freebsd` and its unit. CI
+runs all five.
 
 ## License
 

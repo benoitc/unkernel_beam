@@ -122,6 +122,10 @@ vsock_ok(undefined) -> true;
 vsock_ok({Cid, RxMax}) -> is_integer(Cid) andalso Cid >= 0 andalso is_integer(RxMax) andalso RxMax >= 0;
 vsock_ok(_) -> false.
 
+%% Which kernel the machine ran is recorded since FreeBSD's could resume: a
+%% snapshot without it is Linux's.
+machine_ok(#{kernel := K} = M) when K =:= linux; K =:= freebsd ->
+    machine_ok(maps:remove(kernel, M));
 machine_ok(#{memory_mib := MiB, vsock := V, net := Net, cmdline := Cmd, distro := D,
              disks := Ds, data := Data} = M)
   when map_size(M) =:= 7, is_integer(MiB), MiB > 0, is_boolean(V), is_binary(Cmd),

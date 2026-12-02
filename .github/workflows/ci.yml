@@ -116,3 +116,45 @@ jobs:
       - name: The guest's console
         if: failure()
         run: find _build/test/logs -name 'console-*.log' -exec tail -n 200 {} \;
+
+  # FreeBSD on its minimal image with a data disk, booted twice, on its
+  # compiled unit: interpreted, its rc takes the better part of an hour.
+  freebsd:
+    name: Boot FreeBSD
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: ${{ env.OTP }}
+          rebar3-version: ${{ env.REBAR3 }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/rebar3
+            _build
+          key: ${{ runner.os }}-rebar3-${{ env.OTP }}-${{ hashFiles('rebar.lock') }}
+          restore-keys: ${{ runner.os }}-rebar3-${{ env.OTP }}-
+      # The pins are in the Makefile, the unit follows the hot list and the
+      # erlang_wasm release: all three key the cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            priv/freebsd.wasm
+            priv/freebsd.version
+            priv/freebsd-minimal.uzip
+            priv/freebsd.wasm.unit
+          key: freebsd-${{ hashFiles('Makefile', 'priv/freebsd.hot', 'rebar.lock') }}
+      - run: rebar3 compile
+      - run: make freebsd
+      # The FreeBSD kernel's unit only: the Linux kernel is not fetched in
+      # this job, so the script skips it, and keeps a unit that still fits.
+      - run: escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
+      - run: rebar3 ct --suite uk_freebsd_SUITE
+        env:
+          UNKERNEL_FREEBSD: '1'
+      - name: The guest's console
+        if: failure()
+        run: find _build/test/logs -name 'console-*.log' -exec tail -n 200 {} \;

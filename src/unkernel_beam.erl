@@ -191,8 +191,8 @@ stops. `Opts`:
   reaches; `#{host_loopback => true}` also makes the gateway, `10.0.2.2`,
   the host's `127.0.0.1`. Off unless set;
 - `restore`: a file `snapshot/3` wrote; the machine starts where that one
-  was saved, with its options (`memory_mib`, `cmdline`, `vsock`, `distro`,
-  `disks`, `data`, `net`). One given beside it must say the same.
+  was saved, with its options (`kernel`, `memory_mib`, `cmdline`, `vsock`,
+  `distro`, `disks`, `data`, `net`). One given beside it must say the same.
   `{error, {restore, File, Why}}` when it cannot: another kernel build
   (`another_kernel`), a disk written since (`{disk_changed, Path}`), a
   shared directory that is gone (`{share_missing, Dir}`), an option that

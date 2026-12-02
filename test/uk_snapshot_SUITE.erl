@@ -25,7 +25,12 @@ round_trip(Config) ->
     ok = uk_snapshot:save(snap(), File),
     {ok, Snap} = uk_snapshot:load(File),
     Snap = snap(),
-    [] = filelib:wildcard(File ++ ".tmp-*").
+    [] = filelib:wildcard(File ++ ".tmp-*"),
+    %% One that records its kernel, as a FreeBSD machine's does.
+    #{machine := M} = Snap,
+    FreeBSD = Snap#{machine => M#{kernel => freebsd}},
+    ok = uk_snapshot:save(FreeBSD, File),
+    {ok, FreeBSD} = uk_snapshot:load(File).
 
 refuses_another_file(_Config) ->
     {error, not_a_snapshot} = uk_snapshot:decode(<<"#!/bin/sh\n">>),
@@ -57,7 +62,8 @@ refuses_a_bad_machine(_Config) ->
     corrupt(#{machine => maps:remove(data, M)}),
     corrupt(#{machine => M#{net => sometimes}}),
     corrupt(#{machine => M#{distro => alpine}}),
-    corrupt(#{machine => M#{disks => ["/tmp/x.img"]}}).
+    corrupt(#{machine => M#{disks => ["/tmp/x.img"]}}),
+    corrupt(#{machine => M#{kernel => plan9}}).
 
 refuses_a_bad_disk(_Config) ->
     corrupt(#{disks => [#{path => <<"/tmp/x.img">>, read_only => false, size => 1,
