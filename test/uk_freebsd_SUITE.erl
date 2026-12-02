@@ -14,13 +14,14 @@ the better part of an hour. CI sets it.
 -include_lib("common_test/include/ct.hrl").
 
 -export([all/0, suite/0, init_per_suite/1, end_per_suite/1]).
--export([boots_freebsd/1, root_is_the_image/1, no_snapshot_and_no_shares/1,
-         data_disk_keeps_changes/1, net_is_configured_by_dhcp/1]).
+-export([boots_freebsd/1, root_is_the_image/1, no_shares/1,
+         snapshot_takes_up_where_it_was/1, data_disk_keeps_changes/1,
+         net_is_configured_by_dhcp/1]).
 
 suite() -> [{timetrap, {minutes, 60}}].
 
 all() ->
-    [boots_freebsd, root_is_the_image, no_snapshot_and_no_shares,
+    [boots_freebsd, root_is_the_image, no_shares, snapshot_takes_up_where_it_was,
      data_disk_keeps_changes, net_is_configured_by_dhcp].
 
 init_per_suite(Config) ->
@@ -39,7 +40,7 @@ init_per_suite(Config) ->
     end.
 
 end_per_suite(Config) ->
-    unkernel_beam:stop(?config(vm, Config)).
+    unkernel_beam:stop(vm(Config)).
 
 %%% --------------------------------------------------------------- cases ---
 
@@ -58,19 +59,39 @@ root_is_the_image(Config) ->
     {match, _} = re:run(Mounts, <<"^/dev/kwblk0\\.uzip on / \\(ufs.*read-only">>, [multiline]),
     {match, _} = re:run(Mounts, <<"on /data \\(ufs">>, [multiline]).
 
-%% FreeBSD has no parking yet, and no 9p client over vsock.
-no_snapshot_and_no_shares(Config) ->
-    Vm = ?config(vm, Config),
-    File = filename:join(?config(priv_dir, Config), "no.snap"),
-    {error, kernel_cannot_resume} = unkernel_beam:snapshot(Vm, File),
-    {error, enotsup} = unkernel_beam:mount(Vm, "/mnt/host", ?config(priv_dir, Config)).
+%% FreeBSD has no 9p client over vsock yet.
+no_shares(Config) ->
+    {error, enotsup} = unkernel_beam:mount(vm(Config), "/mnt/host", ?config(priv_dir, Config)).
+
+%% Saved with `stop' and restored from the file alone, which says which
+%% kernel it ran: the same machine, with what it wrote on its data disk.
+%% Its boot time stays the first boot's, give or take the time the
+%% restored kernel takes back from the host's clock: a machine booted
+%% again would date from minutes later.
+snapshot_takes_up_where_it_was(Config) ->
+    Vm = vm(Config),
+    {ok, #{exit_code := 0}} =
+        unkernel_beam:exec(Vm, "sh", ["-c", "echo before > /root/before.txt && sync"],
+                           #{user => 0}),
+    Booted = boottime(Vm),
+    File = filename:join(?config(priv_dir, Config), "freebsd.snap"),
+    {Us, ok} = timer:tc(fun() -> unkernel_beam:snapshot(Vm, File, #{stop => true}) end),
+    ct:pal("saved in ~.1f s, ~b KiB", [Us / 1.0e6, filelib:file_size(File) div 1024]),
+    Vm2 = boot(Config, #{restore => File}, "console-restored.log"),
+    persistent_term:put({?MODULE, vm}, Vm2),
+    freebsd = uk_vm:kernel(Vm2),
+    Restored = boottime(Vm2),
+    ct:log("boot time ~b, after the restore ~b", [Booted, Restored]),
+    true = abs(Restored - Booted) < 60,
+    {ok, #{stdout := <<"before\n">>}} =
+        unkernel_beam:exec(Vm2, "cat", ["/root/before.txt"], #{user => 0}).
 
 %% A file written in one boot is there in the next, on the same data disk.
 data_disk_keeps_changes(Config) ->
     {ok, #{exit_code := 0}} =
-        unkernel_beam:exec(?config(vm, Config), "sh", ["-c", "echo kept > /root/kept.txt && sync"],
+        unkernel_beam:exec(vm(Config), "sh", ["-c", "echo kept > /root/kept.txt && sync"],
                            #{user => 0}),
-    ok = unkernel_beam:stop(?config(vm, Config)),
+    ok = unkernel_beam:stop(vm(Config)),
     Vm = boot(Config, #{data => ?config(data, Config), net => #{host_loopback => true}},
               "console-2.log"),
     persistent_term:put({?MODULE, vm}, Vm),
@@ -93,11 +114,26 @@ net_is_configured_by_dhcp(_Config) ->
 
 %%% ------------------------------------------------------------- helpers ---
 
+%% `kern.boottime' in seconds: "{ sec = N, usec = M } ...".
+boottime(Vm) ->
+    {ok, #{stdout := Out, exit_code := 0}} = unkernel_beam:exec(Vm, "sysctl", ["-n", "kern.boottime"]),
+    {match, [Sec]} = re:run(Out, <<"sec = ([0-9]+)">>, [{capture, all_but_first, binary}]),
+    binary_to_integer(Sec).
+
+%% The machine the cases run on: the first boot's, until a case starts
+%% another.
+vm(Config) -> persistent_term:get({?MODULE, vm}, ?config(vm, Config)).
+
+%% A restore is given no kernel: the snapshot says which.
 boot(Config, Opts, LogName) ->
     Log = filename:join(?config(priv_dir, Config), LogName),
     Writer = spawn(fun() -> {ok, F} = file:open(Log, [write, raw, binary]),
                             console_log(F) end),
-    {ok, Vm} = unkernel_beam:boot(Opts#{kernel => freebsd, output => Writer}),
+    Kernel = case maps:is_key(restore, Opts) of
+                 true -> #{};
+                 false -> #{kernel => freebsd}
+             end,
+    {ok, Vm} = unkernel_beam:boot(maps:merge(Opts#{output => Writer}, Kernel)),
     unlink(Vm),
     ct:pal("console: ~s", [Log]),
     %% The first program waits for rc to start kwtty.

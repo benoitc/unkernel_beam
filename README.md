@@ -221,8 +221,9 @@ scratch files. The second boots the kernel and drives it through the API,
 network included. The third saves a booted machine, going on and
 stopping, and restores each save. The fourth boots Alpine on a data disk,
 then again on the same disk, then from a snapshot; it needs `make alpine`.
-The fifth boots FreeBSD on a data disk, then again with the network; it
-needs `make freebsd` and its unit. CI runs all five.
+The fifth boots FreeBSD on a data disk, saves it and restores it, then
+boots it again with the network; it needs `make freebsd` and its unit. CI
+runs all five.
 
 ## License
 

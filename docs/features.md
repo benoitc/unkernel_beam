@@ -36,13 +36,10 @@ erlang_wasm's: compiled calls into another instance, a compile for a
 module only called that way, a compile in milliseconds rather than 0.7 s,
 and room for hundreds of short-lived modules.
 
-## FreeBSD: snapshots and shared directories
+## FreeBSD: shared directories
 
-The FreeBSD kernel has neither parking nor a 9p client over vsock, so a
-FreeBSD machine refuses snapshots (`kernel_cannot_resume`) and `mount/3,4`
-(`enotsup`). Both are on freebsd-unkernel's own plan: park points in every
-kernel thread loop (its Phase 5), and p9fs over a `kwvirtio` transport (its
-Phase 4). For the first, the host's snapshots are kernel-neutral but for
-`_end`, which a restore reads and the FreeBSD kernel does not export yet;
-the second needs a virtio transport in `uk_host`. Watch the project, then
-fetch a build that has them (new pins, `make hot KERNEL=freebsd`).
+The FreeBSD kernel has no 9p client over vsock, so a FreeBSD machine
+refuses `mount/3,4` (`enotsup`). It is on freebsd-unkernel's own plan: p9fs
+over a `kwvirtio` transport (its Phase 4), which needs a virtio transport
+in `uk_host`. Watch the project, then fetch a build that has it (new pins,
+`make hot KERNEL=freebsd`).

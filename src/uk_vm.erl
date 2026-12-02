@@ -61,7 +61,7 @@ the machine's instance in `persistent_term` under the machine's pid.
 %% The options that make the machine, which a snapshot records and a
 %% restore takes back; the others (`console', `output', `owner', `compile',
 %% `module') are the host's and may differ.
--define(MACHINE_KEYS, [memory_mib, vsock, net, cmdline, distro, disks, data]).
+-define(MACHINE_KEYS, [kernel, memory_mib, vsock, net, cmdline, distro, disks, data]).
 
 %% `snapshot': the snapshot asked for and not answered yet. `vsock_dev': what
 %% the guest's vsock driver told the host when it started, which a restored
@@ -227,7 +227,12 @@ init(Opts) ->
 start(Opts) ->
     Shared = atomics:new(2, [{signed, false}]),
     Restore = restore_file(Opts),
-    Os = maps:get(kernel, Opts, linux),
+    %% A restore runs the kernel its snapshot recorded. One that records
+    %% none is older than FreeBSD here: Linux.
+    Os = case Restore of
+             {_, #{machine := #{kernel := SavedOs}}} -> SavedOs;
+             _ -> maps:get(kernel, Opts, linux)
+         end,
     Profile = kernel_profile(Os),
     %% The kernel's compiled code built ahead of time (`make unit') loads
     %% while this process reads and instantiates the kernel, and `_start'
@@ -807,9 +812,10 @@ machine(Opts, none, _Kernel, Profile) ->
                                    _ -> 512
                                end,
                  vsock => true, net => false, cmdline => <<>>, distro => none,
-                 disks => [], data => none},
+                 disks => [], data => none, kernel => linux},
                Given);
-machine(Opts, {File, #{kernel := Saved, machine := M, memory_bytes := Bytes}}, Kernel, _Profile) ->
+machine(Opts, {File, #{kernel := Saved, machine := M0, memory_bytes := Bytes}}, Kernel, _Profile) ->
+    M = maps:merge(#{kernel => linux}, M0),
     Saved =:= Kernel orelse throw({stop, {restore, File, another_kernel}}),
     Bytes =:= maps:get(memory_mib, M) bsl 20 orelse throw({stop, {restore, File, corrupt}}),
     case [K || {K, V} <- maps:to_list(given(Opts)), maps:get(K, M) =/= V] of
