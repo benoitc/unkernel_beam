@@ -76,9 +76,10 @@ it records the data disk, and a restore refuses a disk written since.
   through this node's sockets ([Use the network](network.md)).
 - No shared directories yet: the FreeBSD kernel has no 9p client over
   vsock, and `mount/3,4` answers `{error, enotsup}`.
-- The page names each file after its SHA-256. When it holds a new build,
-  `make freebsd` still fetches the pinned files while the page has them.
-  To move to the new build, set the pins in the Makefile to it, then make
-  the hot list again with `make hot KERNEL=freebsd`.
+- The page names each file after its SHA-256 and keeps only its latest
+  build. When it moves on, `make freebsd` fetches what did not change and
+  refuses the rest, saying what the page holds: set the pins in the
+  Makefile to that build, and if its kernel changed, make the hot list
+  again with `make hot KERNEL=freebsd`.
 - The kernel links GPL code. It is fetched, never committed; its sources
   are the commits the Makefile pins.

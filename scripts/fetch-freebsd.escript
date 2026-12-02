@@ -8,10 +8,10 @@
 %% 16 hex digits of its SHA-256, and its build.json names the files of the
 %% build it holds, the commit of stass/freebsd-src-wasm the kernel was built
 %% from and the unkernel commit it links. When it holds the pinned build,
-%% its commits must be the pinned ones. When it holds another, the pinned
-%% files are fetched by name if the page still has them, and otherwise the
-%% fetch is refused with what the page holds now: check that build, then
-%% set the pins in the Makefile to it. The files become `priv/freebsd.wasm'
+%% its commits must be the pinned ones. It keeps only that build: a file
+%% that did not change since, often the kernel, is still fetched by name,
+%% and a pinned file the page no longer has is refused with what the page
+%% holds now. Check that build, then set the pins in the Makefile to it. The files become `priv/freebsd.wasm'
 %% and `priv/freebsd-minimal.uzip' only once their SHA-256 checks out.
 -mode(compile).
 
