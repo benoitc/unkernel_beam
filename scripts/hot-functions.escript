@@ -112,8 +112,8 @@ poll(Vm, Look, Acc) ->
 
 %% The functions each task has run, which it keeps in its dictionary.
 ran(Vm, Tasks, Acc) ->
-    #{inst := Inst} = uk_vm:context(Vm),
-    Key = {wasm_ir_keys, wasm_instance:id(Inst)},
+    #{inst_id := Id} = uk_vm:context(Vm),
+    Key = {wasm_ir_keys, Id},
     lists:foldl(fun(P, A) ->
                         case process_info(P, {dictionary, Key}) of
                             {{dictionary, Key}, Fs} when is_list(Fs) ->

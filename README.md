@@ -148,10 +148,10 @@ The compiled code, which `boot/1` loads before the kernel starts, is what
 time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
 emulator; every other function runs interpreted. `make hot` finds them again, by
 profiling boots, when the kernel changes. A compiled boot reaches the
-prompt in about 3.1 s or in about 3.9 s, and why it falls in two groups is
-not known yet ([Features to come](docs/features.md)). erlang_wasm 0.17.0
-boots in the same time as 0.16.0: about 3.1 s to the prompt, in six
-interleaved boots of each.
+prompt in about 2.9 s, and the node then takes about 575 MiB. With
+erlang_wasm 0.17.0, and the kernel's code outside its module cache, it took
+3.2 s to 3.9 s and about 985 MiB, in six boots of each interleaved on the
+M5 Pro, at a load of about 3.
 
 A machine restored from a snapshot (`boot/1` with `restore`) skips the
 kernel's start and the base system's. Its first program answered 1.9 s
@@ -161,15 +161,17 @@ node, at a load of 6 to 13 ([Save and restore a
 machine](docs/snapshots.md)).
 
 A node runs several machines side by side, each one keeping one core busy
-at most. On the idle M5 Pro, with the compiled code, three machines booted
-at once all answered their first program 4.7 s after `boot/1`, against
-3.5 s for one booted alone, and the node used about 3.1 GB. `sha256sum` of
-256 KiB took 6.5 s on each of the three at once, against 6.1 s on one.
+at most, and the machines running one kernel share its code. On the M5 Pro
+at a load of about 3, with the compiled code, three machines booted at
+once answered their first program 3.7 s to 4.4 s after `boot/1`, against
+3.7 s for one booted alone, and the node used about 1.55 GB. `sha256sum`
+of 256 KiB took 5.8 s to 6 s on each of the three at once, against 5.6 s
+to 5.9 s on one. Eight machines took about 3.8 GB of the node.
 
 Expect a slower machine to take longer. With the compiled code, the boot
-suite, which boots three machines and runs fifteen checks, takes 60 s on a
-GitHub-hosted runner (`ubuntu-latest`), against 48 s on the M4 Pro at a
-load of about 35. Building the compiled code takes 5 min 13 s on the
+suite, which boots seven machines and runs sixteen checks, takes 60 s on a
+GitHub-hosted runner (`ubuntu-latest`), against 33 s on the M4 Pro at a
+load of about 7. Building the compiled code takes 5 min 13 s on the
 runner, which CI keeps until the kernel, its hot functions, erlang_wasm or
 OTP change.
 
