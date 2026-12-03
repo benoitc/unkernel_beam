@@ -197,6 +197,35 @@ host serves it as it is. What differs is in `uk_vm`'s kernel profile:
 which keeps no versions: the Makefile pins the build (its commits) and both
 files (their SHA-256).
 
+## Boot and execution measurements
+
+These host comparisons used an Apple M5 Pro Mac mini, OTP 29.1.3,
+erlang_wasm 0.18.0, and the bundled Linux kernel with its compiled unit.
+Each timing starts before the public API call. The boot measurements end
+when the guest returns the expected output from `uname -s`.
+
+| Comparison | Measurements |
+| --- | --- |
+| First command from a ready snapshot, three fresh nodes per side | 1.56 to 1.68 s cold, 174 to 187 ms with `prewarm(linux)` already complete. Preparing the holder took 1.37 to 1.39 s once. |
+| Compiled task heap, three base-system boots per side | At the default 8 MiB floor the 28 task processes used 293 to 322 MiB combined. At 2 MiB they used 116 to 128 MiB. The per-boot median of seven subsequent commands went from 35 to 36 ms to 40 to 50 ms. |
+| First kwtty connection, four interleaved runs per side | Retrying refused connections at 100 ms for the first 24 retries took 2.79 to 2.95 s to the first command, against 3.21 to 3.28 s with one-second retries. Attempts increased from 3 to 15 or 16. The one-second interval resumes on longer boots. |
+| Guest JIT, eighteen separate SHA-256 commands over 64 KiB, two runs per side | The original host retained 111 block records for 73 to 75 live blocks. Releasing freed slots kept 74 to 75 records for 74 to 75 live blocks. Total command time was 18.7 to 19.6 s with reclamation and 19.2 to 19.5 s before. Cumulative compile bookkeeping increased from 71 to 79 ms to 140 to 162 ms. |
+
+The task figures sum Erlang process memory. OS peak resident memory during
+a cold load measures a different cost.
+
+For the compiled profile experiment, start from the 329-function Linux
+unit, run five short commands and SHA-256 over 256 KiB, and count calls
+into interpreted function bodies after boot. Adding the sixteen most
+frequently entered functions produced a 16,515,137-byte unit, up from
+16,325,501 bytes. Across three interleaved runs per side the short command
+took 35 to 36 ms with either unit. SHA-256 took 4.94 to 5.06 s with the
+larger unit and 4.97 to 5.00 s with the existing one. In two fresh nodes
+per unit, loading the candidate took 756 and 762 ms. Loading the shipped
+unit took 747 and 748 ms. Both profiles peaked at
+about 2 GiB OS RSS in these fresh-node runs. The shipped profile stays
+at 329 functions.
+
 ## Modules
 
 | module | what it does | tested by |
