@@ -169,9 +169,9 @@ of 256 KiB took 5.8 s to 6 s on each of the three at once, against 5.6 s
 to 5.9 s on one. Eight machines took about 3.8 GB of the node.
 
 Expect a slower machine to take longer. With the compiled code, the boot
-suite, which boots seven machines and runs sixteen checks, takes 60 s on a
+suite, which boots seven machines and runs sixteen checks, takes 77 s on a
 GitHub-hosted runner (`ubuntu-latest`), against 33 s on the M4 Pro at a
-load of about 7. Building the compiled code takes 5 min 13 s on the
+load of about 7. Building the compiled code takes 5 min 56 s on the
 runner, which CI keeps until the kernel, its hot functions, erlang_wasm or
 OTP change.
 
