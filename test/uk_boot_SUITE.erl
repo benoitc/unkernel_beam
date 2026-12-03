@@ -260,7 +260,11 @@ jit_compiles_blocks_of_its_own_machine(Config) ->
         {ok, #{stdout := Out, exit_code := 0}} =
             unkernel_beam:exec(Jit, "sh", ["-c", Cmd], #{timeout => timer:minutes(20)}),
         {ok, #{stdout := Out}} = unkernel_beam:exec(Vm, "sh", ["-c", Cmd]),
-        #{compiled := Compiled, failed := 0} = Stats = uk_jit:stats(Jit),
+        {ok, #{stdout := Out}} = unkernel_beam:exec(Jit, "sh", ["-c", Cmd]),
+        #{compiled := Compiled, freed := Freed, live := Live, failed := 0} =
+            Stats = uk_jit:stats(Jit),
+        true = Freed > 0,
+        Live = length([Id || {{uk_jit, V, Id}, _} <- persistent_term:get(), V =:= Jit]),
         ct:log("JIT: ~p", [Stats]),
         true = Compiled > 0,
         0 = map_size(uk_jit:stats(Vm))

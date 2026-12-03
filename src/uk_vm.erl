@@ -362,7 +362,7 @@ start(Opts) ->
                          false ->
                              {undefined, undefined}
                      end,
-    ok = forget_with(self()),
+    ok = forget_with(self(), Jit),
     %% Without the instance: a put copies the whole term, also what it shares
     %% with the module cache, the kernel's code. That was about 200 MB a
     %% machine, in an area of 1 GiB unless `+MIscs' says otherwise, and the
@@ -609,7 +609,7 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
                     block = Block, net = Net, jit = Jit}) ->
     _ = [exit(P, kill) || P <- maps:keys(Ps)],
     _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net, Jit], is_pid(P)],
-    forget(self()).
+    forget(self(), Jit).
 
 %%% -------------------------------------------------------------- helpers ---
 
@@ -657,17 +657,22 @@ park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
 %% The machine's context and its JIT blocks go with it, also when it is
 %% killed and `terminate/2' does not run.
-forget_with(Vm) ->
+forget_with(Vm, Jit) ->
     _ = spawn(fun() ->
                       Ref = monitor(process, Vm),
-                      receive {'DOWN', Ref, process, Vm, _} -> forget(Vm) end
+                      receive {'DOWN', Ref, process, Vm, _} -> forget(Vm, Jit) end
               end),
     ok.
 
-forget(Vm) ->
-    _ = [persistent_term:erase(K) || {{uk_jit, V, _} = K, _} <- persistent_term:get(), V =:= Vm],
+forget(Vm, undefined) ->
     _ = persistent_term:erase({?MODULE, Vm}),
-    ok.
+    ok;
+forget(Vm, Jit) ->
+    %% Once the writer is gone no last compile can publish after cleanup.
+    Ref = monitor(process, Jit),
+    receive {'DOWN', Ref, process, Jit, _} -> ok end,
+    _ = [persistent_term:erase(K) || {{uk_jit, V, _} = K, _} <- persistent_term:get(), V =:= Vm],
+    forget(Vm, undefined).
 
 %% A parked task can be started again on a fresh stack: after a park cycle
 %% (`/proc/kwpark', the base of snapshots) the kernel resumes every task
