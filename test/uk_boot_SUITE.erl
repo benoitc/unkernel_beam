@@ -19,7 +19,8 @@ only when `UNKERNEL_BOOT=1` is set and `priv/unkernel.wasm` is there
          net_is_configured_by_dhcp/1, net_reaches_a_host_server/1,
          net_resolves_names/1, park_cycles_keep_one_process_a_task/1,
          two_machines_run_side_by_side/1, machines_share_the_kernel/1,
-         jit_compiles_blocks_of_its_own_machine/1]).
+         jit_compiles_blocks_of_its_own_machine/1, prewarm_lifetime/1,
+         interpreted_boot_reports_its_tier/1]).
 
 suite() -> [{timetrap, {minutes, 30}}].
 
@@ -30,7 +31,8 @@ all() ->
      read_only_mount_refuses_writes, console_round_trip,
      net_is_configured_by_dhcp, net_reaches_a_host_server, net_resolves_names,
      park_cycles_keep_one_process_a_task, two_machines_run_side_by_side,
-     machines_share_the_kernel, jit_compiles_blocks_of_its_own_machine].
+     machines_share_the_kernel, jit_compiles_blocks_of_its_own_machine,
+     prewarm_lifetime, interpreted_boot_reports_its_tier].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -39,16 +41,18 @@ init_per_suite(Config) ->
             Log = filename:join(?config(priv_dir, Config), "console.log"),
             Writer = spawn(fun() -> {ok, F} = file:open(Log, [write, raw, binary]),
                                     console_log(F) end),
+            T0 = erlang:monotonic_time(microsecond),
             {ok, Vm} = unkernel_beam:boot(#{output => Writer,
                                             net => #{host_loopback => true}}),
+            BootUs = erlang:monotonic_time(microsecond) - T0,
             unlink(Vm),
             ct:pal("console: ~s", [Log]),
             %% The first program waits for the base system to boot.
             Wait = #{timeout => timer:minutes(20)},
-            {Us, {ok, #{exit_code := 0}}} =
-                timer:tc(fun() -> unkernel_beam:exec(Vm, "true", [], Wait) end),
-            ct:pal("booted: the first program answered ~.1f s after boot/1",
-                   [Us / 1.0e6]),
+            {ok, #{exit_code := 0}} = unkernel_beam:exec(Vm, "true", [], Wait),
+            TotalUs = erlang:monotonic_time(microsecond) - T0,
+            ct:pal("boot/1 returned in ~.2f s; first command completed in ~.2f s total",
+                   [BootUs / 1.0e6, TotalUs / 1.0e6]),
             [{vm, Vm} | Config];
         {"1", false} ->
             {fail, "UNKERNEL_BOOT=1 but no priv/unkernel.wasm: run make fetch"};
@@ -262,6 +266,35 @@ jit_compiles_blocks_of_its_own_machine(Config) ->
         0 = map_size(uk_jit:stats(Vm))
     after
         unkernel_beam:stop(Jit)
+    end.
+
+prewarm_lifetime(Config) ->
+    {ok, Holder} = unkernel_beam:prewarm(linux),
+    {ok, [{_, 1}]} = wasm_module_cache:claims(Holder),
+    ok = unkernel_beam:release_kernel(Holder),
+    false = is_process_alive(Holder),
+    Parent = self(),
+    _ = spawn_link(fun() ->
+                           {ok, H} = unkernel_beam:prewarm(linux),
+                           Parent ! {holder, H}
+                   end),
+    receive
+        {holder, H} ->
+            Ref = monitor(process, H),
+            receive {'DOWN', Ref, process, H, _} -> ok end
+    end,
+    {ok, #{exit_code := 0}} = unkernel_beam:exec(vm(Config), "true", []).
+
+interpreted_boot_reports_its_tier(_) ->
+    {ok, Vm} = unkernel_beam:boot(#{compile => false, output => self()}),
+    try
+        receive
+            {unkernel_output, Vm, Banner} ->
+                {_, _} = binary:match(Banner, <<"erlang_wasm, interpreted">>)
+        after 5000 -> ct:fail(no_banner)
+        end
+    after
+        ok = unkernel_beam:stop(Vm)
     end.
 
 %%% ------------------------------------------------------------- helpers ---

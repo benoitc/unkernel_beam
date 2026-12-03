@@ -46,6 +46,7 @@ machine, beside those the node already runs.
 -export([vsock_listen/2, vsock_connect/2, vsock_connect/3]).
 -export([mount/3, mount/4, unmount/2]).
 -export([snapshot/2, snapshot/3]).
+-export([prewarm/1, release_kernel/1]).
 
 -export_type([vm/0, boot_opts/0, exec_opts/0, exec_result/0, spawn_opts/0,
               snapshot_opts/0]).
@@ -61,6 +62,7 @@ machine, beside those the node already runs.
                        cmdline => iodata(),
                        vsock => boolean(),
                        compile => boolean(),
+                       compiled_task_heap_mib => pos_integer(),
                        jit => boolean(),
                        distro => alpine | debian | file:filename_all(),
                        disks => [file:filename_all()
@@ -176,6 +178,9 @@ stops. `Opts`:
   and `connect`;
 - `compile`: `false` to boot interpreted even when `make unit` has built
   the kernel's compiled code; `true`, the default, runs it;
+- `compiled_task_heap_mib`: minimum heap per kernel task using a compiled
+  unit, in MiB (default 8 on a 64-bit node). Smaller heaps save memory at the cost of
+  more garbage collection. This host option may also be set on restore;
 - `jit`: `true` to turn on the JIT of the kernel's aarch64 emulator, which
   turns blocks of a program that run often into wasm for the host to
   compile. Off unless set;
@@ -201,6 +206,20 @@ stops. `Opts`:
 boot(Opts) ->
     {ok, _} = application:ensure_all_started(wasm),
     uk_vm:start_link(Opts#{owner => self()}).
+
+-doc """
+Load a bundled kernel and, when available, its compatible compiled unit.
+Boots and restores of the same kernel share this work while the holder
+lives. The holder ends when its caller exits or calls `release_kernel/1`.
+""".
+-spec prewarm(linux | freebsd) -> {ok, pid()} | {error, term()}.
+prewarm(Os) ->
+    {ok, _} = application:ensure_all_started(wasm),
+    uk_kernel:prewarm(Os).
+
+-doc "Release the claims acquired by `prewarm/1`.".
+-spec release_kernel(pid()) -> ok.
+release_kernel(Holder) -> gen_server:stop(Holder).
 
 -doc #{equiv => snapshot(Vm, File, #{})}.
 -spec snapshot(vm(), file:filename_all()) -> ok | {error, term()}.
