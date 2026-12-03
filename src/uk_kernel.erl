@@ -23,14 +23,13 @@ path(freebsd) -> filename:join(code:priv_dir(unkernel_beam), "freebsd.wasm").
 load(Path) ->
     maybe
         {ok, Bin} ?= file:read_file(Path),
-        {ok, Handle} ?= wasm:load(Bin),
-        {ok, Bin, Handle}
+        wasm:load(Bin)
     end.
 
 init({Owner, Path}) ->
     Ref = monitor(process, Owner),
     case load(Path) of
-        {ok, _, _} ->
+        {ok, _} ->
             _ = preload(Path ++ ".unit"),
             %% The holder can idle indefinitely after parsing the kernel.
             %% Release temporary loader allocations before acknowledging it.

@@ -254,12 +254,13 @@ start(Opts) ->
                     false -> {Own, none}
                 end
         end,
-    {Bin, Handle} = case uk_kernel:load(Path) of
-                        {ok, Bytes, H} -> {Bytes, H};
-                        {error, WhyLoad} -> throw({stop, {kernel, Path, WhyLoad}})
-                    end,
-    Kernel = crypto:hash(sha256, Bin),
-    {ok, Mod} = wasm_module_cache:get(Handle),
+    Handle = case uk_kernel:load(Path) of
+                 {ok, H} -> H;
+                 {error, WhyLoad} -> throw({stop, {kernel, Path, WhyLoad}})
+             end,
+    %% The module cache names its entry by the SHA-256 of the file bytes.
+    %% Snapshots use that same identity.
+    {ok, #module{identity = {sha256, Kernel}} = Mod} = wasm_module_cache:get(Handle),
     Machine = machine(Opts, Restore, Kernel, Profile),
     Initrd = custom(Mod, <<"unkernel.initrd">>),
     Cmdline = iolist_to_binary(
