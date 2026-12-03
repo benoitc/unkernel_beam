@@ -18,7 +18,8 @@ only when `UNKERNEL_BOOT=1` is set and `priv/unkernel.wasm` is there
          read_only_mount_refuses_writes/1, console_round_trip/1,
          net_is_configured_by_dhcp/1, net_reaches_a_host_server/1,
          net_resolves_names/1, park_cycles_keep_one_process_a_task/1,
-         two_machines_run_side_by_side/1, jit_compiles_blocks_of_its_own_machine/1]).
+         two_machines_run_side_by_side/1, machines_share_the_kernel/1,
+         jit_compiles_blocks_of_its_own_machine/1]).
 
 suite() -> [{timetrap, {minutes, 30}}].
 
@@ -29,7 +30,7 @@ all() ->
      read_only_mount_refuses_writes, console_round_trip,
      net_is_configured_by_dhcp, net_reaches_a_host_server, net_resolves_names,
      park_cycles_keep_one_process_a_task, two_machines_run_side_by_side,
-     jit_compiles_blocks_of_its_own_machine].
+     machines_share_the_kernel, jit_compiles_blocks_of_its_own_machine].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -217,6 +218,33 @@ two_machines_run_side_by_side(Config) ->
     ok = forgotten(Vm2, 50),
     {ok, #{stdout := <<"one\n">>}} = unkernel_beam:exec(Vm, "cat", ["/tmp/which"]).
 
+%% Four machines booted at once beside the suite's share the kernel's code
+%% with it: each adds little to the node's persistent terms. A copy of the
+%% code each, about 200 MB, filled the area they are kept in and aborted the
+%% node at its fifth machine.
+machines_share_the_kernel(Config) ->
+    Vm = vm(Config),
+    Before = persistent_bytes(),
+    Self = self(),
+    _ = [spawn_link(fun() ->
+                            {ok, V} = unkernel_beam:boot(#{}),
+                            unlink(V),
+                            Self ! {booted, V, unkernel_beam:exec(V, "true", [],
+                                                                  #{timeout => timer:minutes(20)})}
+                    end) || _ <- lists:seq(1, 4)],
+    Vms = [receive {booted, V, {ok, #{exit_code := 0}}} -> V
+           after timer:minutes(25) -> ct:fail(no_boot)
+           end || _ <- lists:seq(1, 4)],
+    try
+        Grown = persistent_bytes() - Before,
+        ct:log("persistent terms: ~b MiB more for four machines", [Grown bsr 20]),
+        true = Grown < 4 * (16 bsl 20),
+        _ = [{ok, #{stdout := <<"Linux\n">>}} = unkernel_beam:exec(V, "uname", ["-s"])
+             || V <- [Vm | Vms]]
+    after
+        _ = [unkernel_beam:stop(V) || V <- Vms]
+    end.
+
 %% A machine with the JIT on, beside one without: its programs run as
 %% they do without it, it compiles blocks of its own, and the other
 %% machine's JIT stays off.
@@ -273,6 +301,8 @@ connect_retry(Vm, N) ->
         {ok, C} -> C;
         {error, econnrefused} -> timer:sleep(2000), connect_retry(Vm, N - 1)
     end.
+
+persistent_bytes() -> maps:get(memory, persistent_term:info()).
 
 forgotten(Vm, 0) -> ct:fail({kept, Vm});
 forgotten(Vm, N) ->

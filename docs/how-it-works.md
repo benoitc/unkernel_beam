@@ -23,20 +23,30 @@ switch hands control from one process to the next, so exactly one of them
 runs wasm at a time. A new task starts by calling the `ret_from_fork` export
 in a new process.
 
-A task takes the instance from `persistent_term`, never from a closure or a
-message. An instance holds every lowered function body of the kernel, and
-copying it into each task's heap (about 420 MiB a task) made the
-collections three quarters of the boot. A task also starts with a 32 MiB
-heap: the interpreter allocates about 1.2 GB a second, and a smaller heap
-is collected so often that the boot takes two and a half times as long.
+A task gets the instance in its closure when it starts. The kernel's code
+is loaded once for the node, in erlang_wasm's module cache (`wasm:load/1`),
+which keeps it in `persistent_term`, and every machine running that kernel
+instantiates it from there. A spawn or a collection copies nothing that is
+in `persistent_term`, so a task copies only the instance's own part,
+about 1 MiB, in about 0.2 ms. The function bodies the tasks lower go there
+too, once for the node.
+
+Compiled outside the cache, the function bodies were the instance's own.
+Copied into each task's heap (about 420 MiB a task), they made the
+collections three quarters of the boot. Put in `persistent_term` with each
+machine's instance instead, they took about 200 MB a machine of an area of
+1 GiB, and the node aborted at its fifth machine.
+
+A task also starts with a 32 MiB heap: the interpreter allocates about
+1.2 GB a second, and a smaller heap is collected so often that the boot
+takes two and a half times as long.
 A kernel that runs its compiled unit interprets little, and its tasks
-start with 8 MiB: programs run about 1% slower, and each machine takes
-about 1 GB of the node instead of 1.25 GB.
+start with 8 MiB: programs run about 1% slower than with 32 MiB, and each
+machine takes less of the node.
 
 Each machine is a `uk_vm` process of its own, with its own tasks, so a
-node runs several side by side. A task keeps its machine's pid in its
-process dictionary, and finds the instance in `persistent_term` under
-that pid.
+node runs several side by side. A task keeps its machine's pid and the
+instance in its process dictionary.
 
 erlang_wasm keeps an instance's globals and tables with the call that runs
 them and writes them back at its end. So the task that parks commits them

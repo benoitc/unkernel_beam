@@ -101,8 +101,9 @@ disks, console and network, and they run at the same time:
 ```
 
 A machine runs one task at a time, so it keeps at most one core busy.
-Each one adds about 1 GB to the node with the kernel's compiled code
-(`make unit`), and 1.3 GB without. Give each machine its own data disk and
+The machines running one kernel share its code, which the node loads once.
+Each machine adds about 450 MB to the node with the kernel's compiled code
+(`make unit`), and about 1.2 GB without. Give each machine its own data disk and
 its own console port: two machines writing to one disk break its file
 system.
 

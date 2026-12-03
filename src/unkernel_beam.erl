@@ -178,8 +178,7 @@ stops. `Opts`:
   the kernel's compiled code; `true`, the default, runs it;
 - `jit`: `true` to turn on the JIT of the kernel's aarch64 emulator, which
   turns blocks of a program that run often into wasm for the host to
-  compile. Off unless set, and slower today: erlang_wasm interprets those
-  blocks;
+  compile. Off unless set;
 - `distro`: `alpine` or `debian`, an image `make alpine` or `make debian`
   fetched, or the path of a distro image; the guest boots it under an
   overlay root instead of the base shell, with 512 MiB unless

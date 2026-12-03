@@ -113,8 +113,7 @@ sync() ->
                     %% The kernel too: a block calls back into it through the
                     %% table, and from inside the block it is the other
                     %% instance.
-                    #{inst := Kernel} = uk_vm:context(),
-                    ok = wasm_instance:remember(Kernel),
+                    ok = wasm_instance:remember(uk_vm:instance()),
                     _ = [ok = wasm_instance:remember(persistent_term:get({?MODULE, Vm, Id}))
                          || {_Slot, Id} <- ets:tab2list(Tab)],
                     put(uk_jit_gen, Now),

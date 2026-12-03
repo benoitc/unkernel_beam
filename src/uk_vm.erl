@@ -21,8 +21,10 @@ packet arrives. It starts the console (`uk_console`) and the host's end of
 vsock (`uk_vsock`), and they stop with it.
 
 A node runs as many machines as its memory holds, each a `uk_vm` process
-of its own. A task knows its machine from its process dictionary, and finds
-the machine's instance in `persistent_term` under the machine's pid.
+of its own. The kernel's code is loaded once for the node, in erlang_wasm's
+module cache (`wasm:load/1`), and every machine running that kernel
+instantiates it from there. A task gets its machine's instance when it
+starts, and keeps its machine and the instance in its process dictionary.
 """.
 -behaviour(gen_server).
 
@@ -31,6 +33,7 @@ the machine's instance in `persistent_term` under the machine's pid.
 -export([switch/5, idle/1, unidle/1, read_stdin/1, stdin_queued/0,
          take_irqs/0, open/1, read_file/2, close/1, file_size/1,
          halt/1, stderr/1, info/0, context/0]).
+-export([instance/0]).
 -export([vsock_init/2, vsock_rx_len/0, vsock_recv/0, vsock_deliver/2]).
 -export([net_rx_len/0, net_recv/0, net_deliver/2]).
 -export([snapshot/3, snapshot_point/0, snapshot_taken/3, snapshot_failed/2]).
@@ -171,9 +174,8 @@ stderr(Bytes) -> gen_server:cast(vm(), {stderr, Bytes}).
 info() -> info(vm()).
 
 -doc """
-What the host functions read without a message: the instance, the devices'
-processes, the clock's origin. A reference into `persistent_term`, never a
-copy.
+What the host functions read without a message: the devices' processes, the
+clock's origin. A reference into `persistent_term`, never a copy.
 """.
 context() -> context(vm()).
 
@@ -209,8 +211,11 @@ snapshot_failed(Errno, Blocker) -> gen_server:cast(vm(), {snapshot_failed, Errno
 stdin_queued() -> atomics:get(shared(), 1).
 take_irqs() -> atomics:exchange(shared(), 2, 0).
 
+-doc "The kernel's instance, in a task of the machine.".
+instance() -> get(uk_inst).
+
 %% The task's machine and its counters, which the task keeps from its start
-%% (`run_task/4').
+%% (`run_task/5').
 vm() -> get(uk_vm).
 shared() -> get(uk_shared).
 
@@ -251,10 +256,16 @@ start(Opts) ->
               {ok, Read} -> Read;
               {error, Unread} -> throw({stop, {kernel, Path, Unread}})
           end,
-    %% Named by the hash of its bytes, which is what the unit is built for, so
-    %% the kernel's tasks find it.
+    %% Loaded once for the node and named by the hash of its bytes, which is
+    %% what the unit is built for, so the kernel's tasks find it. The module
+    %% cache keeps it in `persistent_term', as long as a machine running it
+    %% lives: this process holds the claim.
     Kernel = crypto:hash(sha256, Bin),
-    {ok, Mod} = wasm:compile(Bin, #{identity => {sha256, Kernel}}),
+    Handle = case wasm:load(Bin) of
+                 {ok, H} -> H;
+                 {error, Unloaded} -> throw({stop, {kernel, Path, Unloaded}})
+             end,
+    {ok, Mod} = wasm_module_cache:get(Handle),
     Machine = machine(Opts, Restore, Kernel, Profile),
     Initrd = custom(Mod, <<"unkernel.initrd">>),
     Cmdline = iolist_to_binary(
@@ -277,7 +288,7 @@ start(Opts) ->
                true -> #{compile => true};
                false -> #{}
            end,
-    {ok, Inst} = wasm:instantiate(Mod, Imports#{{<<"env">>, <<"memory">>} => Mem},
+    {ok, Inst} = wasm:instantiate(Handle, Imports#{{<<"env">>, <<"memory">>} => Mem},
                                   maps:merge(limits(), Tier)),
     Unit = await_preload(Preload),
     IrqAddr = global(Inst, <<"wasm_host_irqs">>),
@@ -357,7 +368,13 @@ start(Opts) ->
                              {undefined, undefined}
                      end,
     ok = forget_with(self()),
-    persistent_term:put({?MODULE, self()}, #{inst => Inst, irq_addr => IrqAddr,
+    %% Without the instance: a put copies the whole term, also what it shares
+    %% with the module cache, the kernel's code. That was about 200 MB a
+    %% machine, in an area of 1 GiB unless `+MIscs' says otherwise, and the
+    %% node aborted when it was full, at its fifth machine. `inst_id' names
+    %% the instance in what its tasks keep (`make hot').
+    persistent_term:put({?MODULE, self()}, #{inst_id => wasm_instance:id(Inst),
+                                               irq_addr => IrqAddr,
                                                console => Console, t0 => T0,
                                                vsock => Vsock, disks => Disks,
                                                net => Net, mac => ?MAC,
@@ -601,39 +618,41 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
 
 %%% -------------------------------------------------------------- helpers ---
 
-%% The task takes the instance from `persistent_term', which hands out a
-%% reference and never a copy. Captured in the closure instead, the whole
-%% instance, every lowered function body of the kernel, was copied onto each
-%% task's heap without its sharing (about 420 MiB a task), and every full
-%% collection of the task copied it again: three quarters of the boot was
-%% spent collecting.
+%% The task gets the instance in its closure. The kernel's code in it, every
+%% function body, is the module cache's, in `persistent_term': a spawn copies
+%% none of it, nor does a collection. What the spawn copies is the instance's
+%% own part, its function table, exports and the like. Compiled outside the
+%% cache, the bodies were the instance's own, about 420 MiB a task, and
+%% three quarters of the boot was spent collecting them.
 %%
-%% The interpreter allocates about 1.2 GB a second, and a task keeps the
-%% function bodies it lowered in its dictionary, on its heap, so a small
-%% heap is collected hundreds of times a second and its full collections
-%% copy those bodies. A 32 MiB floor took the boot to the prompt from 96 s
-%% to 35-40 s for about 1 GB more; 128 MiB gave 30 s for 4.5 GB more.
+%% The interpreter allocates about 1.2 GB a second, so a small heap is
+%% collected hundreds of times a second. When a task kept the function
+%% bodies it lowered on its heap, a 32 MiB floor took the boot to the
+%% prompt from 96 s to 35-40 s for about 1 GB more; 128 MiB gave 30 s for
+%% 4.5 GB more. erlang_wasm now publishes the bodies the tasks of a cached
+%% module lower, in `persistent_term', which a collection does not copy.
 %%
 %% A kernel that runs its compiled unit interprets little. There an 8 MiB
 %% floor runs programs about 1% slower than 32 MiB, and each machine takes
 %% about 1 GB of the node instead of 1.25 GB (Apple M5 Pro).
-spawn_task(#st{task_pids = Ps, shared = Shared, heap_words = Words} = St, Entry, Args) ->
+spawn_task(#st{task_pids = Ps, shared = Shared, heap_words = Words, inst = Inst} = St,
+           Entry, Args) ->
     Vm = self(),
-    Pid = spawn_opt(fun() -> run_task(Vm, Shared, Entry, Args) end,
+    Pid = spawn_opt(fun() -> run_task(Vm, Shared, Inst, Entry, Args) end,
                     [link, {min_heap_size, Words}]),
     {Pid, St#st{task_pids = Ps#{Pid => {Entry, Args}}}}.
 
-run_task(Vm, Shared, Entry, Args) ->
+run_task(Vm, Shared, Inst, Entry, Args) ->
     put(uk_vm, Vm),
     put(uk_shared, Shared),
-    #{inst := Inst} = persistent_term:get({?MODULE, Vm}),
+    put(uk_inst, Inst),
     ok = uk_jit:sync(),
     exit({returned, wasm:call(Inst, Entry, Args, limits())}).
 
 park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
 %% The machine's context and its JIT blocks go with it, also when it is
-%% killed and `terminate/2' does not run: its instance is about 200 MB.
+%% killed and `terminate/2' does not run.
 forget_with(Vm) ->
     _ = spawn(fun() ->
                       Ref = monitor(process, Vm),
