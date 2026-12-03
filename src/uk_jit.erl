@@ -18,8 +18,8 @@ cheaply when none changed.
 
 What the tasks read without a message, the live blocks and the counters, is
 in the machine's context (`uk_vm:context/0`), under `jit`. A block's
-instance is in `persistent_term` under `{uk_jit, Vm, Id}`, and goes with
-the machine (`uk_vm`).
+instance lives in persistent_term while its slot is live. An ordered ETS
+table lets a task find the additions since its last switch in.
 """.
 -behaviour(gen_server).
 
@@ -104,21 +104,32 @@ sync() ->
     case conf() of
         undefined ->
             ok;
-        #{gen := G, live := Tab, vm := Vm} ->
+        #{gen := G, live := Tab} ->
             Now = atomics:get(G, 1),
             case get(uk_jit_gen) of
-                Now ->
-                    ok;
-                _ ->
-                    %% The kernel too: a block calls back into it through the
-                    %% table, and from inside the block it is the other
-                    %% instance.
-                    ok = wasm_instance:remember(uk_vm:instance()),
-                    _ = [ok = wasm_instance:remember(persistent_term:get({?MODULE, Vm, Id}))
-                         || {_Slot, Id} <- ets:tab2list(Tab)],
+                Now -> ok;
+                Last ->
+                    Since = case Last of
+                                undefined ->
+                                    %% A block can call back into the kernel.
+                                    ok = wasm_instance:remember(uk_vm:instance()),
+                                    0;
+                                _ -> Last
+                            end,
+                    remember_new(Tab, Since),
                     put(uk_jit_gen, Now),
                     ok
             end
+    end.
+
+%% Successive compilations have increasing keys. An ordered_set can seek
+%% past a key even if its block was freed while this task was parked.
+remember_new(Tab, Since) ->
+    case ets:next_lookup(Tab, Since) of
+        '$end_of_table' -> ok;
+        {Key, [{Key, Name}]} ->
+            ok = wasm_instance:remember(persistent_term:get(Name)),
+            remember_new(Tab, Key)
     end.
 
 -doc """
@@ -141,9 +152,9 @@ conf() -> maps:get(jit, uk_vm:context(), undefined).
 %%% ------------------------------------------------------------ callbacks ---
 
 init({Vm, Mem, Table}) ->
-    Conf = #{server => self(), vm => Vm,
+    Conf = #{server => self(),
              gen => atomics:new(1, []),
-             live => ets:new(uk_jit_live, [set, public, {read_concurrency, true}]),
+             live => ets:new(uk_jit_live, [ordered_set, protected, {read_concurrency, true}]),
              counters => counters:new(?COUNTERS, [write_concurrency])},
     {ok, #st{vm = Vm, table = Table, mem = Mem, conf = Conf}}.
 
@@ -162,14 +173,16 @@ handle_call({compile, Slot, Bytes}, _From,
                       false -> St#st{saved = Saved#{Slot => wasm_table:get(Table, Slot)}}
                   end,
             Id = wasm_instance:id(Inst),
-            persistent_term:put({?MODULE, Vm, Id}, Inst),
+            Key = atomics:get(G, 1) + 1,
             ok = wasm_table:set(Table, Slot, {funcref, Id, F}),
-            true = ets:insert(Tab, {Slot, Id}),
-            atomics:add(G, 1, 1),
+            Name = {?MODULE, Vm, Id},
+            persistent_term:put(Name, Inst),
+            true = ets:insert(Tab, {Key, Name}),
+            atomics:put(G, 1, Key),
             counters:add(C, ?C_COMPILED, 1),
             counters:add(C, ?C_BYTES, byte_size(Bytes)),
             counters:add(C, ?C_COMPILE_US, erlang:monotonic_time(microsecond) - T0),
-            {reply, ok, St1#st{live = (St1#st.live)#{Slot => Inst}}};
+            {reply, ok, St1#st{live = (St1#st.live)#{Slot => {Key, Inst}}}};
         {error, _} ->
             counters:add(C, ?C_FAILED, 1),
             {reply, error, St}
@@ -188,7 +201,7 @@ handle_cast(_Msg, St) -> {noreply, St}.
 
 handle_info(_Msg, St) -> {noreply, St}.
 
-%% The blocks' instances stay until the machine has gone (`uk_vm').
+%% uk_vm releases any still-live block records after this process exits.
 terminate(_Why, _St) -> ok.
 
 %%% -------------------------------------------------------------- helpers ---
@@ -213,17 +226,14 @@ entry(#module{exports = Es}) ->
         _ -> {error, no_f}
     end.
 
-drop(Slot, #st{live = Live, conf = Conf} = St) ->
-    #{counters := C, live := Tab, gen := G} = Conf,
+drop(Slot, #st{vm = Vm, live = Live, conf = Conf} = St) ->
+    #{counters := C, live := Tab} = Conf,
     case maps:take(Slot, Live) of
-        {Inst, Live1} ->
-            true = ets:delete(Tab, Slot),
-            atomics:add(G, 1, 1),
+        {{Key, Inst}, Live1} ->
+            true = ets:delete(Tab, Key),
             counters:add(C, ?C_FREED, 1),
-            %% The record stays in persistent_term until the machine goes:
-            %% erasing it would make every task that remembered it copy it
-            %% at its next collection.
             _ = wasm:destroy(Inst),
+            persistent_term:erase({?MODULE, Vm, wasm_instance:id(Inst)}),
             St#st{live = Live1};
         error ->
             St

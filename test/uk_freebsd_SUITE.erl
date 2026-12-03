@@ -29,8 +29,8 @@ init_per_suite(Config) ->
     Need = [filename:join(Priv, F) || F <- ["freebsd.wasm", "freebsd-minimal.uzip"]],
     case {os:getenv("UNKERNEL_FREEBSD"), lists:all(fun filelib:is_regular/1, Need)} of
         {"1", true} ->
-            Data = filename:join(?config(priv_dir, Config), "data.img"),
-            Vm = boot(Config, #{data => Data}, "console-1.log"),
+            Data = filename:join(?config(priv_dir, Config), "freebsd-data.img"),
+            Vm = boot(Config, #{data => Data}, "freebsd-console-1.log"),
             [{data, Data}, {vm, Vm} | Config];
         {"1", false} ->
             {fail, "UNKERNEL_FREEBSD=1 but no priv/freebsd.wasm or priv/freebsd-minimal.uzip: "
@@ -77,7 +77,7 @@ snapshot_takes_up_where_it_was(Config) ->
     File = filename:join(?config(priv_dir, Config), "freebsd.snap"),
     {Us, ok} = timer:tc(fun() -> unkernel_beam:snapshot(Vm, File, #{stop => true}) end),
     ct:pal("saved in ~.1f s, ~b KiB", [Us / 1.0e6, filelib:file_size(File) div 1024]),
-    Vm2 = boot(Config, #{restore => File}, "console-restored.log"),
+    Vm2 = boot(Config, #{restore => File}, "freebsd-console-restored.log"),
     persistent_term:put({?MODULE, vm}, Vm2),
     freebsd = uk_vm:kernel(Vm2),
     Restored = boottime(Vm2),
@@ -93,7 +93,7 @@ data_disk_keeps_changes(Config) ->
                            #{user => 0}),
     ok = unkernel_beam:stop(vm(Config)),
     Vm = boot(Config, #{data => ?config(data, Config), net => #{host_loopback => true}},
-              "console-2.log"),
+              "freebsd-console-2.log"),
     persistent_term:put({?MODULE, vm}, Vm),
     {ok, #{stdout := <<"kept\n">>, exit_code := 0}} =
         unkernel_beam:exec(Vm, "cat", ["/root/kept.txt"], #{user => 0}).

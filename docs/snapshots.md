@@ -43,6 +43,24 @@ the base system and 2.4 s for Alpine, where a boot took 5.2 s and 10.2 s.
 Those are medians of four interleaved runs each, every one in a fresh
 node, at a load of 6 to 13.
 
+## Keep the kernel warm between restores
+
+A long-lived service can load the bundled kernel once before accepting
+requests. The holder keeps the parsed module and any compatible compiled unit
+in memory between guests. Each restore still has its own guest memory and
+its own claims on the code.
+
+```erlang
+{ok, Holder} = unkernel_beam:prewarm(linux),
+{ok, Vm} = unkernel_beam:boot(#{restore => "base.snap"}),
+ok = unkernel_beam:release_kernel(Holder).
+```
+
+The holder also ends when its caller exits. A service can keep it alive
+across many boots. For more guests per node, try `compiled_task_heap_mib => 2`
+on boot or restore and measure command latency for your workload. The
+default floor on a 64-bit node is 8 MiB per compiled guest task.
+
 ## Prepare a machine once
 
 Install what you need, then save the machine. Without a data disk, what

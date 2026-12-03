@@ -36,6 +36,8 @@ vsock connection, which then carries that TCP stream byte for byte.
 -define(VERSION, 1).
 -define(MAX_WRITE, 4096).
 -define(RETRY_MS, 1000).
+-define(FAST_RETRY_MS, 100).
+-define(FAST_RETRIES, 24).
 %% The base shell boots in about 40 seconds on the interpreter, and kwtty
 %% starts after it; the default wait leaves room for a slower machine.
 -define(OPEN_TIMEOUT, 300000).
@@ -185,7 +187,7 @@ call(S, Msg) ->
 
 handshake(Vsock, Payload, Opts) ->
     Deadline = erlang:monotonic_time(millisecond) + maps:get(timeout, Opts, ?OPEN_TIMEOUT),
-    case connect_retry(Vsock, Deadline) of
+    case connect_retry(Vsock, Deadline, ?FAST_RETRIES) of
         {ok, Conn} ->
             Opened = case uk_vsock:send(Conn, frame(?F_OPEN, 0, Payload)) of
                          ok -> read_opened(Conn, <<>>, Deadline);
@@ -200,8 +202,9 @@ handshake(Vsock, Payload, Opts) ->
     end.
 
 %% Until kwtty listens, the guest refuses the connection; try again until
-%% the deadline.
-connect_retry(Vsock, Deadline) ->
+%% the deadline. Probe frequently during the first few seconds of a normal
+%% boot, then at most once a second during a longer startup.
+connect_retry(Vsock, Deadline, FastLeft) ->
     case Deadline - erlang:monotonic_time(millisecond) of
         Left when Left =< 0 ->
             {error, etimedout};
@@ -210,8 +213,10 @@ connect_retry(Vsock, Deadline) ->
                 {ok, Conn} ->
                     {ok, Conn};
                 {error, econnrefused} ->
-                    receive after min(?RETRY_MS, Left) -> ok end,
-                    connect_retry(Vsock, Deadline);
+                    Delay = case FastLeft of 0 -> ?RETRY_MS; _ -> ?FAST_RETRY_MS end,
+                    Remaining = max(0, Deadline - erlang:monotonic_time(millisecond)),
+                    receive after min(Delay, Remaining) -> ok end,
+                    connect_retry(Vsock, Deadline, max(0, FastLeft - 1));
                 {error, _} = E ->
                     E
             end

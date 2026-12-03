@@ -54,8 +54,6 @@ starts, and keeps its machine and the instance in its process dictionary.
 -define(SNAPSHOT_RETRY, 100).
 -define(ENODEV, -19).
 -define(PAGE, 4096).
--define(PRELOAD_RETRY, 100).
--define(PRELOAD_WAIT, 30000).
 %% The least heap a task starts with, interpreted and compiled
 %% (`spawn_task/3').
 -define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
@@ -244,28 +242,25 @@ start(Opts) ->
     %% waits for it; a miss, such as no unit file, boots interpreted. Only
     %% for a kernel of ours, named by `kernel': one given by path (`module')
     %% gets no unit, which `make hot' relies on to profile without it.
+    Compile = maps:get(compile, Opts, true),
+    CompiledWords = compiled_heap(Opts),
     {Path, Preload} =
         case maps:find(module, Opts) of
-            {ok, Module} ->
-                {Module, none};
+            {ok, Module} -> {Module, none};
             error ->
-                Own = filename:join(code:priv_dir(unkernel_beam), maps:get(file, Profile)),
-                {Own, start_preload(Own ++ ".unit")}
+                Own = uk_kernel:path(Os),
+                case Compile of
+                    true -> {Own, start_preload(Own ++ ".unit")};
+                    false -> {Own, none}
+                end
         end,
-    Bin = case file:read_file(Path) of
-              {ok, Read} -> Read;
-              {error, Unread} -> throw({stop, {kernel, Path, Unread}})
-          end,
-    %% Loaded once for the node and named by the hash of its bytes, which is
-    %% what the unit is built for, so the kernel's tasks find it. The module
-    %% cache keeps it in `persistent_term', as long as a machine running it
-    %% lives: this process holds the claim.
-    Kernel = crypto:hash(sha256, Bin),
-    Handle = case wasm:load(Bin) of
+    Handle = case uk_kernel:load(Path) of
                  {ok, H} -> H;
-                 {error, Unloaded} -> throw({stop, {kernel, Path, Unloaded}})
+                 {error, WhyLoad} -> throw({stop, {kernel, Path, WhyLoad}})
              end,
-    {ok, Mod} = wasm_module_cache:get(Handle),
+    %% The module cache names its entry by the SHA-256 of the file bytes.
+    %% Snapshots use that same identity.
+    {ok, #module{identity = {sha256, Kernel}} = Mod} = wasm_module_cache:get(Handle),
     Machine = machine(Opts, Restore, Kernel, Profile),
     Initrd = custom(Mod, <<"unkernel.initrd">>),
     Cmdline = iolist_to_binary(
@@ -284,7 +279,7 @@ start(Opts) ->
                                              end,
     put(uk_t0, T0),
     Imports = uk_host:imports(Mod, #{args => [<<"vmlinux">>, Cmdline], t0 => T0}),
-    Tier = case maps:get(compile, Opts, true) of
+    Tier = case Compile of
                true -> #{compile => true};
                false -> #{}
            end,
@@ -367,7 +362,7 @@ start(Opts) ->
                          false ->
                              {undefined, undefined}
                      end,
-    ok = forget_with(self()),
+    ok = forget_with(self(), Jit),
     %% Without the instance: a put copies the whole term, also what it shares
     %% with the module cache, the kernel's code. That was about 200 MB a
     %% machine, in an area of 1 GiB unless `+MIscs' says otherwise, and the
@@ -386,7 +381,7 @@ start(Opts) ->
                 _ -> <<"kw_resume">>
             end,
     HeapWords = case {Unit, Tier} of
-                    {ok, #{compile := true}} -> ?COMPILED_TASK_HEAP_WORDS;
+                    {ok, #{compile := true}} -> CompiledWords;
                     _ -> ?TASK_HEAP_WORDS
                 end,
     {_, St1} = spawn_task(St#st{heap_words = HeapWords, jit = Jit}, Entry, []),
@@ -614,9 +609,18 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
                     block = Block, net = Net, jit = Jit}) ->
     _ = [exit(P, kill) || P <- maps:keys(Ps)],
     _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net, Jit], is_pid(P)],
-    forget(self()).
+    forget(self(), Jit).
 
 %%% -------------------------------------------------------------- helpers ---
+
+compiled_heap(Opts) ->
+    case maps:find(compiled_task_heap_mib, Opts) of
+        error -> ?COMPILED_TASK_HEAP_WORDS;
+        {ok, MiB} when is_integer(MiB), MiB > 0 ->
+            (MiB bsl 20) div erlang:system_info(wordsize);
+        {ok, Other} ->
+            throw({stop, {compiled_task_heap_mib, Other}})
+    end.
 
 %% The task gets the instance in its closure. The kernel's code in it, every
 %% function body, is the module cache's, in `persistent_term': a spawn copies
@@ -653,17 +657,22 @@ park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
 %% The machine's context and its JIT blocks go with it, also when it is
 %% killed and `terminate/2' does not run.
-forget_with(Vm) ->
+forget_with(Vm, Jit) ->
     _ = spawn(fun() ->
                       Ref = monitor(process, Vm),
-                      receive {'DOWN', Ref, process, Vm, _} -> forget(Vm) end
+                      receive {'DOWN', Ref, process, Vm, _} -> forget(Vm, Jit) end
               end),
     ok.
 
-forget(Vm) ->
-    _ = [persistent_term:erase(K) || {{uk_jit, V, _} = K, _} <- persistent_term:get(), V =:= Vm],
+forget(Vm, undefined) ->
     _ = persistent_term:erase({?MODULE, Vm}),
-    ok.
+    ok;
+forget(Vm, Jit) ->
+    %% Once the writer is gone no last compile can publish after cleanup.
+    Ref = monitor(process, Jit),
+    receive {'DOWN', Ref, process, Jit, _} -> ok end,
+    _ = [persistent_term:erase(K) || {{uk_jit, V, _} = K, _} <- persistent_term:get(), V =:= Vm],
+    forget(Vm, undefined).
 
 %% A parked task can be started again on a fresh stack: after a park cycle
 %% (`/proc/kwpark', the base of snapshots) the kernel resumes every task
@@ -714,30 +723,12 @@ start_preload(File) ->
     Vm = self(),
     spawn_monitor(fun() ->
                           Down = monitor(process, Vm),
-                          Vm ! {self(), preloaded, preload(File)},
+                          Vm ! {self(), preloaded, uk_kernel:preload(File)},
                           receive {'DOWN', Down, process, Vm, _} -> ok end
                   end).
 
-%% A machine booting while another one loads the same unit waits for that
-%% load, about 3 s, and then holds the unit too, rather than boot
-%% interpreted. The tier compiling the kernel is also `loading', for much
-%% longer: after 30 s the machine boots interpreted.
-preload(File) ->
-    preload(File, erlang:monotonic_time(millisecond) + ?PRELOAD_WAIT).
-
-preload(File, Deadline) ->
-    case wasm:preload(File) of
-        {miss, loading} = Miss ->
-            case erlang:monotonic_time(millisecond) < Deadline of
-                true -> timer:sleep(?PRELOAD_RETRY), preload(File, Deadline);
-                false -> Miss
-            end;
-        Unit ->
-            Unit
-    end.
-
 await_preload(none) ->
-    {miss, other_module};
+    {miss, no_preload};
 await_preload({Pid, Ref}) ->
     receive
         {Pid, preloaded, Unit} -> demonitor(Ref, [flush]), Unit;
@@ -878,9 +869,9 @@ check_disks(Machine, {File, #{disks := Saved}}) ->
 %% geom_uzip on its first disk, which its arguments (kenv) name, and its
 %% data disk starts blank, for the guest to format.
 kernel_profile(linux) ->
-    #{file => "unkernel.wasm", args => <<>>, distro => none};
+    #{args => <<>>, distro => none};
 kernel_profile(freebsd) ->
-    #{file => "freebsd.wasm", args => <<"vfs.root.mountfrom=ufs:/dev/kwblk0.uzip">>,
+    #{args => <<"vfs.root.mountfrom=ufs:/dev/kwblk0.uzip">>,
       distro => {path, absolute(filename:join(code:priv_dir(unkernel_beam),
                                               "freebsd-minimal.uzip"))}};
 kernel_profile(Other) ->
