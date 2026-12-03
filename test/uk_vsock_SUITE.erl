@@ -9,7 +9,7 @@ runs in milliseconds and needs no kernel.
 -export([refused/1, connect_send_receive/1, credit_stalls_and_resumes/1,
          half_close/1, listen_accepts/1, passive_recv_gives_credit/1,
          unknown_port_is_refused/1, exec_collects_outputs/1,
-         exec_reports_a_signal/1, connect_hands_over_the_stream/1]).
+         exec_reports_a_signal/1, exec_retries_before_deadline/1, connect_hands_over_the_stream/1]).
 
 -define(OP_REQUEST, 1).
 -define(OP_RESPONSE, 2).
@@ -22,7 +22,7 @@ runs in milliseconds and needs no kernel.
 all() ->
     [refused, connect_send_receive, credit_stalls_and_resumes, half_close,
      listen_accepts, passive_recv_gives_credit, unknown_port_is_refused,
-     exec_collects_outputs, exec_reports_a_signal,
+     exec_collects_outputs, exec_reports_a_signal, exec_retries_before_deadline,
      connect_hands_over_the_stream].
 
 %%% --------------------------------------------------------------- cases ---
@@ -130,6 +130,16 @@ exec_collects_outputs(_) ->
     to_kwtty(V, L, [tty(2, <<"in">>), tty(8, <<"err\n">>), tty(4, <<0, 3, 0>>)]),
     {ok, #{stdout := <<"in">>, stderr := <<"err\n">>, exit_code := 3,
            signal := undefined}} = await(Exec).
+
+exec_retries_before_deadline(_) ->
+    V = start(),
+    Exec = async(fun() -> uk_tty:exec(V, "true", [], #{timeout => 800}) end),
+    #{op := ?OP_REQUEST, src_port := First, dst_port := 1022} = next(),
+    guest(V, 1022, First, ?OP_RST, 0, 0, 0, <<>>),
+    {L, _} = kwtty_open(V),
+    {7, <<>>} = kwtty_frame(),
+    to_kwtty(V, L, [tty(4, <<0, 0, 0>>)]),
+    {ok, #{exit_code := 0}} = await(Exec).
 
 exec_reports_a_signal(_) ->
     V = start(),
