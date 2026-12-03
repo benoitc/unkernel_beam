@@ -193,11 +193,10 @@ node reaches. Nothing else is attached: no display, input, sound, shared
 memory, serial ports, USB, Bluetooth or camera, each of which the kernel
 reports as absent at boot. The emulator's JIT is off unless you boot with
 `jit => true`. It turns the blocks of a program that run often into small
-wasm modules for the host to compile, but erlang_wasm runs the kernel's
-calls into those modules on its interpreter, which is slower than the
-emulator's own compiled loop. With the compiled code, `seq 20000 | sort -r`
-took about 165 s with the JIT against 66 s without, on the M5 Pro with
-erlang_wasm 0.16.0.
+wasm modules for the host to compile, which erlang_wasm 0.18.0 runs
+compiled. With the compiled code, on the M5 Pro at a load of about 3,
+`seq 20000 | sort -r` took about 41 s with the JIT against 50 s without,
+and `sha256sum` of 1 MiB 3.9 s against 20 s.
 
 The compiled tier is on by default (`compile => true`), but on its own it
 compiles nothing here: it compiles once enough calls into the module have

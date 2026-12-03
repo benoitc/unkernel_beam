@@ -23,19 +23,6 @@ its pages take under 50 ms together, so the difference is elsewhere in
 `start/1` of `uk_vm`: time the compile, the unit preload and the
 instantiation to find it.
 
-## A JIT that runs compiled
-
-With `jit => true`, `uk_jit` compiles the blocks the emulator hands it and
-puts them in the kernel's table, but erlang_wasm interprets every call
-from one instance into another, and compiles a module only after an
-outermost call returns, which a block never gets. Blocks then run about
-2.7 times slower than the emulator's own loop. With those calls entering
-compiled code, a 1 MiB `sha256sum` ran in 12 s against 29 s in its best
-run, 8.7 s of it compiling. The rest is
-erlang_wasm's: compiled calls into another instance, a compile for a
-module only called that way, a compile in milliseconds rather than 0.7 s,
-and room for hundreds of short-lived modules.
-
 ## FreeBSD: shared directories
 
 The FreeBSD kernel has no 9p client over vsock, so a FreeBSD machine
