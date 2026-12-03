@@ -29,11 +29,12 @@ table lets a task find the additions since its last switch in.
 -include_lib("wasm/include/wasm.hrl").
 
 %% `kw_host_jit_caps' bits: available, 32-bit memory (the kernel is lowered
-%% to it), the kernel's table offered as `env.table'. Not shared memory, not
-%% SIMD.
+%% to it), the kernel's table offered as `env.table', and fixed-width SIMD.
 -define(CAP_AVAILABLE, 1).
 -define(CAP_MEM32, 2).
 -define(CAP_TABLE, 16).
+-define(CAP_SIMD, 32).
+-define(BASE_CAPS, (?CAP_AVAILABLE bor ?CAP_MEM32 bor ?CAP_TABLE)).
 %% kwemu's emit buffer is 32 KiB: anything much larger is not from kwemu.
 -define(MAX_MODULE, (1 bsl 20)).
 
@@ -61,7 +62,7 @@ conf(Jit) -> gen_server:call(Jit, conf).
 caps() ->
     case conf() of
         undefined -> 0;
-        _ -> ?CAP_AVAILABLE bor ?CAP_MEM32 bor ?CAP_TABLE
+        Conf -> maps:get(caps, Conf, ?BASE_CAPS)
     end.
 
 -doc """
@@ -152,7 +153,7 @@ conf() -> maps:get(jit, uk_vm:context(), undefined).
 %%% ------------------------------------------------------------ callbacks ---
 
 init({Vm, Mem, Table}) ->
-    Conf = #{server => self(),
+    Conf = #{server => self(), caps => ?BASE_CAPS bor simd_cap(),
              gen => atomics:new(1, []),
              live => ets:new(uk_jit_live, [ordered_set, protected, {read_concurrency, true}]),
              counters => counters:new(?COUNTERS, [write_concurrency])},
@@ -206,6 +207,29 @@ terminate(_Why, _St) -> ok.
 
 %%% -------------------------------------------------------------- helpers ---
 
+%% Probe the execution path used by guest blocks once per JIT lifetime.
+%% Splat 0xAB across the lanes. Its population count is five in each lane.
+simd_cap() ->
+    Probe = <<"(module (func (export \"f\") (param i32) (result i32) "
+              "local.get 0 i8x16.splat i8x16.popcnt i8x16.extract_lane_u 0))">>,
+    maybe
+        {ok, Mod} ?= wasm:compile({wat, Probe}),
+        %% Request baseline compilation before the single probe call.
+        {ok, Inst} ?= wasm:instantiate(Mod, #{}, (block_options())#{compile_after => 0}),
+        try wasm:call(Inst, <<"f">>, [16#AB]) of
+            {ok, [5]} -> ?CAP_SIMD;
+            _ -> 0
+        after
+            wasm:destroy(Inst)
+        end
+    else
+        {error, _} -> 0
+    end.
+
+block_options() ->
+    #{fuel => infinity, timeout => infinity, max_depth => 16384, compile => true,
+      compile_quality => baseline, compile_after => 1}.
+
 %% Compiled at baseline at once: a block is small, and it is here because it
 %% runs often.
 build(Bytes, #st{table = Table, mem = Mem}) ->
@@ -214,9 +238,7 @@ build(Bytes, #st{table = Table, mem = Mem}) ->
         {ok, F} ?= entry(Mod),
         {ok, Inst} ?= wasm:instantiate(Mod, #{{<<"env">>, <<"memory">>} => Mem,
                                               {<<"env">>, <<"table">>} => Table},
-                                       #{fuel => infinity, timeout => infinity,
-                                         max_depth => 16384, compile => true,
-                                         compile_quality => baseline, compile_after => 1}),
+                                       block_options()),
         {ok, Inst, F}
     end.
 

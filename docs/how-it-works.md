@@ -226,6 +226,25 @@ unit took 747 and 748 ms. Both profiles peaked at
 about 2 GiB OS RSS in these fresh-node runs. The shipped profile stays
 at 329 functions.
 
+### Guest SIMD
+
+On the same M5 Pro, erlang_wasm 0.18.1 ran the December 2 Linux kernel
+(`b033dc7`) with guest JIT enabled and a 367-function compiled unit.
+The comparison varied the host capability mask between 19 and 51
+(fixed-width SIMD). Each side used three fresh Erlang nodes in alternating
+order. Each guest loop executed 262,144 AArch64 vector additions and
+returned all four lanes for verification.
+
+| Workload, median wall time | Mask 19 | Mask 51 |
+| --- | ---: | ---: |
+| Four 32-bit integer lanes | 2.476 s | 1.008 s |
+| Four 32-bit floating-point lanes | 3.558 s | 3.928 s |
+| SHA-256 over 256 KiB | 1.570 s | 1.689 s |
+
+Integer additions were faster in every pair. The direction varied across
+pairs for floating-point additions and SHA-256. All six guests returned
+the expected lanes and digest and reported zero JIT compilation failures.
+
 ## Modules
 
 | module | what it does | tested by |
