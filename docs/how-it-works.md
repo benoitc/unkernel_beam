@@ -194,8 +194,8 @@ host serves it as it is. What differs is in `uk_vm`'s kernel profile:
   answers `enotsup`. Both wait for upstream.
 
 `make freebsd` fetches the kernel and the image from the project's page,
-which keeps no versions: the Makefile pins the build (its commits) and both
-files (their SHA-256).
+using the upstream deployment commit, source commits and file hashes pinned
+in the Makefile.
 
 ## Boot and execution measurements
 

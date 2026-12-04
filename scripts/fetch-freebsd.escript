@@ -2,26 +2,27 @@
 %% Fetch the FreeBSD kernel and its minimal image from the freebsd-unkernel
 %% boot page, and check them against the pins in the Makefile.
 %%
-%%     escript scripts/fetch-freebsd.escript KERNEL_COMMIT UNKERNEL_COMMIT KERNEL_SHA256 IMAGE_SHA256
+%%     escript scripts/fetch-freebsd.escript KERNEL_COMMIT UNKERNEL_COMMIT KERNEL_SHA256 IMAGE_SHA256 [DEPLOYMENT]
 %%
-%% The page, https://freebsd.deglitch.com/, names each file after the first
-%% 16 hex digits of its SHA-256, and its build.json names the files of the
-%% build it holds, the commit of stass/freebsd-src-wasm the kernel was built
-%% from and the unkernel commit it links. When it holds the pinned build,
-%% its commits must be the pinned ones. It keeps only that build: a file
-%% that did not change since, often the kernel, is still fetched by name,
-%% and a pinned file the page no longer has is refused with what the page
-%% holds now. Check that build, then set the pins in the Makefile to it. The files become `priv/freebsd.wasm'
-%% and `priv/freebsd-minimal.uzip' only once their SHA-256 checks out.
+%% The Makefile supplies the upstream GitHub Pages deployment commit.
+%% Its build.json identifies the kernel and unkernel source commits.
 -mode(compile).
 
 -define(PAGE, "https://freebsd.deglitch.com/").
 
-main([KernelCommit, UnkernelCommit, KernelSha, ImageSha]) ->
+main([K, U, KS, IS]) ->
+    fetch_build(?PAGE, K, U, KS, IS);
+main([K, U, KS, IS, Deployment]) ->
+    Base = "https://raw.githubusercontent.com/stass/freebsd-unkernel/" ++ Deployment ++ "/",
+    fetch_build(Base, K, U, KS, IS);
+main(_) ->
+    fail("usage: fetch-freebsd.escript KERNEL_COMMIT UNKERNEL_COMMIT KERNEL_SHA256 IMAGE_SHA256 [DEPLOYMENT]", []).
+
+fetch_build(Base, KernelCommit, UnkernelCommit, KernelSha, ImageSha) ->
     {ok, _} = application:ensure_all_started([inets, ssl]),
     Kernel = "kernel-" ++ string:slice(KernelSha, 0, 16) ++ ".wasm",
     Image = "minimal-" ++ string:slice(ImageSha, 0, 16) ++ ".uzip",
-    {ok, Body} = http_get(?PAGE ++ "build.json"),
+    {ok, Body} = http_get(Base ++ "build.json"),
     Build = json:decode(Body),
     Files = maps:get(<<"files">>, Build, #{}),
     Built = maps:get(<<"built">>, Build, <<"at an unknown time">>),
@@ -34,11 +35,9 @@ main([KernelCommit, UnkernelCommit, KernelSha, ImageSha]) ->
             io:format("the page holds another build, made ~s; fetching the pinned files by name~n",
                       [Built])
     end,
-    fetch(Kernel, "priv/freebsd.wasm", KernelSha, Build, Built),
-    fetch(Image, "priv/freebsd-minimal.uzip", ImageSha, Build, Built),
-    halt(0);
-main(_) ->
-    fail("usage: fetch-freebsd.escript KERNEL_COMMIT UNKERNEL_COMMIT KERNEL_SHA256 IMAGE_SHA256", []).
+    fetch(Base, Kernel, "priv/freebsd.wasm", KernelSha, Build, Built),
+    fetch(Base, Image, "priv/freebsd-minimal.uzip", ImageSha, Build, Built),
+    halt(0).
 
 pinned(Key, Pin, Build, Built) ->
     Want = list_to_binary(Pin),
@@ -50,9 +49,9 @@ pinned(Key, Pin, Build, Built) ->
                  [Key, Other, Built, Pin])
     end.
 
-fetch(Name, Out, Sha, Build, Built) ->
+fetch(Base, Name, Out, Sha, Build, Built) ->
     io:format("fetching ~s~n", [Name]),
-    Bytes = case http_get(?PAGE ++ Name) of
+    Bytes = case http_get(Base ++ Name) of
                 {ok, B} ->
                     B;
                 {error, 404} ->
