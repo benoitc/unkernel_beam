@@ -49,6 +49,54 @@ work is aarch64 code that the kernel emulates. Adding jq took 2.5 minutes
 on an Apple M4 Pro under load, and `exec` gives up after five minutes
 unless you pass `timeout`.
 
+## Install Python in beam-linux
+
+[![Terminal recording of installing Python in beam-linux and printing 42 after an offline reboot](assets/beam-linux-python.gif)](https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4)
+
+VHS recorded this guest terminal on an Apple Silicon MacBook Pro running
+erlang_wasm 0.18.1. The recording skips the package download and boot waits.
+[Charmbracelet VHS](https://github.com/charmbracelet/vhs) · [Download the MP4](https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4)
+
+From the repository root, build the worker and fetch the matching Alpine image.
+
+```sh
+WASM_NIF=off make beam-linux-worker alpine
+```
+
+On the host, change into the directory printed after `beam-linux worker build
+directory`. Copy the Alpine image into that stage and start its guest console.
+
+```sh
+cp ../../../priv/alpine.erofs priv/
+WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+  -s unkernel_beam main distro=alpine net data=python.img
+```
+
+Inside Alpine, install Python and run a calculation.
+
+```sh
+sudo apk add python3
+python3 -c 'print(6 * 7)'
+sync
+```
+
+Once you see `42` and `sync` returns, press **Ctrl-]**. From the same host
+directory, boot again with the same data disk and networking disabled.
+
+```sh
+WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+  -s unkernel_beam main distro=alpine data=python.img
+```
+
+At the guest prompt, run `python3 --version`. The recorded guest returned
+`Python 3.14.10`. A fresh install uses the version in the Alpine repository.
+
+To record a fresh run, install VHS 2 and FFmpeg. Set `BEAM_LINUX_STAGE` to the
+absolute path of the worker stage containing `priv/alpine.erofs`. From the
+repository root, run `vhs scripts/beam-linux-python.tape`. It creates a new
+temporary data disk and writes `docs/assets/beam-linux-python.gif` and
+`_build/beam-linux-python.mp4`. [VHS tape](https://github.com/benoitc/unkernel_beam/blob/main/scripts/beam-linux-python.tape)
+
 ## Keep them
 
 With `data`, the packages go to `alpine.img` on the host. The next boot
