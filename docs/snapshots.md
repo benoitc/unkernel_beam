@@ -99,9 +99,12 @@ data disk.
 
 ## Notes
 
-- A snapshot restores only on the kernel build that took it, and answers
-  `{error, {restore, File, another_kernel}}` on any other. Take new ones
-  after `make` fetches a new kernel.
+- A snapshot records the SHA-256 of its kernel. If you have snapshots to
+  keep, save the old `priv/unkernel.wasm` before updating the Linux kernel.
+  Pass its path when restoring, for example
+  `unkernel_beam:boot(#{restore => "base.snap", module => "old/unkernel.wasm"})`.
+  A different kernel returns `{error, {restore, File, another_kernel}}`.
+  Boot the new kernel and take a fresh snapshot to use that release.
 - Host directories you mounted stay mounted. A restore serves each one
   again from the same host directory, and a guest program that had one of
   its files open goes on reading it. A file that is gone or was replaced
