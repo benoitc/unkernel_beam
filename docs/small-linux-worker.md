@@ -78,3 +78,31 @@ checked-in custom Wasm with a matching optimized unit. Use `CHECK_WORKER=1`
 to run the guest boot, restore and Alpine suites against that package. To
 rebuild Linux itself run `make custom-linux` on a Linux build host.
 [Kernel build and maintenance instructions](../kernel/linux/README.md)
+
+### Custom kernel measurements
+
+The custom Wasm is 8,658,296 bytes, compared with 12,692,003 bytes for the
+upstream release. This is a **31.8% reduction in the portable file**. The
+checked-in archive, including the resolved configuration and source metadata,
+is 3,228,899 bytes. The target-specific optimized unit is built separately.
+
+A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang
+modules, erlang_wasm 0.18.1, OTP 29, Alpine disk, 64 MiB per guest and
+offline zlib fixture for both kernels. Each kernel used its own full-quality
+unit and its own snapshot. Both units compiled the same 329 named functions
+at the corresponding indexes in that kernel.
+
+| Observation | Custom headless | Upstream |
+|---|---:|---:|
+| Cold boot to first successful command | 5.24 s | 5.34 s |
+| Restore to first successful command | 1.18 s | 1.23 s |
+| First cold build, excluding setup | 87.55 s | 84.54 s |
+| Median of three clean builds after restore | 89.59 s | 90.16 s |
+| Peak whole-node RSS, cold build run | 691 MiB | 748 MiB |
+| Peak whole-node RSS, restored run | 636 MiB | 659 MiB |
+
+All eight builds produced the same executable digest. The custom worker also
+passed all 28 boot, restore and Alpine integration tests on the Mac mini.
+These single-worker trials establish a smaller artifact and comparable build
+times on this host. The fleet measurements in the performance guide apply
+to the upstream kernel.
