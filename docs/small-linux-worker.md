@@ -88,7 +88,19 @@ The beam-linux Wasm is 8,658,288 bytes, compared with 12,692,003 bytes for the
 upstream release. This is a **31.8% reduction in the portable file**. Its archive, including the resolved configuration and source metadata,
 is 3,228,887 bytes. The target-specific optimized unit is built separately.
 
-These timings were collected before the guest release suffix changed to `-beam-linux`.
+The checked-in `7.3.4-beam-linux+` build passed 28 boot, restore and Alpine
+tests on the M5 Pro Mac mini with erlang_wasm 0.18.1 and the native extension
+disabled. A 64 MiB guest reached its first successful command in **5.00 s**
+cold and **1.13 s** after restore. Saving the prepared workspace took **175 ms**
+and wrote **6.13 MiB**. A cold zlib job took 79.94 s after setup. Three clean
+jobs after restore had a median of 82.03 s. All four produced the same
+executable digest. Peak whole-node RSS was 732 MiB in the cold build run and
+638 MiB in the restored run. Cold and restore readiness each have one timed
+observation for this binary.
+
+### Earlier side-by-side comparison
+
+The following timings were collected before the guest release suffix changed to `-beam-linux`.
 A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang
 modules, erlang_wasm 0.18.1, OTP 29, Alpine disk, 64 MiB per guest and
 offline zlib fixture for both kernels. Each kernel used its own full-quality
