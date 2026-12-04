@@ -223,8 +223,7 @@ took 35 to 36 ms with either unit. SHA-256 took 4.94 to 5.06 s with the
 larger unit and 4.97 to 5.00 s with the existing one. In two fresh nodes
 per unit, loading the candidate took 756 and 762 ms. Loading the shipped
 unit took 747 and 748 ms. Both profiles peaked at
-about 2 GiB OS RSS in these fresh-node runs. The shipped profile stays
-at 329 functions.
+about 2 GiB OS RSS in these fresh-node runs. The November 30 kernel shipped with 329 functions in its profile.
 
 ### Guest SIMD
 
