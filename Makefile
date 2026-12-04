@@ -2,6 +2,7 @@
 # committed. This is the npm package the unkernel CLI ships; only its
 # `dist/unkernel.wasm' is kept.
 UNKERNEL_VERSION = 0.3.0-261130-3ef745b
+UNKERNEL_SHA256 = a0a4efd7c0d321fab7fb1d287659550586fc7aad0cd41c645fe0e3f090ba12ab
 
 # The FreeBSD kernel and its minimal image, from the boot page of
 # stass/freebsd-unkernel: a build of stass/freebsd-src-wasm at
@@ -23,15 +24,9 @@ all: priv/unkernel.wasm
 
 fetch: priv/unkernel.wasm
 
-# Fetched again when UNKERNEL_VERSION changes: the stamp is rewritten only
-# then, and a kernel older than its stamp is replaced.
-priv/unkernel.wasm: priv/unkernel.version
-	mkdir -p priv/.fetch
-	cd priv/.fetch && npm pack unkernel@$(UNKERNEL_VERSION) --silent >/dev/null
-	tar -xzf priv/.fetch/unkernel-$(UNKERNEL_VERSION).tgz -C priv/.fetch package/dist/unkernel.wasm
-	touch priv/.fetch/package/dist/unkernel.wasm
-	mv priv/.fetch/package/dist/unkernel.wasm $@
-	rm -rf priv/.fetch
+# Verify cached and downloaded bytes before any build uses the kernel.
+priv/unkernel.wasm: priv/unkernel.version FORCE
+	node scripts/fetch-kernel.mjs "$(UNKERNEL_VERSION)" "$(UNKERNEL_SHA256)" "$@"
 
 priv/unkernel.version: FORCE
 	@echo '$(UNKERNEL_VERSION)' | cmp -s - $@ || echo '$(UNKERNEL_VERSION)' > $@
