@@ -7,7 +7,7 @@ upstream=3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56
 patch=0001-headless-worker.patch
 work="$repo/_build/beam-linux"
 recipe=$(sha256sum "$here/$patch" | cut -d' ' -f1)
-src="$work/$upstream-$recipe"
+src="$work/pinned-dates-$upstream-$recipe"
 mkdir -p "$src"
 if [[ ! -d "$src/.git" ]]; then git -C "$src" init -q; fi
 if ! git -C "$src" cat-file -e "$upstream^{commit}" 2>/dev/null; then
@@ -19,6 +19,10 @@ cp "$here/$patch" "$src/kernel/patches/linux/$patch"
 if ! grep -Fxq "$patch" "$series"; then printf '%s\n' "$patch" >> "$series"; fi
 
 cd "$src"
+# git am creates new LLVM commits. LLD embeds their hash in its version
+# string, which Kbuild copies into the kernel banner.
+GIT_COMMITTER_DATE=$(git show -s --format=%cI "$upstream")
+export GIT_COMMITTER_DATE
 export KW_SMP=0 KW_RELEASE=1 KW_VK=0 KW_VA=0
 if [[ ${1:-} == toolchain ]]; then
     if [[ ! -x vendor/toolchain/bin/wasm-ld ]]; then kernel/build.sh toolchain; fi

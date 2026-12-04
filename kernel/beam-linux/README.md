@@ -32,11 +32,13 @@ WASM_NIF=off make beam-linux-worker
 
 ## Build the portable kernel
 
-Use Linux with clang/LLVM and lld 22, Zig 0.16.0, Node 26, Git, CMake, Ninja,
+The reference build uses Ubuntu 24.04 with clang/LLVM and lld 22.1.8, Zig 0.16.0, Node 26, Git, CMake, Ninja,
 a host C/C++ toolchain, make, flex, bison, bc, m4, e2fsprogs, Python 3 and
 the usual Unix archive and patch tools. CI records the runner setup. Allow
 space and time for a first build of the patched Wasm linker and Linux source.
-Set `JOBS` to limit parallel compiler jobs.
+Set `JOBS` to limit parallel compiler jobs. The recipe uses the pinned
+port commit date for the linker patches so the embedded LLD revision also
+reproduces when the compiler cache is empty.
 
 ```sh
 make beam-linux
