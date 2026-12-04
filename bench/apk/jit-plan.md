@@ -21,6 +21,8 @@ The exploratory stack sampler recorded 15,932 active-task observations during up
 
 A separate run of the packaged profiler, using only Alpine main, took 43.36 s to update and 43.83 s to install the same packages. The community index contributed 2,506,840 of the 3,036,761 compressed index bytes in the two-repository run. This provides a concrete shortcut for packages in main. It changes package availability, and the run overlapped a control on the same host. A first JIT-off control with both repositories took 298.16 s to refresh. More repetitions are needed before selecting a default.
 
+The [OpenSSL benchmark and compiled-block profiles](../crypto/README.md) now give measured crypto throughput, shell and sort timings, and the results of the host compiler experiments below.
+
 ## Work in unkernel_beam
 
 1. **Establish correctness and speed on the shipping pin.** Reuse upstream's crypto known-answer fixtures and its AdvSIMD PMULL fixture. Warm each loop enough to trigger translation, including paired and unpaired AES rounds, and verify AES-GCM ciphertext and tag and SHA digest against fixed vectors with JIT on and off. Record actual guest HWCAP and OpenSSL version. Verify compiled entry into the relevant region through block capture and replay. A passing digest coupled with a rising VM-wide compile counter is insufficient. [Crypto fixture](https://github.com/pithings/unkernel/blob/3ef745b/test/guest/a64/cryptotest.c)

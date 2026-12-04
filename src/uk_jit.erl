@@ -165,7 +165,7 @@ handle_call({compile, Slot, Bytes}, _From,
             #st{vm = Vm, table = Table, saved = Saved, conf = Conf} = St) ->
     #{counters := C, live := Tab, gen := G} = Conf,
     T0 = erlang:monotonic_time(microsecond),
-    case build(Bytes, St) of
+    case build_slot(Slot, Bytes, St) of
         {ok, Inst, F} ->
             %% The slot's first function is kept for the free; a compile into
             %% a slot that holds a block replaces that block.
@@ -229,6 +229,16 @@ simd_cap() ->
 block_options() ->
     #{fuel => infinity, timeout => infinity, max_depth => 16384, compile => true,
       compile_quality => baseline, compile_after => 1}.
+
+%% kwemu reserves zero. A fresh slot must hold one of the kernel's stubs.
+build_slot(Slot, Bytes, #st{table = Table} = St) ->
+    maybe
+        true ?= Slot > 0 andalso Slot < wasm_table:size(Table),
+        {funcref, _, _} ?= wasm_table:get(Table, Slot),
+        build(Bytes, St)
+    else
+        _ -> {error, bad_slot}
+    end.
 
 %% Compiled at baseline at once: a block is small, and it is here because it
 %% runs often.

@@ -151,6 +151,13 @@ cli_opt(["distro", Name]) ->
                  Path -> Path
              end};
 cli_opt(["data", Path]) -> {data, Path};
+cli_opt(["jit", "1"]) -> {jit, true};
+cli_opt(["jit", "0"]) -> {jit, false};
+cli_opt(["memory_mib", Value]) ->
+    case string:to_integer(Value) of
+        {N, []} when N > 0 -> {memory_mib, N};
+        _ -> error({bad_argument, "memory_mib=" ++ Value})
+    end;
 cli_opt(["net"]) -> {net, true};
 cli_opt(["restore", Path]) -> {restore, Path};
 cli_opt(Other) -> error({bad_argument, lists:join("=", Other)}).

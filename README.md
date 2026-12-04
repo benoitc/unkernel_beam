@@ -43,6 +43,7 @@ fetched once from the unkernel release that goes with the kernel:
 make run DISTRO=alpine                  # 4 MB; debian is 78 MB
 make run DISTRO=alpine DATA=data.img    # keep its changes in data.img
 make run DISTRO=alpine NET=1            # with a network: apk add works
+make run DISTRO=alpine NET=1 JIT=1 MEMORY_MIB=1024  # guest JIT and 1 GiB RAM
 ```
 
 To boot FreeBSD instead of Linux, fetch its kernel and its minimal image
