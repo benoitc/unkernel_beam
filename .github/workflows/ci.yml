@@ -67,18 +67,21 @@ jobs:
       - run: make fetch
       # The kernel's compiled code takes about five minutes to build. It is
       # kept until the kernel, its hot functions, erlang_wasm or OTP change,
-      # and built only when it is not in the cache: `make' would rebuild it
-      # anyway, the checkout being newer than the cached file.
-      - id: unit
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # and the packaging target validates a restored unit against the kernel.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: priv/unkernel.wasm.unit
           key: unkernel-unit-${{ runner.os }}-${{ runner.arch }}-${{ env.OTP }}-${{ hashFiles('Makefile', 'priv/unkernel.hot', 'rebar.lock') }}
-      - if: steps.unit.outputs.cache-hit != 'true'
-        run: make unit
+      - name: Build or reuse the Linux unit and package the kernel
+        run: make kernel-artifact
       - run: rebar3 ct --suite uk_boot_SUITE,uk_restore_SUITE
         env:
           UNKERNEL_BOOT: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unkernel-linux-${{ runner.arch }}-otp${{ env.OTP }}-${{ github.sha }}
+          path: _build/kernel-artifacts/linux.tar.gz
+          if-no-files-found: error
       - name: The guest's console
         if: failure()
         run: find _build/test/logs -name 'console*.log' -exec tail -n 200 {} \;
