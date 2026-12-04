@@ -129,3 +129,26 @@ make run
 - [Talk over vsock](vsock.md): byte streams to guest programs and TCP ports.
 - [Share files](sharing-files.md): read-only mounts and what the guest can
   reach.
+
+## Keep a Linux kernel for deployment
+
+Run `make kernel-artifact` on the target platform with the OTP version used
+by the application. This fetches the pinned upstream kernel, compiles the hot
+functions with the runtime from `rebar.lock`, checks that the unit belongs to
+this kernel and loads successfully, and writes
+`_build/kernel-artifacts/linux.tar.gz`. Set `KERNEL_ARTIFACT` on the make
+command line to keep the archive at another path. The Linux boot CI job
+uploads this archive after its boot and restore tests pass.
+
+Extract the archive into a staging directory and verify it there with
+`shasum -a 256 -c SHA256SUMS`. Install the files under its `priv/` into
+the application's `priv/` at release assembly time. The runtime reads
+`unkernel.wasm` and `unkernel.wasm.unit` there. The kernel Wasm is portable.
+Generate the compiled unit for each target runtime, OTP and architecture.
+For an Alpine worker, `make alpine` also fetches the pinned Alpine disk.
+Prepared snapshots need that same disk available when restored.
+
+Upstream's release workflow builds Linux and kwemu from source, bundles
+the initramfs and publishes the kernel used by `make fetch`. The Makefile
+pins that release. A change to the kernel pin also needs a matching hot
+function list from `make hot`. [Upstream source build](https://github.com/pithings/unkernel/blob/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56/.github/workflows/release.yml)
