@@ -65,34 +65,34 @@ unit for the deployment runtime. The application reads them from its
 `priv/` directory. Fetch the distro image separately with `make alpine`.
 [Deployment guide](getting-started.md#keep-a-linux-kernel-for-deployment)
 
-## Use the maintained headless kernel
+## Use beam-linux
 
 The project maintains a separate Linux configuration for headless workers.
 It builds Linux and kwemu from pinned source, removes desktop hardware drivers
 and bundles a release initramfs without an SMP conversion patch. The guest
-reports a kernel release containing `-unkernel-beam`. The measurements above
+reports a kernel release containing `-beam-linux`. The measurements above
 were collected with the upstream comparison kernel.
 
-Run `make custom-linux-worker` on the target OTP platform to package our
-checked-in custom Wasm with a matching optimized unit. Use `CHECK_WORKER=1`
+Run `make beam-linux-worker` on the target OTP platform to package our
+checked-in beam-linux Wasm with a matching optimized unit. Use `CHECK_WORKER=1`
 to run the guest boot, restore and Alpine suites against that package. To
-rebuild Linux itself run `make custom-linux` on a Linux build host.
-[Kernel build and maintenance instructions](../kernel/linux/README.md)
+rebuild Linux itself run `make beam-linux` on a Linux build host.
+[Kernel build and maintenance instructions](../kernel/beam-linux/README.md)
 
-### Custom kernel measurements
+### Kernel measurements
 
-The custom Wasm is 8,658,296 bytes, compared with 12,692,003 bytes for the
-upstream release. This is a **31.8% reduction in the portable file**. The
-checked-in archive, including the resolved configuration and source metadata,
-is 3,228,899 bytes. The target-specific optimized unit is built separately.
+The original headless build was 8,658,296 bytes, compared with 12,692,003 bytes for the
+upstream release. This is a **31.8% reduction in the portable file**. Its archive, including the resolved configuration and source metadata,
+was 3,228,899 bytes. The target-specific optimized unit is built separately.
 
+These timings were collected before the guest release suffix changed to `-beam-linux`.
 A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang
 modules, erlang_wasm 0.18.1, OTP 29, Alpine disk, 64 MiB per guest and
 offline zlib fixture for both kernels. Each kernel used its own full-quality
 unit and its own snapshot. Both units compiled the same 329 named functions
 at the corresponding indexes in that kernel.
 
-| Observation | Custom headless | Upstream |
+| Observation | Headless worker | Upstream |
 |---|---:|---:|
 | Cold boot to first successful command | 5.24 s | 5.34 s |
 | Restore to first successful command | 1.18 s | 1.23 s |
@@ -101,7 +101,7 @@ at the corresponding indexes in that kernel.
 | Peak whole-node RSS, cold build run | 691 MiB | 748 MiB |
 | Peak whole-node RSS, restored run | 636 MiB | 659 MiB |
 
-All eight builds produced the same executable digest. The custom worker also
+All eight builds produced the same executable digest. The beam-linux worker also
 passed all 28 boot, restore and Alpine integration tests on the Mac mini.
 These single-worker trials establish a smaller artifact and comparable build
 times on this host. The fleet measurements in the performance guide apply

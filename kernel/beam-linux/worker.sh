@@ -2,7 +2,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 distro_version=$2
-root="$repo/_build/custom-linux"
+root="$repo/_build/beam-linux"
 mkdir -p "$root"
 stage=$(mktemp -d "$root/worker.XXXXXX")
 if [[ -n $1 ]]; then
@@ -10,29 +10,29 @@ if [[ -n $1 ]]; then
 else
     artifacts="$stage/source"
     mkdir "$artifacts"
-    tar xzf "$repo/kernel/linux/worker-kernel.tar.gz" -C "$artifacts"
+    tar xzf "$repo/kernel/beam-linux/beam-linux.tar.gz" -C "$artifacts"
 fi
 (cd "$artifacts" && shasum -a 256 -c SHA256SUMS)
-grep -Fxq 'profile=beam-headless' "$artifacts/BUILDINFO"
-echo "Custom worker build directory: $stage"
+grep -Fxq 'profile=beam-linux' "$artifacts/BUILDINFO"
+echo "beam-linux worker build directory: $stage"
 cp -R "$repo/src" "$repo/test" "$repo/rebar.config" "$repo/rebar.lock" "$repo/NOTICE" "$stage/"
 cd "$stage"
 mkdir priv
 cp "$artifacts/unkernel.wasm" priv/
 rebar3 compile
-escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/linux/worker-hot-names.txt"
+escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/beam-linux/worker-hot-names.txt"
 escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
-escript "$repo/scripts/package-kernel.escript" --custom "$artifacts" "$stage/worker.tar.gz"
+escript "$repo/scripts/package-kernel.escript" --beam-linux "$artifacts" "$stage/beam-linux-worker.tar.gz"
 erl -noshell -pa _build/default/lib/*/ebin -eval '
     {ok,V} = unkernel_beam:boot(#{memory_mib => 64}),
     {ok,#{exit_code := 0, stdout := Release}} =
         unkernel_beam:exec(V, "uname", ["-r"], #{timeout => 120000}),
-    {_,_} = binary:match(Release, <<"-unkernel-beam">>),
-    io:format("Verified custom kernel ~s", [Release]),
+    {_,_} = binary:match(Release, <<"-beam-linux">>),
+    io:format("Verified beam-linux kernel ~s", [Release]),
     ok = unkernel_beam:stop(V), halt().'
 if [[ ${CHECK_WORKER:-0} == 1 ]]; then
     escript "$repo/scripts/fetch-distro.escript" "$distro_version" alpine
     UNKERNEL_BOOT=1 UNKERNEL_DISTRO=1 rebar3 ct --suite uk_boot_SUITE,uk_restore_SUITE,uk_distro_SUITE
 fi
-mv "$stage/worker.tar.gz" "$root/worker.tar.gz"
-echo "$root/worker.tar.gz"
+mv "$stage/beam-linux-worker.tar.gz" "$root/beam-linux-worker.tar.gz"
+echo "$root/beam-linux-worker.tar.gz"

@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 upstream=3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56
 patch=0001-headless-worker.patch
-work="$repo/_build/custom-linux"
+work="$repo/_build/beam-linux"
 recipe=$(sha256sum "$here/$patch" | cut -d' ' -f1)
 src="$work/$upstream-$recipe"
 mkdir -p "$src"
@@ -36,7 +36,7 @@ kernel/build.sh base
 out="$work/artifacts"
 mkdir -p "$out"
 # Fail if a future base silently changes the selected profile.
-grep -Fxq 'CONFIG_LOCALVERSION="-unkernel-beam"' vendor/build/kernel/.config
+grep -Fxq 'CONFIG_LOCALVERSION="-beam-linux"' vendor/build/kernel/.config
 for option in HVC_WASM UNIX98_PTYS KWVSOCK KWNET BLK_DEV_KWBLK 9P_FS EROFS_FS EXT4_FS; do
     grep -Fxq "CONFIG_$option=y" vendor/build/kernel/.config
 done
@@ -50,6 +50,6 @@ cp vendor/build/kernel/.config "$out/linux.config"
 cp vendor/build/bundle/unkernel.wasm "$out/unkernel.wasm"
 cp "$here/$patch" "$out/"
 cp LICENSE THIRD-PARTY.md "$out/"
-printf 'unkernel=%s\nlinux=%s\nprofile=beam-headless\nconfig_patch_sha256=%s\n' \
+printf 'unkernel=%s\nlinux=%s\nprofile=beam-linux\nconfig_patch_sha256=%s\n' \
     "$upstream" "$(sed -n 's/^LINUX_BASE=//p' kernel/build.sh)" "$recipe" > "$out/BUILDINFO"
 (cd "$out" && sha256sum unkernel.wasm linux.config "$patch" LICENSE THIRD-PARTY.md BUILDINFO > SHA256SUMS)

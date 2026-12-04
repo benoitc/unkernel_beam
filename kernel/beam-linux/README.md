@@ -1,8 +1,8 @@
-# The unkernel_beam Linux kernel
+# beam-linux
 
 This directory maintains a headless Linux kernel for Erlang-hosted command-line
 workers. Linux runs as a Wasm module. Its kwemu engine runs AArch64 application
-binaries. The guest identifies its kernel with the `-unkernel-beam` release
+binaries. The guest identifies its kernel with the `-beam-linux` release
 suffix.
 
 We maintain the Linux configuration as [a patch](0001-headless-worker.patch)
@@ -19,7 +19,7 @@ It omits the SMP conversion patch and the Vulkan and VA-API guest libraries.
 
 ## Use the checked-in kernel
 
-[worker-kernel.tar.gz](worker-kernel.tar.gz) contains our compiled portable
+[beam-linux.tar.gz](beam-linux.tar.gz) contains our compiled portable
 Wasm, resolved Linux configuration, the applied patch, notices, build
 metadata and checksums. The Wasm is 8,658,296 bytes with SHA-256
 `fb0a1aece212396efa9d8a5d860137f78ccf5b545fbf531f05b9549d917f8bc0`.
@@ -27,7 +27,7 @@ CI rebuilds it from source and compares the Wasm and configuration before
 qualifying a release. The compiled OTP unit is generated on each target.
 
 ```sh
-WASM_NIF=off make custom-linux-worker
+WASM_NIF=off make beam-linux-worker
 ```
 
 ## Build the portable kernel
@@ -39,16 +39,16 @@ space and time for a first build of the patched Wasm linker and Linux source.
 Set `JOBS` to limit parallel compiler jobs.
 
 ```sh
-make custom-linux
-cd _build/custom-linux/artifacts
+make beam-linux
+cd _build/beam-linux/artifacts
 sha256sum -c SHA256SUMS
 ```
 
 The output contains `unkernel.wasm`, the resolved Linux configuration, the
 applied patch, source revisions, notices and checksums. The source and object
-trees live under `_build/custom-linux/`. A repeat build reuses them. The
-**Custom Linux** Actions workflow also builds the portable artifact when the
-recipe changes. Download the `custom-linux-<commit>` artifact to use it on
+trees live under `_build/beam-linux/`. A repeat build reuses them. The
+**beam-linux** Actions workflow also builds the portable artifact when the
+recipe changes. Download the `beam-linux-<commit>` artifact to use it on
 another host without installing a Linux compiler there.
 
 The initramfs uses the checked-in Alpine AArch64 `busybox-static-1.37.0-r31.apk`
@@ -62,7 +62,7 @@ Use OTP 29 and rebar3 on the deployment platform. To package a fresh source
 build or a downloaded CI candidate, pass its directory to the target:
 
 ```sh
-WASM_NIF=off make custom-linux-worker CUSTOM_LINUX_DIR=/path/to/artifacts
+WASM_NIF=off make beam-linux-worker BEAM_LINUX_DIR=/path/to/artifacts
 ```
 
 This verifies the files, builds a separate application stage and compiles the
@@ -70,18 +70,18 @@ functions listed in [the worker profile](worker-hot-names.txt). It resolves
 their names to indexes in the selected kernel. A missing name fails the
 build so a kernel upgrade cannot silently discard workload coverage. It prints the
 stage directory and writes the deployment archive to
-`_build/custom-linux/worker.tar.gz`. Install the archive's `priv/` files into
+`_build/beam-linux/beam-linux-worker.tar.gz`. Install the archive's `priv/` files into
 the application's `priv/` at release assembly time. In the printed stage the
-normal `unkernel_beam:boot/1` and restore paths already use the custom kernel.
+normal `unkernel_beam:boot/1` and restore paths already use the beam-linux kernel.
 The upstream comparison build remains available through `make kernel-artifact`.
 
 Set `CHECK_WORKER=1` on the same make command to fetch the pinned Alpine
 disk and run the project's real boot, restore and distro suites against the
-custom stage. These exercise command execution, terminal access, vsock,
+beam-linux stage. These exercise command execution, terminal access, vsock,
 networking, 9P, persistent storage and snapshots. Qualify each kernel revision
 with a fresh snapshot, since restore checks the kernel content hash.
 
-A maintainer can tag a tested revision with `custom-linux-v*` for distribution.
+A maintainer can tag a tested revision with `beam-linux-v*` for distribution.
 The workflow builds and qualifies that revision before publishing the Wasm,
 source metadata and Linux x64 OTP 29 worker on a named GitHub release. Ordinary
 branch builds produce CI artifacts.
@@ -103,7 +103,7 @@ the same host. The baseline uses the upstream kernel with 64 MiB of guest
 RAM. Its published measurements do not measure this build. [Worker sizing](../../docs/performance.md)
 
 To promote new portable bytes, download the source-build job's artifact,
-verify its `SHA256SUMS`, then tar its contents into `worker-kernel.tar.gz`
+verify its `SHA256SUMS`, then tar its contents into `beam-linux.tar.gz`
 and update the digest and byte count above. The source-build job uploads the
 candidate before comparing it with the checked-in kernel, so a change can be
 qualified and reviewed in the same PR.

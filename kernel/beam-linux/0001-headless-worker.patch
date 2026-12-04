@@ -15,8 +15,8 @@ index 0a82876..9f1d174 100644
  # unkernel: wasm64 kernel, emulated arm64 user mode (kwemu)
  # CONFIG_LOCALVERSION_AUTO is not set
 -CONFIG_DEFAULT_HOSTNAME="unkernel"
-+CONFIG_LOCALVERSION="-unkernel-beam"
-+CONFIG_DEFAULT_HOSTNAME="unkernel-beam"
++CONFIG_LOCALVERSION="-beam-linux"
++CONFIG_DEFAULT_HOSTNAME="beam-linux"
  CONFIG_SYSVIPC=y
  CONFIG_POSIX_MQUEUE=y
  CONFIG_NO_HZ_IDLE=y

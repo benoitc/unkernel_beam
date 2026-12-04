@@ -1,7 +1,7 @@
 #!/usr/bin/env escript
 %% Package the same bytes whose digest and compilation request we check.
 -mode(compile).
-main(["--custom", Source, Output]) ->
+main(["--beam-linux", Source, Output]) ->
     Info = read(filename:join(Source, "BUILDINFO")),
     Extras = [{Name, read(filename:join(Source, Name))} ||
                  Name <- ["linux.config","0001-headless-worker.patch","LICENSE","THIRD-PARTY.md"]],

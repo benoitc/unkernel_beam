@@ -67,13 +67,13 @@ one piece that compiled code reaches faster), `cmdline` for extra kernel
 arguments, `distro`, `disks` and `data` for disks, and `net` for a
 network.
 
-## Build the custom Linux worker
+## Build the beam-linux worker
 
-Run `make custom-linux-worker` on the target OTP platform to package our
+Run `make beam-linux-worker` on the target OTP platform to package our
 checked-in headless kernel with its optimized unit. This writes
-`_build/custom-linux/worker.tar.gz`. To rebuild the portable kernel from the
-pinned Linux sources and our configuration on Linux, run `make custom-linux`.
-[Custom kernel configuration and build](kernel/linux/README.md)
+`_build/beam-linux/beam-linux-worker.tar.gz`. To rebuild the portable kernel from the
+pinned Linux sources and our configuration on Linux, run `make beam-linux`.
+[beam-linux configuration and build](kernel/beam-linux/README.md)
 
 ## Package the upstream Linux kernel for deployment
 
