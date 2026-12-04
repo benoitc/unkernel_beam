@@ -143,11 +143,11 @@ kernel of unkernel 0.3.0, three boots of each, from `boot/1`:
 | `mount/3`, until the guest has mounted the directory | 44 to 59 ms | 0.34 to 0.38 s |
 | the node's memory | about 1.9 GiB | about 2.2 GiB |
 
-The compiled code, which `boot/1` loads before the kernel starts, is what
-`make unit` builds from the 329 functions a boot to the prompt spends its
-time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
-emulator; every other function runs interpreted. `make hot` finds them again, by
-profiling boots, when the kernel changes. A compiled boot reaches the
+At startup, `boot/1` loads the unit built from the 367 functions listed in
+`priv/unkernel.hot`. For the December 2 kernel, this list combines
+`make hot` boot samples with hot functions carried over by name from the
+previous kernel, including the corresponding load and store variants.
+A compiled boot reaches the
 prompt in about 2.9 s, and the node then takes about 575 MiB. With
 erlang_wasm 0.17.0, and the kernel's code outside its module cache, it took
 3.2 s to 3.9 s and about 985 MiB, in six boots of each interleaved on the
