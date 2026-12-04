@@ -6,7 +6,10 @@ when it can restore a prepared workspace and get an answer quickly. A CI queue
 benefits when several independent builds can finish on the same host without
 delaying the Erlang application that dispatched them.
 
-## Run the measured configuration
+For the maintained headless kernel, see [Use beam-linux](#use-beam-linux).
+The sizing baseline below uses the upstream kernel.
+
+## Run the upstream comparison
 
 The small worker uses the shipping single-CPU Linux kernel, the read-only
 AArch64 Alpine image and **64 MiB of configured guest RAM**. The kernel is
@@ -49,7 +52,7 @@ finished **5.23 builds per minute**. Use these as comparison points for this
 particular checkout and toolchain. Size a different repository using its actual
 build and test commands. [Performance and worker sizing](performance.md)
 
-## Which kernel do we ship?
+## Package the upstream kernel
 
 The [Makefile](https://github.com/benoitc/unkernel_beam/blob/main/Makefile)
 records the upstream release and the SHA-256 of the extracted
@@ -81,9 +84,9 @@ rebuild Linux itself run `make beam-linux` on a Linux build host.
 
 ### Kernel measurements
 
-The original headless build was 8,658,296 bytes, compared with 12,692,003 bytes for the
+The beam-linux Wasm is 8,658,288 bytes, compared with 12,692,003 bytes for the
 upstream release. This is a **31.8% reduction in the portable file**. Its archive, including the resolved configuration and source metadata,
-was 3,228,899 bytes. The target-specific optimized unit is built separately.
+is 3,228,887 bytes. The target-specific optimized unit is built separately.
 
 These timings were collected before the guest release suffix changed to `-beam-linux`.
 A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang

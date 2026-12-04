@@ -21,8 +21,8 @@ It omits the SMP conversion patch and the Vulkan and VA-API guest libraries.
 
 [beam-linux.tar.gz](beam-linux.tar.gz) contains our compiled portable
 Wasm, resolved Linux configuration, the applied patch, notices, build
-metadata and checksums. The Wasm is 8,658,296 bytes with SHA-256
-`fb0a1aece212396efa9d8a5d860137f78ccf5b545fbf531f05b9549d917f8bc0`.
+metadata and checksums. The Wasm is 8,658,288 bytes with SHA-256
+`0e9afae29621f11a0b1f1d060d70f659c6d5ab3b5a3f11e445325c9da98ca92f`.
 CI rebuilds it from source and compares the Wasm and configuration before
 qualifying a release. The compiled OTP unit is generated on each target.
 

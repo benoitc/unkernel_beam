@@ -50,7 +50,7 @@ jobs:
           path: |
             _build/beam-linux/*/vendor/build/lld22/bin/lld
             _build/beam-linux/*/vendor/toolchain/bin
-          key: beam-linux-linker-${{ runner.arch }}-${{ hashFiles('kernel/beam-linux/build.sh', 'kernel/beam-linux/*.patch') }}
+          key: beam-linux-llvm22-pinned-date-${{ runner.arch }}-${{ hashFiles('kernel/beam-linux/build.sh', 'kernel/beam-linux/*.patch') }}
       - run: bash kernel/beam-linux/build.sh toolchain
       - name: Save patched wasm-ld
         if: steps.linker.outputs.cache-hit != 'true'
@@ -73,6 +73,7 @@ jobs:
           (cd "$checked" && sha256sum -c SHA256SUMS)
           cmp "$checked/unkernel.wasm" _build/beam-linux/artifacts/unkernel.wasm
           cmp "$checked/linux.config" _build/beam-linux/artifacts/linux.config
+          cmp "$checked/SHA256SUMS" _build/beam-linux/artifacts/SHA256SUMS
 
 
   qualify:
@@ -118,8 +119,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tar czf beam-linux-source-info.tar.gz -C portable BUILDINFO SHA256SUMS linux.config 0001-headless-worker.patch LICENSE THIRD-PARTY.md
+          tar czf beam-linux.tar.gz -C portable unkernel.wasm BUILDINFO SHA256SUMS linux.config 0001-headless-worker.patch LICENSE THIRD-PARTY.md
           cp portable/unkernel.wasm beam-linux.wasm
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
             --title "$GITHUB_REF_NAME" --notes "Headless Linux kernel and qualified Linux x64 OTP 29 worker. The source revisions and kernel configuration accompany the portable Wasm." \
-            beam-linux.wasm beam-linux-source-info.tar.gz worker/beam-linux-worker.tar.gz
+            beam-linux.wasm beam-linux.tar.gz worker/beam-linux-worker.tar.gz
