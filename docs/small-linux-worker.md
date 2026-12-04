@@ -6,7 +6,10 @@ when it can restore a prepared workspace and get an answer quickly. A CI queue
 benefits when several independent builds can finish on the same host without
 delaying the Erlang application that dispatched them.
 
-## Run the measured configuration
+For the maintained headless kernel, see [Use beam-linux](#use-beam-linux).
+The sizing baseline below uses the upstream kernel.
+
+## Run the upstream comparison
 
 The small worker uses the shipping single-CPU Linux kernel, the read-only
 AArch64 Alpine image and **64 MiB of configured guest RAM**. The kernel is
@@ -49,7 +52,7 @@ finished **5.23 builds per minute**. Use these as comparison points for this
 particular checkout and toolchain. Size a different repository using its actual
 build and test commands. [Performance and worker sizing](performance.md)
 
-## Which kernel do we ship?
+## Package the upstream kernel
 
 The [Makefile](https://github.com/benoitc/unkernel_beam/blob/main/Makefile)
 records the upstream release and the SHA-256 of the extracted
@@ -65,21 +68,56 @@ unit for the deployment runtime. The application reads them from its
 `priv/` directory. Fetch the distro image separately with `make alpine`.
 [Deployment guide](getting-started.md#keep-a-linux-kernel-for-deployment)
 
-## When would a custom kernel be worth maintaining?
+## Use beam-linux
 
-One small experiment is to build the same upstream revision with
-`KW_SMP=0`. Upstream's release bundle includes a patch for constructing an
-SMP kernel. Omitting that patch is a candidate for reducing download size.
-Whether it reduces resident memory or startup time needs measurement. Keep
-the guest RAM, Alpine disk, toolchain, host and job fixed for the comparison.
-Generate the candidate's hot list and unit, then create its own prepared
-snapshot. [Upstream build script for the measured release](https://github.com/pithings/unkernel/blob/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56/kernel/build.sh)
+The project maintains a separate Linux configuration for headless workers.
+It builds Linux and kwemu from pinned source, removes desktop hardware drivers
+and bundles a release initramfs without an SMP conversion patch. The guest
+reports a kernel release containing `-beam-linux`. The measurements above
+were collected with the upstream comparison kernel.
 
-Before adopting a candidate, record its upstream commit, config changes,
-patches and build command under `kernel/linux/`. Require working command and
-TTY sessions, vsock, 9P shares, networking, persistent storage, and a verified
-build after restore. Compare compressed bytes, time to the first command and
-finished job, host RSS and pool throughput across repeated runs. Adopt the
-custom build only if it improves a deployment constraint enough to justify
-owning the rebuild and compatibility tests. Until then the pinned upstream
-kernel is the small worker's baseline.
+Run `make beam-linux-worker` on the target OTP platform to package our
+checked-in beam-linux Wasm with a matching optimized unit. Use `CHECK_WORKER=1`
+to run the guest boot, restore and Alpine suites against that package. To
+rebuild Linux itself run `make beam-linux` on a Linux build host.
+[Kernel build and maintenance instructions](../kernel/beam-linux/README.md)
+
+### Kernel measurements
+
+The beam-linux Wasm is 8,658,288 bytes, compared with 12,692,003 bytes for the
+upstream release. This is a **31.8% reduction in the portable file**. Its archive, including the resolved configuration and source metadata,
+is 3,228,887 bytes. The target-specific optimized unit is built separately.
+
+The checked-in `7.3.4-beam-linux+` build passed 28 boot, restore and Alpine
+tests on the M5 Pro Mac mini with erlang_wasm 0.18.1 and the native extension
+disabled. A 64 MiB guest reached its first successful command in **5.00 s**
+cold and **1.13 s** after restore. Saving the prepared workspace took **175 ms**
+and wrote **6.13 MiB**. A cold zlib job took 79.94 s after setup. Three clean
+jobs after restore had a median of 82.03 s. All four produced the same
+executable digest. Peak whole-node RSS was 732 MiB in the cold build run and
+638 MiB in the restored run. Cold and restore readiness each have one timed
+observation for this binary.
+
+### Earlier side-by-side comparison
+
+The following timings were collected before the guest release suffix changed to `-beam-linux`.
+A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang
+modules, erlang_wasm 0.18.1, OTP 29, Alpine disk, 64 MiB per guest and
+offline zlib fixture for both kernels. Each kernel used its own full-quality
+unit and its own snapshot. Both units compiled the same 329 named functions
+at the corresponding indexes in that kernel.
+
+| Observation | Headless worker | Upstream |
+|---|---:|---:|
+| Cold boot to first successful command | 5.24 s | 5.34 s |
+| Restore to first successful command | 1.18 s | 1.23 s |
+| First cold build, excluding setup | 87.55 s | 84.54 s |
+| Median of three clean builds after restore | 89.59 s | 90.16 s |
+| Peak whole-node RSS, cold build run | 691 MiB | 748 MiB |
+| Peak whole-node RSS, restored run | 636 MiB | 659 MiB |
+
+All eight builds produced the same executable digest. The beam-linux worker also
+passed all 28 boot, restore and Alpine integration tests on the Mac mini.
+These single-worker trials establish a smaller artifact and comparable build
+times on this host. The fleet measurements in the performance guide apply
+to the upstream kernel.

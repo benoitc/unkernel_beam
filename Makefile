@@ -116,3 +116,15 @@ clean:
 distclean: clean
 	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs \
 	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip
+
+# Source build of the maintained headless kernel. See kernel/beam-linux/README.md.
+.PHONY: beam-linux
+beam-linux:
+	bash kernel/beam-linux/build.sh
+
+# Package the beam-linux Wasm for this OTP/runtime. Accept a downloaded artifact
+# on macOS and FreeBSD as well as a local build on Linux.
+BEAM_LINUX_DIR ?=
+.PHONY: beam-linux-worker
+beam-linux-worker:
+	bash kernel/beam-linux/worker.sh "$(BEAM_LINUX_DIR)" "$(UNKERNEL_VERSION)"

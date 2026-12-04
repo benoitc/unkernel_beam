@@ -1,0 +1,126 @@
+name: beam-linux
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'kernel/beam-linux/**'
+      - '.github/workflows/beam-linux.yml'
+      - 'scripts/package-kernel.escript'
+      - 'scripts/hot-functions.escript'
+      - 'rebar.lock'
+  push:
+    branches: [main]
+    tags: ['beam-linux-v*']
+    paths:
+      - 'kernel/beam-linux/**'
+      - '.github/workflows/beam-linux.yml'
+      - 'scripts/package-kernel.escript'
+      - 'scripts/hot-functions.escript'
+      - 'rebar.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LINUX_REPO: https://github.com/gregkh/linux.git
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install source build prerequisites
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/keyrings/llvm.asc >/dev/null
+          echo 'deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main' | sudo tee /etc/apt/sources.list.d/llvm-22.list
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends clang-22 lld-22 llvm-22 ninja-build flex bison bc m4 e2fsprogs
+          echo /usr/lib/llvm-22/bin >> "$GITHUB_PATH"
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.16.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Restore patched wasm-ld
+        id: linker
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            _build/beam-linux/*/vendor/build/lld22/bin/lld
+            _build/beam-linux/*/vendor/toolchain/bin
+          key: beam-linux-llvm22-pinned-date-${{ runner.arch }}-${{ hashFiles('kernel/beam-linux/build.sh', 'kernel/beam-linux/*.patch') }}
+      - run: bash kernel/beam-linux/build.sh toolchain
+      - name: Save patched wasm-ld
+        if: steps.linker.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            _build/beam-linux/*/vendor/build/lld22/bin/lld
+            _build/beam-linux/*/vendor/toolchain/bin
+          key: ${{ steps.linker.outputs.cache-primary-key }}
+      - run: make beam-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: beam-linux-${{ github.sha }}
+          path: _build/beam-linux/artifacts/
+          if-no-files-found: error
+      - name: Verify the checked-in kernel against the source build
+        run: |
+          checked=$(mktemp -d)
+          tar xzf kernel/beam-linux/beam-linux.tar.gz -C "$checked"
+          (cd "$checked" && sha256sum -c SHA256SUMS)
+          cmp "$checked/unkernel.wasm" _build/beam-linux/artifacts/unkernel.wasm
+          cmp "$checked/linux.config" _build/beam-linux/artifacts/linux.config
+          cmp "$checked/SHA256SUMS" _build/beam-linux/artifacts/SHA256SUMS
+
+
+  qualify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: beam-linux-${{ github.sha }}
+          path: _build/beam-linux/artifacts
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          otp-version: '29'
+          rebar3-version: '3.27'
+      - run: make beam-linux-worker BEAM_LINUX_DIR=_build/beam-linux/artifacts
+        env:
+          CHECK_WORKER: '1'
+          WASM_NIF: 'off'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: beam-linux-${{ runner.arch }}-otp29-${{ github.sha }}
+          path: _build/beam-linux/beam-linux-worker.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/beam-linux-v')
+    needs: qualify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: beam-linux-${{ github.sha }}
+          path: portable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: beam-linux-${{ runner.arch }}-otp29-${{ github.sha }}
+          path: worker
+      - name: Publish the tested kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf beam-linux.tar.gz -C portable unkernel.wasm BUILDINFO SHA256SUMS linux.config 0001-headless-worker.patch LICENSE THIRD-PARTY.md
+          cp portable/unkernel.wasm beam-linux.wasm
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "$GITHUB_REF_NAME" --notes "Headless Linux kernel and qualified Linux x64 OTP 29 worker. The source revisions and kernel configuration accompany the portable Wasm." \
+            beam-linux.wasm beam-linux.tar.gz worker/beam-linux-worker.tar.gz

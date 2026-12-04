@@ -1,0 +1,132 @@
+From 5b351f5516886c6cbf8eb74c723295892b2d6b4f Mon Sep 17 00:00:00 2001
+From: unkernel_beam <maintainers@unkernel-beam.invalid>
+Date: Fri, 4 Dec 2026 12:08:55 +0100
+Subject: [PATCH] wasm: configure a headless unkernel_beam worker
+
+---
+ arch/wasm/configs/kw_defconfig | 92 +++++-----------------------------
+ 1 file changed, 13 insertions(+), 79 deletions(-)
+
+diff --git a/arch/wasm/configs/kw_defconfig b/arch/wasm/configs/kw_defconfig
+index 0a82876..9f1d174 100644
+--- a/arch/wasm/configs/kw_defconfig
++++ b/arch/wasm/configs/kw_defconfig
+@@ -1,6 +1,7 @@
+ # unkernel: wasm64 kernel, emulated arm64 user mode (kwemu)
+ # CONFIG_LOCALVERSION_AUTO is not set
+-CONFIG_DEFAULT_HOSTNAME="unkernel"
++CONFIG_LOCALVERSION="-beam-linux"
++CONFIG_DEFAULT_HOSTNAME="beam-linux"
+ CONFIG_SYSVIPC=y
+ CONFIG_POSIX_MQUEUE=y
+ CONFIG_NO_HZ_IDLE=y
+@@ -87,10 +88,7 @@ CONFIG_VSOCKETS=y
+ CONFIG_VSOCKETS_DIAG=y
+ # CONFIG_VSOCKETS_LOOPBACK is not set
+ CONFIG_KWVSOCK=y
+-# Bluetooth: hci0 while the host has a controller attached (kwbt); the
+-# core with LE and BR/EDR, no RFCOMM, BNEP, HIDP or vendor drivers
+-CONFIG_BT=y
+-CONFIG_BT_KWBT=y
++# CONFIG_BT is not set
+ # CONFIG_IPV6 is not set
+ # CONFIG_WIRELESS is not set
+ # CONFIG_ETHTOOL_NETLINK is not set
+@@ -114,15 +112,7 @@ CONFIG_VETH=y
+ # CONFIG_ETHERNET is not set
+ # CONFIG_WLAN is not set
+ CONFIG_KWNET=y
+-# kwinput: keyboard and mouse as evdev devices when the host has a display
+-CONFIG_INPUT=y
+-# CONFIG_INPUT_MOUSEDEV is not set
+-CONFIG_INPUT_EVDEV=y
+-CONFIG_INPUT_KWINPUT=y
+-# CONFIG_INPUT_KEYBOARD is not set
+-# CONFIG_INPUT_MOUSE is not set
+-# CONFIG_HID_SUPPORT is not set
+-# CONFIG_SERIO is not set
++# CONFIG_INPUT is not set
+ # CONFIG_VT is not set
+ CONFIG_UNIX98_PTYS=y
+ # CONFIG_LEGACY_PTYS is not set
+@@ -131,71 +121,15 @@ CONFIG_HVC_WASM=y
+ CONFIG_SERIAL_KWSERIAL=y
+ # CONFIG_HW_RANDOM is not set
+ # CONFIG_HWMON is not set
+-# kwfb: /dev/fb0 when the host has a display, no fbcon (no VT)
+-CONFIG_FB=y
+-CONFIG_FB_KWFB=y
+-# kwshm: the host reads and writes shmem files in place, /dev/kwshm
+-CONFIG_KWSHM=y
+-# /dev/udmabuf: dma-bufs from memfds (lavapipe exports its images so)
+-CONFIG_UDMABUF=y
+-# kwsnd: ALSA playback when the host has audio, plus OSS /dev/dsp for SDL 1.2
+-CONFIG_SOUND=y
+-CONFIG_SND=y
+-CONFIG_SND_OSSEMUL=y
+-# CONFIG_SND_MIXER_OSS is not set
+-CONFIG_SND_PCM_OSS=y
+-# CONFIG_SND_PCM_OSS_PLUGINS is not set
+-# CONFIG_SND_PCM_TIMER is not set
+-# CONFIG_SND_PROC_FS is not set
+-# CONFIG_SND_CTL_FAST_LOOKUP is not set
+-CONFIG_SND_KWSND=y
+-# kwcam: /dev/video0, V4L2 capture when the host has a camera. It selects
+-# the V4L2 core and videobuf2-dma-contig; every media category of the
+-# filter is off, so nothing else of the media tree is built: no media
+-# controller, no TV, radio, SDR, platform or test drivers, no ancillary
+-# (tuner, sensor) drivers, whose autoselection would bring in I2C
+-CONFIG_MEDIA_SUPPORT=y
+-CONFIG_MEDIA_SUPPORT_FILTER=y
+-# CONFIG_MEDIA_SUBDRV_AUTOSELECT is not set
+-# CONFIG_MEDIA_CAMERA_SUPPORT is not set
+-# CONFIG_MEDIA_PLATFORM_SUPPORT is not set
+-CONFIG_VIDEO_KWCAM=y
+-# kwusb: the host's USB devices (WebUSB in a browser) on a virtual host
+-# controller, for usbfs programs (libusb: adb, fastboot, dfu-util,
+-# openocd, rtl-sdr) and USB serial adapters (/dev/ttyUSB*: FTDI, CP210x,
+-# CH34x, PL2303). No class drivers for what WebUSB cannot claim (HID,
+-# storage, audio, video), and no cdc_acm: kwserial's ports are ttyACM
+-CONFIG_USB_SUPPORT=y
+-CONFIG_USB=y
+-CONFIG_USB_KWUSB_HCD=y
+-CONFIG_USB_SERIAL=y
+-CONFIG_USB_SERIAL_FTDI_SIO=y
+-CONFIG_USB_SERIAL_CP210X=y
+-CONFIG_USB_SERIAL_CH341=y
+-CONFIG_USB_SERIAL_PL2303=y
+-# menus with nothing on in them
+-# CONFIG_USB_NET_DRIVERS is not set
+-# CONFIG_SND_USB is not set
+-# kwvirtio: virtio devices of the host (only virtio-gpu so far), when it
+-# offers them; no other virtio transport or device driver
+-CONFIG_VIRTIO_MENU=y
+-CONFIG_KWVIRTIO=y
+-# CONFIG_VIRTIO_BALLOON is not set
+-# CONFIG_VIRTIO_INPUT is not set
+-# CONFIG_VIRTIO_MMIO is not set
+-# /dev/dri/card0 (virtio_gpu, KMS and GEM shmem objects) when the host
+-# offers virtio-gpu; no fbdev emulation (kwfb is /dev/fb0), no panic screen
+-CONFIG_DRM=y
+-# CONFIG_DRM_FBDEV_EMULATION is not set
+-# CONFIG_DRM_PANIC is not set
+-CONFIG_DRM_VIRTIO_GPU=y
+-CONFIG_DRM_VIRTIO_GPU_KMS=y
+-# what DRM would bring along for hardware displays: I2C (DDC), the HDMI
+-# infoframe library, panels and the panel bridge, and devmem TCP (dma-buf)
+-# CONFIG_DRM_DDC is not set
+-# CONFIG_DRM_HDMI_INFOFRAMES is not set
+-# CONFIG_DRM_PANEL_BRIDGE is not set
+-# CONFIG_NET_DEVMEM is not set
++# Headless worker: console and PTYs are provided by HVC_WASM and kwtty.
++# CONFIG_FB is not set
++# CONFIG_DRM is not set
++# CONFIG_SOUND is not set
++# CONFIG_MEDIA_SUPPORT is not set
++# CONFIG_USB_SUPPORT is not set
++# CONFIG_KWSHM is not set
++# CONFIG_UDMABUF is not set
++# CONFIG_KWVIRTIO is not set
+ # CONFIG_VHOST_MENU is not set
+ CONFIG_EXT4_FS=y
+ CONFIG_EXT4_FS_POSIX_ACL=y

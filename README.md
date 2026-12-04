@@ -68,7 +68,15 @@ one piece that compiled code reaches faster), `cmdline` for extra kernel
 arguments, `distro`, `disks` and `data` for disks, and `net` for a
 network.
 
-## Package the Linux kernel for deployment
+## Build the beam-linux worker
+
+Run `make beam-linux-worker` on the target OTP platform to package our
+checked-in headless kernel with its optimized unit. This writes
+`_build/beam-linux/beam-linux-worker.tar.gz`. To rebuild the portable kernel from the
+pinned Linux sources and our configuration on Linux, run `make beam-linux`.
+[beam-linux configuration and build](kernel/beam-linux/README.md)
+
+## Package the upstream Linux kernel for deployment
 
 Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
 optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. You can

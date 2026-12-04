@@ -27,6 +27,22 @@
 %% the list keeps them.
 -mode(compile).
 
+%% Resolve a maintained workload profile against this kernel's name section.
+%% Function indices are local to a binary and can move after a config change.
+main(["--from-names", Kernel, NameFile]) ->
+    #{file := File, out := Out} = kernel(Kernel),
+    {ok, Bin} = file:read_file(NameFile),
+    Wanted = maps:from_keys(binary:split(Bin, <<"\n">>, [global,trim_all]), true),
+    Matched = maps:filter(fun(_, N) -> maps:is_key(N, Wanted) end, names(File)),
+    Missing = maps:keys(maps:without(maps:values(Matched), Wanted)),
+    case {map_size(Matched), Missing} of
+        {0, _} -> say("no profile functions matched ~ts", [File]), halt(1);
+        {_, []} ->
+            Fs = lists:sort(maps:keys(Matched)),
+            ok = file:write_file(Out, [[integer_to_list(F), $\n] || F <- Fs]),
+            say("~ts: ~b functions matched by name", [Out,length(Fs)]);
+        _ -> say("profile names missing from ~ts: ~p", [File,Missing]), halt(1)
+    end;
 main(Args) ->
     {Kernel, Boots} = case Args of
                           [] -> {"linux", 20};
