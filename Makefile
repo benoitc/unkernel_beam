@@ -115,3 +115,8 @@ clean:
 distclean: clean
 	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs \
 	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip
+
+# Source build of the maintained headless kernel. See kernel/linux/README.md.
+.PHONY: custom-linux
+custom-linux:
+	bash kernel/linux/build.sh
