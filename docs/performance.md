@@ -1,0 +1,79 @@
+# Performance and worker sizing
+
+The goal is to let an Erlang application run ordinary Linux command-line tools
+on demand and keep serving its own requests while guests are busy. Two workloads
+put different demands on the same host. A coding agent waits for its compiler
+or test command before it can take the next step. A CI queue can trade a longer
+wait for one build for more completed builds per hour.
+
+## How long until the first result?
+
+A useful startup measurement ends when a guest command succeeds. For an agent,
+the time until the first job produces a verified result matters more. A prepared snapshot can save boot and setup time on every job.
+Both paths below extract the same source, compile it and run its tests.
+
+| Median over three fresh Erlang nodes per path | Cold boot and provision | Restore prepared workspace |
+|---|---:|---:|
+| First successful command | 6.37 s | 1.72 s |
+| First verified build finished | 96.29 s | 89.51 s |
+
+Saving the provisioned, idle guest took 182 ms once and wrote a 6.28 MiB
+snapshot. Restore still needs the matching read-only Alpine disk. The clocks
+start at the boot or restore request and exclude starting Erlang itself.
+[Save and restore a machine](snapshots.md)
+
+## How many workers should share one node?
+
+Each worker below has one virtual CPU and 64 MiB of configured guest memory.
+Every worker starts a clean build at the same time. Throughput uses the median
+of three batch durations after all workers are ready. Peak RSS is the resident
+memory of the entire BEAM process, including startup. Timer delay measures how
+late an ordinary Erlang process woke beyond its requested 20 ms sleep during
+builds. The table gives the worst batch's 99th percentile.
+
+| Busy workers | Verified builds/min | Median time per build | Peak node RSS | Timer delay, p99 |
+|---:|---:|---:|---:|---:|
+| 1 | 0.65 | 92 s | 0.66 GiB | 1.06 ms |
+| 2 | 1.32 | 91 s | 1.06 GiB | 1.05 ms |
+| 4 | 2.49 | 96 s | 1.77 GiB | 1.06 ms |
+| 8 | 4.51 | 106 s | 3.19 GiB | 1.07 ms |
+| 10 | 5.23 | 114 s | 4.23 GiB | 4.16 ms |
+| 16 | 5.98 | 159 s | 6.19 GiB | 7.52 ms |
+| 24 | 5.48 | 260 s | 8.53 GiB | 7.81 ms |
+
+**For this job on this host, start with ten active builds for agents and queue
+the rest.** Ten delivered 87% of the highest observed throughput and finished
+the typical build 45 seconds earlier than sixteen. **For a batch CI queue,
+sixteen was the best count tested.** At 24, throughput fell and the median
+build took over four minutes. Host memory pressure stayed normal throughout.
+Counting how many guests fit in RAM would have missed that slowdown.
+
+## How much memory does a worker need?
+
+The 64 MiB guest passed five consecutive clean builds with at least 52.5% of
+Linux-reported usable memory available at the busiest sample. At 32 MiB a job
+was killed. On a diagnostic repeat the guest kernel logged its out-of-memory
+killer terminating the compiler. In the single-build sizing sweep, increasing
+guest RAM from 64 MiB to 1 GiB raised peak host RSS from 718 MiB to 1,696 MiB.
+Build times were 83 and 82 seconds, respectively.
+
+The writable workspace peaked at 11.89 MiB sampled. For this fixture, 24 MiB
+is a reasonable initial workspace allowance. Measure the actual repository's
+checkout, dependencies and outputs before assigning a quota.
+
+## What was measured
+
+The host was an Apple M5 Pro Mac mini with 24 GiB RAM and 15 BEAM schedulers,
+using OTP 29, erlang_wasm 0.18.1 with the optional native extension disabled,
+and the compiled unit for unkernel release `0.3.0-261130-3ef745b`. The guest
+was AArch64 Alpine. Each timed job extracted a pinned zlib 1.3.1 checkout,
+compiled 16 C translation units with TinyCC, linked the executable and ran
+upstream's example test program. All 195 builds in the concurrency sweep
+passed and produced identical executable hashes. [Pinned zlib test](https://github.com/madler/zlib/blob/51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf/test/example.c)
+
+These figures describe active builds on a shared host with uncontrolled OS
+file caches. Network checkout, package downloads, browser tests and model
+inference were outside the timed job. For another workload, measure the first
+verified result, then increase concurrency while tracking completed jobs,
+individual latency, whole-node RSS and scheduler delay. Stop increasing the
+pool when throughput flattens or latency exceeds the application's budget.

@@ -67,6 +67,22 @@ one piece that compiled code reaches faster), `cmdline` for extra kernel
 arguments, `distro`, `disks` and `data` for disks, and `net` for a
 network.
 
+## Package the Linux kernel for deployment
+
+Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
+optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. You can
+also download the `unkernel-linux-…` artifact from a GitHub Actions CI run
+after its Linux boot and restore tests pass.
+
+Extract the archive and run `shasum -a 256 -c SHA256SUMS` in the extracted
+directory. Install `priv/unkernel.wasm` and `priv/unkernel.wasm.unit` together
+in the `unkernel_beam` application's `priv/` directory. The Wasm kernel is
+portable. Build the optimized unit on a platform matching the deployment's
+architecture, OTP and erlang_wasm version. [Deployment guide](docs/getting-started.md#keep-a-linux-kernel-for-deployment)
+
+For agent and CI workloads, see [Performance and worker sizing](docs/performance.md)
+for measured startup times, host memory use and build throughput.
+
 ## Use it from Erlang
 
 `unkernel_beam` gives you the machine the way the JavaScript SDK's
