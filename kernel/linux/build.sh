@@ -19,16 +19,31 @@ cp "$here/$patch" "$src/kernel/patches/linux/$patch"
 if ! grep -Fxq "$patch" "$series"; then printf '%s\n' "$patch" >> "$series"; fi
 
 cd "$src"
-export KW_SMP=0
+export KW_SMP=0 KW_RELEASE=1 KW_VK=0 KW_VA=0
+if [[ ${1:-} == toolchain ]]; then
+    if [[ ! -x vendor/toolchain/bin/wasm-ld ]]; then kernel/build.sh toolchain; fi
+    exit 0
+fi
 kernel/build.sh kernel
 kernel/build.sh datadisk
 kernel/build.sh base
 out="$work/artifacts"
 mkdir -p "$out"
+# Fail if a future base silently changes the selected profile.
+grep -Fxq 'CONFIG_LOCALVERSION="-unkernel-beam"' vendor/build/kernel/.config
+for option in HVC_WASM UNIX98_PTYS KWVSOCK KWNET BLK_DEV_KWBLK 9P_FS EROFS_FS EXT4_FS; do
+    grep -Fxq "CONFIG_$option=y" vendor/build/kernel/.config
+done
+for option in SMP DRM FB BT SOUND MEDIA_SUPPORT USB_SUPPORT; do
+    if grep -Eq "^CONFIG_$option=[ym]$" vendor/build/kernel/.config; then
+        echo "Unexpected worker feature: CONFIG_$option" >&2
+        exit 1
+    fi
+done
 cp vendor/build/kernel/.config "$out/linux.config"
 cp vendor/build/bundle/unkernel.wasm "$out/unkernel.wasm"
 cp "$here/$patch" "$out/"
 cp LICENSE THIRD-PARTY.md "$out/"
-printf 'unkernel=%s\nlinux=%s\nprofile=beam-headless\n' "$upstream" \
-    "$(sed -n 's/^LINUX_BASE=//p' kernel/build.sh)" > "$out/BUILDINFO"
+printf 'unkernel=%s\nlinux=%s\nprofile=beam-headless\nconfig_patch_sha256=%s\n' \
+    "$upstream" "$(sed -n 's/^LINUX_BASE=//p' kernel/build.sh)" "$recipe" > "$out/BUILDINFO"
 (cd "$out" && sha256sum unkernel.wasm linux.config "$patch" LICENSE THIRD-PARTY.md BUILDINFO > SHA256SUMS)

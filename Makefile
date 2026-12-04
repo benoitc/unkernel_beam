@@ -120,3 +120,10 @@ distclean: clean
 .PHONY: custom-linux
 custom-linux:
 	bash kernel/linux/build.sh
+
+# Package the custom Wasm for this OTP/runtime. Accept a downloaded artifact
+# on macOS and FreeBSD as well as a local build on Linux.
+CUSTOM_LINUX_DIR ?= _build/custom-linux/artifacts
+.PHONY: custom-linux-worker
+custom-linux-worker:
+	bash kernel/linux/worker.sh "$(CUSTOM_LINUX_DIR)" "$(UNKERNEL_VERSION)"

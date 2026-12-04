@@ -65,21 +65,15 @@ unit for the deployment runtime. The application reads them from its
 `priv/` directory. Fetch the distro image separately with `make alpine`.
 [Deployment guide](getting-started.md#keep-a-linux-kernel-for-deployment)
 
-## When would a custom kernel be worth maintaining?
+## Use the maintained headless kernel
 
-One small experiment is to build the same upstream revision with
-`KW_SMP=0`. Upstream's release bundle includes a patch for constructing an
-SMP kernel. Omitting that patch is a candidate for reducing download size.
-Whether it reduces resident memory or startup time needs measurement. Keep
-the guest RAM, Alpine disk, toolchain, host and job fixed for the comparison.
-Generate the candidate's hot list and unit, then create its own prepared
-snapshot. [Upstream build script for the measured release](https://github.com/pithings/unkernel/blob/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56/kernel/build.sh)
+The project maintains a separate Linux configuration for headless workers.
+It builds Linux and kwemu from pinned source, removes desktop hardware drivers
+and bundles a release initramfs without an SMP conversion patch. The guest
+reports a kernel release containing `-unkernel-beam`. The measurements above
+were collected with the upstream comparison kernel.
 
-Before adopting a candidate, record its upstream commit, config changes,
-patches and build command under `kernel/linux/`. Require working command and
-TTY sessions, vsock, 9P shares, networking, persistent storage, and a verified
-build after restore. Compare compressed bytes, time to the first command and
-finished job, host RSS and pool throughput across repeated runs. Adopt the
-custom build only if it improves a deployment constraint enough to justify
-owning the rebuild and compatibility tests. Until then the pinned upstream
-kernel is the small worker's baseline.
+On a Linux build host run `make custom-linux`. On the target OTP host run
+`make custom-linux-worker` with the resulting artifact directory to profile
+and package the custom kernel. Use `CHECK_WORKER=1` to run the guest boot,
+restore and Alpine suites against that package. [Kernel build and maintenance instructions](https://github.com/benoitc/unkernel_beam/tree/kernel/small-linux/kernel/linux)

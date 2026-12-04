@@ -5,11 +5,18 @@ on:
     paths:
       - 'kernel/linux/**'
       - '.github/workflows/custom-linux.yml'
+      - 'scripts/package-kernel.escript'
+      - 'scripts/hot-functions.escript'
+      - 'rebar.lock'
   push:
     branches: [main]
+    tags: ['custom-linux-v*']
     paths:
       - 'kernel/linux/**'
       - '.github/workflows/custom-linux.yml'
+      - 'scripts/package-kernel.escript'
+      - 'scripts/hot-functions.escript'
+      - 'rebar.lock'
 
 permissions:
   contents: read
@@ -36,9 +43,74 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
+      - name: Restore patched wasm-ld
+        id: linker
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            _build/custom-linux/*/vendor/build/lld22/bin/lld
+            _build/custom-linux/*/vendor/toolchain/bin
+          key: beam-linux-linker-${{ runner.arch }}-${{ hashFiles('kernel/linux/build.sh', 'kernel/linux/*.patch') }}
+      - run: bash kernel/linux/build.sh toolchain
+      - name: Save patched wasm-ld
+        if: steps.linker.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            _build/custom-linux/*/vendor/build/lld22/bin/lld
+            _build/custom-linux/*/vendor/toolchain/bin
+          key: ${{ steps.linker.outputs.cache-primary-key }}
       - run: make custom-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: custom-linux-${{ github.sha }}
           path: _build/custom-linux/artifacts/
           if-no-files-found: error
+
+  qualify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: custom-linux-${{ github.sha }}
+          path: _build/custom-linux/artifacts
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          otp-version: '29'
+          rebar3-version: '3.27'
+      - run: make custom-linux-worker
+        env:
+          CHECK_WORKER: '1'
+          WASM_NIF: 'off'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: custom-linux-${{ runner.arch }}-otp29-${{ github.sha }}
+          path: _build/custom-linux/worker.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/custom-linux-v')
+    needs: qualify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: custom-linux-${{ github.sha }}
+          path: portable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: custom-linux-${{ runner.arch }}-otp29-${{ github.sha }}
+          path: worker
+      - name: Publish the tested kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf custom-linux-source-info.tar.gz -C portable BUILDINFO SHA256SUMS linux.config 0001-headless-worker.patch LICENSE THIRD-PARTY.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "$GITHUB_REF_NAME" --notes "Headless Linux kernel and qualified Linux x64 OTP 29 worker. The source revisions and kernel configuration accompany the portable Wasm." \
+            portable/unkernel.wasm custom-linux-source-info.tar.gz worker/worker.tar.gz

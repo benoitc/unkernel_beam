@@ -67,7 +67,15 @@ one piece that compiled code reaches faster), `cmdline` for extra kernel
 arguments, `distro`, `disks` and `data` for disks, and `net` for a
 network.
 
-## Package the Linux kernel for deployment
+## Build the custom Linux worker
+
+Run `make custom-linux` on Linux to build the maintained headless kernel
+from source. It produces `_build/custom-linux/artifacts/unkernel.wasm` and the
+resolved Linux configuration. Use `make custom-linux-worker` on the target
+OTP platform to produce the deployment archive with its own optimized unit.
+[Custom kernel configuration and build](kernel/linux/README.md)
+
+## Package the upstream Linux kernel for deployment
 
 Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
 optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. You can
