@@ -25,6 +25,15 @@ unkernel release that goes with the kernel.
 
 From a shell, `make run DISTRO=alpine` gives you its console.
 
+To compare execution speeds with more guest RAM, build the kernel unit once,
+then start a 1 GiB guest with the guest-code JIT enabled. Use `JIT=0` for
+the interpreter control. The distro default is 512 MiB.
+
+```sh
+make unit alpine
+make run DISTRO=alpine NET=1 JIT=1 MEMORY_MIB=1024
+```
+
 ## Add packages
 
 `apk` needs the network, and root:

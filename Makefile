@@ -87,6 +87,7 @@ run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),p
 	erl -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
 	    $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
+	    $(if $(JIT),jit=$(JIT)) $(if $(MEMORY_MIB),memory_mib=$(MEMORY_MIB)) \
 	    $(if $(RESTORE),restore=$(RESTORE))
 
 # The same, with the console on a TCP port instead:
