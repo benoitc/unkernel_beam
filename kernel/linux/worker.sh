@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-artifacts=$(cd "$1" && pwd)
 distro_version=$2
-(cd "$artifacts" && shasum -a 256 -c SHA256SUMS)
-grep -Fxq 'profile=beam-headless' "$artifacts/BUILDINFO"
 root="$repo/_build/custom-linux"
 mkdir -p "$root"
 stage=$(mktemp -d "$root/worker.XXXXXX")
+if [[ -n $1 ]]; then
+    artifacts=$(cd "$1" && pwd)
+else
+    artifacts="$stage/source"
+    mkdir "$artifacts"
+    tar xzf "$repo/kernel/linux/worker-kernel.tar.gz" -C "$artifacts"
+fi
+(cd "$artifacts" && shasum -a 256 -c SHA256SUMS)
+grep -Fxq 'profile=beam-headless' "$artifacts/BUILDINFO"
 echo "Custom worker build directory: $stage"
 cp -R "$repo/src" "$repo/test" "$repo/rebar.config" "$repo/rebar.lock" "$repo/NOTICE" "$stage/"
 cd "$stage"
 mkdir priv
 cp "$artifacts/unkernel.wasm" priv/
 rebar3 compile
-escript "$repo/scripts/hot-functions.escript" linux
+escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/linux/worker-hot-names.txt"
 escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
 escript "$repo/scripts/package-kernel.escript" --custom "$artifacts" "$stage/worker.tar.gz"
 erl -noshell -pa _build/default/lib/*/ebin -eval '

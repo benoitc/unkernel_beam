@@ -69,10 +69,10 @@ network.
 
 ## Build the custom Linux worker
 
-Run `make custom-linux` on Linux to build the maintained headless kernel
-from source. It produces `_build/custom-linux/artifacts/unkernel.wasm` and the
-resolved Linux configuration. Use `make custom-linux-worker` on the target
-OTP platform to produce the deployment archive with its own optimized unit.
+Run `make custom-linux-worker` on the target OTP platform to package our
+checked-in headless kernel with its optimized unit. This writes
+`_build/custom-linux/worker.tar.gz`. To rebuild the portable kernel from the
+pinned Linux sources and our configuration on Linux, run `make custom-linux`.
 [Custom kernel configuration and build](kernel/linux/README.md)
 
 ## Package the upstream Linux kernel for deployment

@@ -17,6 +17,19 @@ disables Bluetooth, USB, framebuffer, DRM, audio, media devices and desktop
 input. The bundle includes a release initramfs and the data-disk template.
 It omits the SMP conversion patch and the Vulkan and VA-API guest libraries.
 
+## Use the checked-in kernel
+
+[worker-kernel.tar.gz](worker-kernel.tar.gz) contains our compiled portable
+Wasm, resolved Linux configuration, the applied patch, notices, build
+metadata and checksums. The Wasm is 8,658,296 bytes with SHA-256
+`fb0a1aece212396efa9d8a5d860137f78ccf5b545fbf531f05b9549d917f8bc0`.
+CI rebuilds it from source and compares the Wasm and configuration before
+qualifying a release. The compiled OTP unit is generated on each target.
+
+```sh
+WASM_NIF=off make custom-linux-worker
+```
+
 ## Build the portable kernel
 
 Use Linux with clang/LLVM and lld 22, Zig 0.16.0, Node 26, Git, CMake, Ninja,
@@ -40,16 +53,17 @@ another host without installing a Linux compiler there.
 
 ## Prepare a worker for a target host
 
-Use OTP 29 and rebar3 on the deployment platform. Put the portable artifact
-in `_build/custom-linux/artifacts/`, or pass the directory that contains
-`SHA256SUMS` to the target:
+Use OTP 29 and rebar3 on the deployment platform. To package a fresh source
+build or a downloaded CI candidate, pass its directory to the target:
 
 ```sh
 WASM_NIF=off make custom-linux-worker CUSTOM_LINUX_DIR=/path/to/artifacts
 ```
 
-This verifies the files, builds a separate application stage, profiles the new
-kernel's own function indexes and produces its optimized unit. It prints the
+This verifies the files, builds a separate application stage and compiles the
+functions listed in [the worker profile](worker-hot-names.txt). It resolves
+their names to indexes in the selected kernel. A missing name fails the
+build so a kernel upgrade cannot silently discard workload coverage. It prints the
 stage directory and writes the deployment archive to
 `_build/custom-linux/worker.tar.gz`. Install the archive's `priv/` files into
 the application's `priv/` at release assembly time. In the printed stage the
@@ -69,9 +83,22 @@ branch builds produce CI artifacts.
 
 ## Maintaining the profile
 
+The initial profile carries over the 329 function names in the measured
+upstream worker's hot list. A profile sampled solely during 20 boots of this
+headless kernel picked 69 functions on the Mac mini and took 23 minutes to
+build and test zlib. Resolving the workload profile by name brought that
+same job back below 90 seconds. When the port or compiler renames a function,
+inspect the new name section, update the profile and repeat a verified build.
+
 Update the pinned port in `build.sh` and rebase our config patch when taking a
 new Linux version. Build and inspect the resolved config, then run the worker
 suites and a representative compile/test job. Compare the portable byte count,
 time to a first verified command, peak host RSS and concurrent build rate on
 the same host. The baseline uses the upstream kernel with 64 MiB of guest
 RAM. Its published measurements do not measure this build. [Worker sizing](../../docs/performance.md)
+
+To promote new portable bytes, download the source-build job's artifact,
+verify its `SHA256SUMS`, then tar its contents into `worker-kernel.tar.gz`
+and update the digest and byte count above. The source-build job uploads the
+candidate before comparing it with the checked-in kernel, so a change can be
+qualified and reviewed in the same PR.

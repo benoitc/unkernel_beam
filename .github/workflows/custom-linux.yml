@@ -66,6 +66,14 @@ jobs:
           name: custom-linux-${{ github.sha }}
           path: _build/custom-linux/artifacts/
           if-no-files-found: error
+      - name: Verify the checked-in kernel against the source build
+        run: |
+          checked=$(mktemp -d)
+          tar xzf kernel/linux/worker-kernel.tar.gz -C "$checked"
+          (cd "$checked" && sha256sum -c SHA256SUMS)
+          cmp "$checked/unkernel.wasm" _build/custom-linux/artifacts/unkernel.wasm
+          cmp "$checked/linux.config" _build/custom-linux/artifacts/linux.config
+
 
   qualify:
     needs: build
@@ -81,7 +89,7 @@ jobs:
         with:
           otp-version: '29'
           rebar3-version: '3.27'
-      - run: make custom-linux-worker
+      - run: make custom-linux-worker CUSTOM_LINUX_DIR=_build/custom-linux/artifacts
         env:
           CHECK_WORKER: '1'
           WASM_NIF: 'off'

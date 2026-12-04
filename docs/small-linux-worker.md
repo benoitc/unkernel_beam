@@ -73,7 +73,8 @@ and bundles a release initramfs without an SMP conversion patch. The guest
 reports a kernel release containing `-unkernel-beam`. The measurements above
 were collected with the upstream comparison kernel.
 
-On a Linux build host run `make custom-linux`. On the target OTP host run
-`make custom-linux-worker` with the resulting artifact directory to profile
-and package the custom kernel. Use `CHECK_WORKER=1` to run the guest boot,
-restore and Alpine suites against that package. [Kernel build and maintenance instructions](https://github.com/benoitc/unkernel_beam/tree/kernel/small-linux/kernel/linux)
+Run `make custom-linux-worker` on the target OTP platform to package our
+checked-in custom Wasm with a matching optimized unit. Use `CHECK_WORKER=1`
+to run the guest boot, restore and Alpine suites against that package. To
+rebuild Linux itself run `make custom-linux` on a Linux build host.
+[Kernel build and maintenance instructions](../kernel/linux/README.md)
