@@ -80,6 +80,7 @@ in the `unkernel_beam` application's `priv/` directory. The Wasm kernel is
 portable. Build the optimized unit on a platform matching the deployment's
 architecture, OTP and erlang_wasm version. [Deployment guide](docs/getting-started.md#keep-a-linux-kernel-for-deployment)
 
+To boot the 64 MiB Alpine configuration, follow [A small Linux worker on the BEAM](docs/small-linux-worker.md).
 For agent and CI workloads, see [Performance and worker sizing](docs/performance.md)
 for measured startup times, host memory use and build throughput.
 
