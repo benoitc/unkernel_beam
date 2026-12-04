@@ -30,6 +30,9 @@ qualifying a release. The compiled OTP unit is generated on each target.
 WASM_NIF=off make beam-linux-worker
 ```
 
+To run Python in the worker and keep it across reboots, follow the
+[Alpine walkthrough and demo](../../docs/alpine.md#install-python-in-beam-linux).
+
 ## Build the portable kernel
 
 The reference build uses Ubuntu 24.04 with clang/LLVM and lld 22.1.8, Zig 0.16.0, Node 26, Git, CMake, Ninja,
