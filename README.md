@@ -80,6 +80,9 @@ in the `unkernel_beam` application's `priv/` directory. The Wasm kernel is
 portable. Build the optimized unit on a platform matching the deployment's
 architecture, OTP and erlang_wasm version. [Deployment guide](docs/getting-started.md#keep-a-linux-kernel-for-deployment)
 
+For agent and CI workloads, see [Performance and worker sizing](docs/performance.md)
+for measured startup times, host memory use and build throughput.
+
 ## Use it from Erlang
 
 `unkernel_beam` gives you the machine the way the JavaScript SDK's
