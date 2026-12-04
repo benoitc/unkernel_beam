@@ -1,8 +1,29 @@
 -module(uk_jit_SUITE).
 -include_lib("stdlib/include/assert.hrl").
--export([all/0, replacing_a_slot/1]).
+-export([all/0, capabilities/1, replacing_a_slot/1]).
 
-all() -> [replacing_a_slot].
+all() -> [capabilities, replacing_a_slot].
+
+capabilities(_) ->
+    {ok, _} = application:ensure_all_started(wasm),
+    Vm = self(),
+    put(uk_vm, Vm),
+    {ok, Server} = uk_jit:start_link(#{vm => Vm, mem => undefined, table => undefined}),
+    try
+        persistent_term:put({uk_vm, Vm}, #{}),
+        ?assertEqual(0, uk_jit:caps()),
+        Conf = uk_jit:conf(Server),
+        persistent_term:put({uk_vm, Vm}, #{jit => Conf}),
+        %% Fixed-width SIMD on the pinned runtime. Fused multiply-add,
+        %% tail calls and cross-module chaining have independent bits.
+        ?assertEqual(1 bor 2 bor 16 bor 32, uk_jit:caps()),
+        persistent_term:put({uk_vm, Vm}, #{jit => maps:remove(caps, Conf)}),
+        ?assertEqual(1 bor 2 bor 16, uk_jit:caps())
+    after
+        gen_server:stop(Server),
+        persistent_term:erase({uk_vm, Vm}),
+        erase(uk_vm)
+    end.
 
 %% Two guest tasks can remember an old slot when kwemu replaces it. The
 %% resumed task must discover its replacement even after the old index key

@@ -14,8 +14,8 @@ make freebsd   # priv/freebsd.wasm (5 MB) and priv/freebsd-minimal.uzip (52 MB)
 make unit      # its compiled code, with Linux's: a few minutes, 9 GB of memory
 ```
 
-Both files come from the project's page, `freebsd.deglitch.com`, checked
-against the SHA-256 the Makefile pins. Without `make unit` the kernel boots
+The Makefile pins the project's GitHub Pages deployment and verifies both
+downloads against their SHA-256 hashes. Without `make unit` the kernel boots
 interpreted, and rc takes the better part of an hour.
 
 ## Boot it
@@ -76,10 +76,8 @@ it records the data disk, and a restore refuses a disk written since.
   through this node's sockets ([Use the network](network.md)).
 - No shared directories yet: the FreeBSD kernel has no 9p client over
   vsock, and `mount/3,4` answers `{error, enotsup}`.
-- The page names each file after its SHA-256 and keeps only its latest
-  build. When it moves on, `make freebsd` fetches what did not change and
-  refuses the rest, saying what the page holds: set the pins in the
-  Makefile to that build, and if its kernel changed, make the hot list
-  again with `make hot KERNEL=freebsd`.
+- To upgrade, use the new Pages deployment commit, source commits and file
+  hashes in the Makefile. If the kernel changed, regenerate the hot list
+  with `make hot KERNEL=freebsd`.
 - The kernel links GPL code. It is fetched, never committed; its sources
   are the commits the Makefile pins.
