@@ -51,6 +51,11 @@ trees live under `_build/custom-linux/`. A repeat build reuses them. The
 recipe changes. Download the `custom-linux-<commit>` artifact to use it on
 another host without installing a Linux compiler there.
 
+The initramfs uses the checked-in Alpine AArch64 `busybox-static-1.37.0-r31.apk`
+(GPL-2.0-only). Alpine mirrors retire old revisions. The build verifies our
+copy against the port's SHA-256 pin before staging it. When updating the port,
+update the APK alongside its pin. [Alpine BusyBox source and packaging recipe](https://gitlab.alpinelinux.org/alpine/aports/-/tree/c3ef5d10e6ef6528852c51f0564963e2f8c1be19/main/busybox)
+
 ## Prepare a worker for a target host
 
 Use OTP 29 and rebar3 on the deployment platform. To package a fresh source

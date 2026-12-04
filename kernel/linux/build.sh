@@ -24,6 +24,12 @@ if [[ ${1:-} == toolchain ]]; then
     if [[ ! -x vendor/toolchain/bin/wasm-ld ]]; then kernel/build.sh toolchain; fi
     exit 0
 fi
+# Alpine mirrors retire older revisions. Seed the port's verified download cache.
+source guest/base/pins.sh
+printf '%s  %s\n' "$BUSYBOX_STATIC_SHA256" "$here/vendor/$BUSYBOX_STATIC_APK" | sha256sum -c -
+mkdir -p vendor/downloads
+cp "$here/vendor/$BUSYBOX_STATIC_APK" "vendor/downloads/$BUSYBOX_STATIC_APK"
+
 kernel/build.sh kernel
 kernel/build.sh datadisk
 kernel/build.sh base
