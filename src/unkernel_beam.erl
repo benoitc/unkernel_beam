@@ -64,6 +64,7 @@ machine, beside those the node already runs.
                        compile => boolean(),
                        compiled_task_heap_mib => pos_integer(),
                        jit => boolean(),
+                       memory => words64 | words32 | native,
                        distro => alpine | debian | file:filename_all(),
                        disks => [file:filename_all()
                                  | #{path := file:filename_all(),
@@ -153,6 +154,9 @@ cli_opt(["distro", Name]) ->
 cli_opt(["data", Path]) -> {data, Path};
 cli_opt(["jit", "1"]) -> {jit, true};
 cli_opt(["jit", "0"]) -> {jit, false};
+cli_opt(["memory", Kind]) when Kind =:= "words64"; Kind =:= "words32";
+                               Kind =:= "native" ->
+    {memory, list_to_atom(Kind)};
 cli_opt(["memory_mib", Value]) ->
     case string:to_integer(Value) of
         {N, []} when N > 0 -> {memory_mib, N};

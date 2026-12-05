@@ -16,12 +16,16 @@ main([Index, Jit, Mode | Rest]) when
     ok = code:add_pathsa(Ebins),
     {ok, Bytes} = file:read_file(Index),
     T0 = erlang:monotonic_time(millisecond),
-    {ok, Vm} = unkernel_beam:boot(#{distro => alpine, memory_mib => 512, jit => Jit =:= "on"}),
+    %% UK_MEMORY chooses how the guest's memory is held; its unit must be built.
+    Memory = list_to_atom(os:getenv("UK_MEMORY", "words64")),
+    {ok, Vm} = unkernel_beam:boot(#{distro => alpine, memory_mib => 512, jit => Jit =:= "on",
+                                    memory => Memory}),
     try
         run(Vm, "true", [], #{}),
         Kernel = uk_kernel:path(linux),
         Unit = kernel_unit(Kernel),
         header(Jit, Mode, Index, Bytes, Unit, erlang:monotonic_time(millisecond) - T0),
+        io:format("memory=~s~n", [Memory]),
         %% The machine boots interpreted when its unit misses, without an error.
         Unit =/= miss orelse
             fail("the kernel's compiled unit did not load: build it before timing"),

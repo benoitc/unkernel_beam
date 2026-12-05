@@ -33,6 +33,21 @@ cp "$artifacts/unkernel.wasm" priv/
 rebar3 compile
 escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/beam-linux/worker-hot-names.txt"
 escript "$units" _build/default/lib/unkernel_beam
+# UK_MEMORY=native or words32 also builds the unit for that kind of guest
+# memory, which `boot/1` loads when asked for it with `memory`.
+if [[ -n ${UK_MEMORY:-} ]]; then
+    erl -noshell -pa _build/default/lib/*/ebin -eval '
+        Kind = list_to_atom(os:getenv("UK_MEMORY")),
+        {ok, _} = application:ensure_all_started(wasm),
+        {ok, H} = wasm:load_file("priv/unkernel.wasm"),
+        {ok, Hot} = file:read_file("priv/unkernel.hot"),
+        Fs = [binary_to_integer(L) || L <- binary:split(Hot, <<"\n">>, [global, trim_all])],
+        {ok, Unit, Info} = wasm:precompile(H, #{functions => Fs, quality => full, memory => Kind}),
+        File = "priv/unkernel.wasm." ++ atom_to_list(Kind) ++ ".unit",
+        ok = file:write_file(File, Unit),
+        io:format("~s: ~p, ~b bytes~n", [File, Info, byte_size(Unit)]),
+        halt().'
+fi
 escript "$repo/scripts/package-kernel.escript" --beam-linux "$artifacts" "$stage/beam-linux-worker.tar.gz"
 erl -noshell -pa _build/default/lib/*/ebin -eval '
     {ok,V} = unkernel_beam:boot(#{memory_mib => 64}),

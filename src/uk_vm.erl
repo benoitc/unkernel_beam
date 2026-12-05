@@ -244,13 +244,14 @@ start(Opts) ->
     %% gets no unit, which `make hot' relies on to profile without it.
     Compile = maps:get(compile, Opts, true),
     CompiledWords = compiled_heap(Opts),
+    Memory = memory_kind(Opts),
     {Path, Preload} =
         case maps:find(module, Opts) of
             {ok, Module} -> {Module, none};
             error ->
                 Own = uk_kernel:path(Os),
                 case Compile of
-                    true -> {Own, start_preload(Own ++ ".unit")};
+                    true -> {Own, start_preload(unit_file(Own, Memory))};
                     false -> {Own, none}
                 end
         end,
@@ -271,7 +272,7 @@ start(Opts) ->
     ok = check_disks(Machine, Restore),
     Disks = start_disks(Machine, Mod),
     MiB = maps:get(memory_mib, Machine),
-    {ok, Mem} = wasm_memory:new(MiB * 16, MiB * 16),
+    {ok, Mem} = new_memory(MiB * 16, Memory),
     %% A restored guest's monotonic clock goes on from where it was saved.
     T0 = erlang:monotonic_time(nanosecond) - case Restore of
                                                  none -> 0;
@@ -612,6 +613,27 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
     forget(self(), Jit).
 
 %%% -------------------------------------------------------------- helpers ---
+
+%% How the guest's memory is held, which is the host's choice and no part of
+%% the machine: a snapshot's pages are read and written as bytes, so a machine
+%% saved on one kind restores on another. The compiled unit is built for one
+%% kind, so each has its own file beside the kernel.
+memory_kind(Opts) ->
+    case maps:get(memory, Opts, words64) of
+        Kind when Kind =:= words64; Kind =:= words32; Kind =:= native -> Kind;
+        Other -> throw({stop, {memory, Other}})
+    end.
+
+unit_file(Kernel, words64) -> Kernel ++ ".unit";
+unit_file(Kernel, Kind) -> Kernel ++ "." ++ atom_to_list(Kind) ++ ".unit".
+
+new_memory(Pages, words64) ->
+    wasm_memory:new(Pages, Pages);
+new_memory(Pages, Kind) ->
+    case wasm_memory:new(Pages, Pages, #{kind => Kind}) of
+        {ok, _} = Ok -> Ok;
+        {error, Why} -> throw({stop, {memory, Kind, Why}})
+    end.
 
 compiled_heap(Opts) ->
     case maps:find(compiled_task_heap_mib, Opts) of
