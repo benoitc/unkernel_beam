@@ -76,6 +76,10 @@ checked-in headless kernel with its optimized unit. This writes
 pinned Linux sources and our configuration on Linux, run `make beam-linux`.
 [beam-linux configuration and build](kernel/beam-linux/README.md)
 
+To boot the custom kernel, send a job to the guest or start an agent over
+pipes, see [Use beam-linux as an embedded Linux worker](docs/embedded-linux-worker.md).
+Python and other local clients can [manage workers over a Unix-domain socket](docs/embedded-linux-worker.md#drive-a-worker-from-python-over-the-control-socket).
+
 ## Package the upstream Linux kernel for deployment
 
 Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
