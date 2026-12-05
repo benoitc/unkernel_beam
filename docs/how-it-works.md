@@ -226,6 +226,22 @@ unit took 747 and 748 ms. Both profiles peaked at
 about 2 GiB OS RSS in these fresh-node runs. The shipped profile stays
 at 329 functions.
 
+A second experiment, on 2026-12-05, added by name the 36 functions of the
+aarch64 emulator that an offline `apk search` and a Python command ran
+interpreted: immediate add and subtract, 128-bit loads and stores, exclusive
+stores, eight load and store slow paths, floating-point arithmetic and SIMD
+handlers. It used erlang_wasm 0.18.1 and the beam-linux kernel, at a load of
+1.2 to 1.7, with three interleaved pairs of fresh nodes. A first lookup took
+39.1 to 39.5 s with the 365-function unit against 40.5 to 41.0 s, and a later
+one 34.4 to 34.7 s against 35.9 to 36.0 s: about 4% each time. The Python
+command took 16.5 to 16.9 s with either unit after a first run of 20.3 to
+20.8 s, in two pairs. The unit grew from 16,327,897 to 17,734,857 bytes and
+loaded in 823 and 824 ms against 739 and 743 ms. The gates written before
+measuring asked for 5% on the first lookup and a load time within 10%, so the
+profile stays at 329 functions. The gain came from the 18 functions apk runs.
+They are the ones to test again once the emulator's run loop is faster and
+units are smaller.
+
 ### Guest SIMD
 
 On the same M5 Pro, erlang_wasm 0.18.1 ran the December 2 Linux kernel
