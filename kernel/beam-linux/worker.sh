@@ -17,11 +17,22 @@ grep -Fxq 'profile=beam-linux' "$artifacts/BUILDINFO"
 echo "beam-linux worker build directory: $stage"
 cp -R "$repo/src" "$repo/test" "$repo/rebar.config" "$repo/rebar.lock" "$repo/NOTICE" "$stage/"
 cd "$stage"
+# Build against a local erlang_wasm in place of the Hex release, to measure a
+# branch. rebar3 builds a checkout under `checkouts'; ERL_LIBS shows it to the
+# escripts and to `erl'. The directory gets build output: pass an export.
+units=_build/default/lib/wasm/scripts/wasm-units.escript
+if [[ -n ${ERLANG_WASM_DIR:-} ]]; then
+    wasm=$(cd "$ERLANG_WASM_DIR" && pwd)
+    mkdir _checkouts
+    ln -s "$wasm" _checkouts/wasm
+    export ERL_LIBS="$stage/_build/default/checkouts${ERL_LIBS:+:$ERL_LIBS}"
+    units="$wasm/scripts/wasm-units.escript"
+fi
 mkdir priv
 cp "$artifacts/unkernel.wasm" priv/
 rebar3 compile
 escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/beam-linux/worker-hot-names.txt"
-escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
+escript "$units" _build/default/lib/unkernel_beam
 escript "$repo/scripts/package-kernel.escript" --beam-linux "$artifacts" "$stage/beam-linux-worker.tar.gz"
 erl -noshell -pa _build/default/lib/*/ebin -eval '
     {ok,V} = unkernel_beam:boot(#{memory_mib => 64}),

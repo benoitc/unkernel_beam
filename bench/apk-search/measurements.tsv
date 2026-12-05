@@ -1,0 +1,23 @@
+date	host	engine	erlang_wasm	guest_jit	mode	run	lookup	seconds	load_1m_start
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	1	1	43.999	2.33
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	1	2	37.696	2.33
+2026-12-05	mini-m5pro	beam	0.18.1	off	sample	2	1	43.841	3.04
+2026-12-05	mini-m5pro	beam	0.18.1	off	sample	2	2	37.820	3.04
+2026-12-05	mini-m5pro	beam	0.18.1	off	sample	3	1	45.596	2.73
+2026-12-05	mini-m5pro	beam	0.18.1	off	sample	3	2	38.032	2.73
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	4	1	44.404	4.07
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	4	2	38.078	4.07
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	4	3	38.843	4.07
+2026-12-05	mini-m5pro	beam	0.18.1	on	time	5	1	38.866	3.92
+2026-12-05	mini-m5pro	beam	0.18.1	on	time	5	2	33.718	3.92
+2026-12-05	mini-m5pro	beam	0.18.1	on	time	5	3	33.381	3.92
+2026-12-05	mini-m5pro	webkit		off	time	6	1	0.358	
+2026-12-05	mini-m5pro	webkit		off	time	6	2	0.347	
+2026-12-05	mini-m5pro	webkit		on	time	6	3	0.278	
+2026-12-05	mini-m5pro	webkit		on	time	6	4	0.260	
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	7	1	41.448	0.95
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	7	2	37.398	0.95
+2026-12-05	mini-m5pro	beam	0.18.1	off	time	7	3	37.987	0.95
+2026-12-05	mini-m5pro	beam	0.19.0	off	time	8	1	40.081	2.54
+2026-12-05	mini-m5pro	beam	0.19.0	off	time	8	2	35.530	2.54
+2026-12-05	mini-m5pro	beam	0.19.0	off	time	8	3	35.532	2.54
