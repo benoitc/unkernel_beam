@@ -78,6 +78,7 @@ pinned Linux sources and our configuration on Linux, run `make beam-linux`.
 
 To boot the custom kernel, send a job to the guest or start an agent over
 pipes, see [Use beam-linux as an embedded Linux worker](docs/embedded-linux-worker.md).
+To install tools once and reuse them offline, [create a Python data image](docs/alpine.md#create-a-reusable-data-image).
 Python and other local clients can [manage workers over a Unix-domain socket](docs/embedded-linux-worker.md#drive-a-worker-from-python-over-the-control-socket).
 
 ## Package the upstream Linux kernel for deployment

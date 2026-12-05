@@ -81,12 +81,26 @@ the machine.
 ok = unkernel_beam:stop(Vm).
 ```
 
-The same pattern works with a compiled AArch64 Linux executable or a script
-and its runtime. For Python, prepare Alpine and install Python once on a data
-disk. With the console guest stopped, boot from the same worker directory
-using `#{distro => alpine, data => "python.img", net => false}`. Mount your
-code as above and spawn `"python3"` with `["-u", "/mnt/agent/agent.py"]`.
-Give concurrent workers separate writable data disks. [Install Python in beam-linux](alpine.md#install-python-in-beam-linux)
+## Run a worker from a prepared Python image
+
+Follow [Create a reusable data image](alpine.md#create-a-reusable-data-image)
+to create `$HOME/beam-linux-images/python.img`, install Python and verify it
+survives an offline reboot. Stop the console guest before attaching that disk
+again. Then, in an Erlang shell started from the worker directory containing
+`priv/alpine.erofs`, run Python with guest networking disabled.
+
+```erlang
+Disk = filename:join([os:getenv("HOME"), "beam-linux-images", "python.img"]).
+{ok, PyVm} = unkernel_beam:boot(#{distro => alpine, data => Disk, net => false}).
+{ok, #{exit_code := 0, stdout := <<"42\n">>}} =
+    unkernel_beam:exec(PyVm, "python3", ["-c", "print(6 * 7)"]).
+ok = unkernel_beam:stop(PyVm).
+```
+
+For a long-running Python agent, mount the script directory as in the
+previous example and spawn `"python3"` with `["-u", "/mnt/agent/agent.py"]`
+before stopping the guest. The current control socket boots the bundled base
+filesystem. Use the Erlang API or guest console to attach a prepared image.
 
 ## When do you need a socket?
 
