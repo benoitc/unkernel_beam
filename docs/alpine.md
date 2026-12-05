@@ -57,39 +57,64 @@ VHS recorded this guest terminal on an Apple Silicon MacBook Pro running
 erlang_wasm 0.18.1. The recording skips the package download and boot waits.
 [Charmbracelet VHS](https://github.com/charmbracelet/vhs) · [Download the MP4](https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4)
 
-From the repository root, build the worker and fetch the matching Alpine image.
+### Create a reusable data image
 
-```sh
-WASM_NIF=off make beam-linux-worker alpine
-```
+This recipe creates `python.img` on your host. Alpine boots from the read-only
+`alpine.erofs` base. The guest stores installed packages and other changes on
+the writable `.img` disk. To prepare another toolchain, choose a different
+disk name and change the packages you install.
 
-On the host, change into the directory printed after `beam-linux worker build
-directory`. Copy the Alpine image into that stage and start its guest console.
+1. **Prepare the worker on the host.** From the repository root, build the
+   worker and fetch Alpine. If you already built the worker, run just
+   `make alpine` and reuse its build directory.
 
-```sh
-cp ../../../priv/alpine.erofs priv/
-WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
-  -s unkernel_beam main distro=alpine net data=python.img
-```
+   ```sh
+   WASM_NIF=off make beam-linux-worker alpine
+   ```
 
-Inside Alpine, install Python and run a calculation.
+2. **Choose where to keep the image.** Change into the directory printed after
+   `beam-linux worker build directory`, then run the following in your host
+   shell. This keeps the data disk outside the disposable build directory.
 
-```sh
-sudo apk add python3
-python3 -c 'print(6 * 7)'
-sync
-```
+   ```sh
+   cp ../../../priv/alpine.erofs priv/
+   mkdir -p "$HOME/beam-linux-images"
+   disk="$HOME/beam-linux-images/python.img"
+   WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+     -s unkernel_beam main distro=alpine net "data=$disk"
+   ```
 
-Once you see `42` and `sync` returns, press **Ctrl-]**. From the same host
-directory, boot again with the same data disk and networking disabled.
+   On first boot, the runtime creates the file from its data disk template.
+   Give it a new filename to start clean. An existing image at that path is
+   reopened with its contents intact.
 
-```sh
-WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
-  -s unkernel_beam main distro=alpine data=python.img
-```
+3. **Install Python inside Alpine.** The first boot enables networking so
+   `apk` can fetch packages. At the guest prompt run:
 
-At the guest prompt, run `python3 --version`. The recorded guest returned
-`Python 3.14.10`. A fresh install uses the version in the Alpine repository.
+   ```sh
+   sudo apk add python3
+   python3 -c 'print(6 * 7)'
+   sync
+   ```
+
+   After you see `42` and `sync` returns to the prompt, press **Ctrl-]** to
+   stop the guest and return to the host shell.
+
+4. **Verify the image offline.** From the same host shell and worker directory,
+   boot the same Alpine base and data disk. Omit `net` on this boot.
+
+   ```sh
+   WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+     -s unkernel_beam main distro=alpine "data=$disk"
+   ```
+
+   Run `python3 -c 'print(6 * 7)'` at the guest prompt. Seeing `42` again
+   confirms Python persisted on disk. Press **Ctrl-]** to stop the guest.
+
+Keep `python.img` with its matching Alpine base for future boots. To use it
+as a template for concurrent jobs, stop the guest first, then make a separate
+writable copy per worker and pass each copy's path as `data`. The disk is
+sparse, so use a sparse-aware copy tool if allocated host space matters.
 
 To record a fresh run, install VHS 2 and FFmpeg. Set `BEAM_LINUX_STAGE` to the
 absolute path of the worker stage containing `priv/alpine.erofs`. From the
