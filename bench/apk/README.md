@@ -28,4 +28,6 @@ escript bench/apk/profile.escript 8080 off both time
 escript bench/apk/profile.escript 8080 on main time
 ```
 
+To time apk without a mirror, a network or an installation, use the [offline index lookup](../apk-search/README.md): it runs in under a minute and is the repeatable test for runtime changes.
+
 The host samples the current Erlang function of running, runnable and garbage-collecting guest tasks approximately every 10 ms. Percentages use active-task observations as their denominator. Waiting and empty sweeps are excluded. Background compiler and socket processes execute outside this sample. The JIT counters are cumulative. Their compile time covers successful host callbacks and can exclude later asynchronous compilation. An accepted module may still have interpreted functions. Use separate CPU profiling and block replay if a guest function needs deeper attribution.
