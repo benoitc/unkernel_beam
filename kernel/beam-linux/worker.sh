@@ -33,6 +33,11 @@ cp "$artifacts/unkernel.wasm" priv/
 rebar3 compile
 escript "$repo/scripts/hot-functions.escript" --from-names linux "$repo/kernel/beam-linux/worker-hot-names.txt"
 escript "$units" _build/default/lib/unkernel_beam
+# UK_MEMORY=native also builds the unit for a guest memory of that kind,
+# which `boot/1` loads when asked for it with `memory => native`.
+if [[ ${UK_MEMORY:-} == native ]]; then
+    escript "$repo/scripts/native-unit.escript"
+fi
 escript "$repo/scripts/package-kernel.escript" --beam-linux "$artifacts" "$stage/beam-linux-worker.tar.gz"
 erl -noshell -pa _build/default/lib/*/ebin -eval '
     {ok,V} = unkernel_beam:boot(#{memory_mib => 64}),

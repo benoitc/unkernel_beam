@@ -84,6 +84,15 @@ The BEAM column with the JIT off has two timed runs, the one with it on a single
 
 erlang_wasm main (0.19.0, generated-code ABI 26), built into a stage as a checkout, took 40.1 s for the first lookup and 35.5 s for the later ones in one timed run at a load of 2.5. That stage is the base for a runtime comparison: unkernel_beam itself is on 0.18.1.
 
+On 2026-12-06 the same host ran the lookup with erlang_wasm `main` at `ec2ad03`, the code that follows 0.19.0, and the same 329-function profile, six runs for each kind of guest memory:
+
+| Lookup, seconds, guest JIT off | 0.18.1 | After 0.19.0, default memory | After 0.19.0, `memory => native` |
+|---|---:|---:|---:|
+| First | 44.0 to 44.4 | 26.3 to 27.4 | 22.1 to 23.4 |
+| Later | 37.7 to 38.8 | 21.8 to 22.8 | 19.1 to 19.9 |
+
+The rest of this section is the 0.18.1 profile that the runtime changes were chosen from.
+
 Tier of the running task, from two sampled runs with the JIT off:
 
 | Lookup | Samples | Compiled code | Interpreter |
@@ -104,6 +113,64 @@ Own time of the node's schedulers during the first lookup, one 20 s sample at 1 
 | Other runtime | 0.6% |
 
 In the BEAM assembly of the dump of `kw_run`, 54.3% of 340,729 instructions were moves and 43.5% moved to or from the stack. The median continuation had 350 instructions, 225 of them moves, around 22 arithmetic operations and two `atomics` calls.
+
+## The 18 functions the lookup runs interpreted
+
+The lookup's tasks run 18 functions of the emulator that the 329-function
+profile leaves interpreted (`.La64.dp_imm.addSub`, `store128`, `storeN`,
+`storeConditional`, four SIMD helpers, and the eight slow paths of loads and
+stores). A 365-function profile that held them was measured with erlang_wasm
+0.18.1 and dropped: the first lookup was 3.9% faster where 5% was asked, and
+the unit took 11.2% longer to load where 10% was allowed
+([How it works](../../docs/how-it-works.md#boot-and-execution-measurements)).
+The question was left for after the runtime's compiled code got faster and
+its units smaller, with the 18 functions alone.
+
+Gates, written before the runs, for a 347-function profile (the 329 and the
+18) against the 329, on the default guest memory, the same erlang_wasm in
+both, six interleaved sweeps:
+
+| Gate | Pass |
+|---|---|
+| First lookup of a run | at least 5% faster |
+| Later lookups | not slower: at most 1.01 in both orderings |
+| Unit load, three fresh nodes a side | at most 10% longer |
+
+The same on a native guest memory is reported and gates nothing.
+
+Measured on 2026-12-06 on the Mac mini with erlang_wasm `main` at `ec2ad03`
+(the code that follows 0.19.0, generated-code ABI 31), built into two stages
+as a checkout, the 5-minute load between 0.6 and 1.6.
+[Individual measurements](profile-sweep.tsv)
+
+| | 329 functions | 347 functions | Paired ratio, 329 first / 347 first |
+|---|---:|---:|---:|
+| First lookup, default memory | 26.3 to 27.4 s | 25.2 to 27.0 s | 0.967 / 0.937, median of the six 0.943 |
+| Later lookups, default memory | 21.8 to 22.8 s | 20.7 to 22.1 s | 0.947 / 0.925 |
+| Unit load, default memory | 655 to 661 ms | 681 to 686 ms | 1.04 |
+| Unit file, default memory | 14,207,714 bytes | 14,664,038 bytes | 1.03 |
+| First lookup, native memory | 22.1 to 23.4 s | 21.0 to 22.3 s | 0.949 / 0.946 |
+| Later lookups, native memory | 19.1 to 19.9 s | 17.9 to 19.7 s | 0.940 / 0.941 |
+| Unit load, native memory | 299 to 303 ms | 308 to 311 ms | 1.04 |
+
+The later lookups and the unit load pass. The first lookup is 5.7% faster
+over the six sweeps and passes as the gate was written, with one ordering at
+3.3% and the other at 6.3%: the first sweep of the six had the 347-function
+stage 2.8% slower, and the other five between 3.3% and 7.9% faster. The 18
+functions now give what the first experiment did not, because the code
+around them got faster and a unit is 13% smaller than it was.
+
+The profile is 347 functions since: `kernel/beam-linux/worker-hot-names.txt`
+has the 18 names, and `priv/unkernel.hot` was written again from it.
+
+To run it again, build one stage from each list of names with
+`ERLANG_WASM_DIR` and `UK_MEMORY=native`, then:
+
+```sh
+sh bench/apk-search/profile-sweep.sh "$PWD" /tmp/APKINDEX.tar.gz /tmp/out 6 \
+    p329=_build/beam-linux/worker.AAAAAA p347=_build/beam-linux/worker.BBBBBB
+python3 bench/apk-search/profile-sweep.py /tmp/out p347-words64/p329-words64 p347-native/p329-native
+```
 
 ## Notes
 

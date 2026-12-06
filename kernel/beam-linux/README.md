@@ -93,8 +93,10 @@ branch builds produce CI artifacts.
 
 ## Maintaining the profile
 
-The initial profile carries over the 329 function names in the measured
-upstream worker's hot list. A profile sampled solely during 20 boots of this
+The profile is 347 function names: the 329 of the measured upstream
+worker's hot list, and 18 emulator functions a package lookup ran
+interpreted, added once they were measured to pay
+([lookup benchmark](../../bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted)). A profile sampled solely during 20 boots of this
 headless kernel picked 69 functions on the Mac mini and took 23 minutes to
 build and test zlib. Resolving the workload profile by name brought that
 same job back below 90 seconds. When the port or compiler renames a function,

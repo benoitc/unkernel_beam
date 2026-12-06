@@ -15,6 +15,7 @@ restore.
 -export([all/0, suite/0, init_per_suite/1, end_per_suite/1]).
 -export([snapshot_lets_the_machine_go_on/1, restore_takes_up_where_it_was_saved/1,
          two_restores_draw_their_own_random/1, snapshot_with_stop_keeps_the_end/1,
+         a_snapshot_restores_onto_the_other_kind_of_memory/1,
          restore_refuses_an_option_that_differs/1]).
 
 suite() -> [{timetrap, {minutes, 40}}].
@@ -22,6 +23,7 @@ suite() -> [{timetrap, {minutes, 40}}].
 all() ->
     [snapshot_lets_the_machine_go_on, restore_takes_up_where_it_was_saved,
      two_restores_draw_their_own_random, snapshot_with_stop_keeps_the_end,
+     a_snapshot_restores_onto_the_other_kind_of_memory,
      restore_refuses_an_option_that_differs].
 
 init_per_suite(Config) ->
@@ -106,6 +108,33 @@ snapshot_with_stop_keeps_the_end(Config) ->
         unkernel_beam:stop(Vm)
     end.
 
+%% How the host holds the guest's memory is no part of a snapshot: one saved
+%% from an ordinary memory restores onto a native one, the machine goes on
+%% there, and what it saves in turn restores onto an ordinary memory.
+a_snapshot_restores_onto_the_other_kind_of_memory(Config) ->
+    case native_unit() of
+        no_library ->
+            {skip, "erlang_wasm's memory library is not built"};
+        no_unit ->
+            {skip, "no unit for a native memory: run make native-unit"};
+        ok ->
+            Native = start(Config, #{restore => file(Config, "stopped.snap"),
+                                     memory => native}, "console-native.log"),
+            Wait = #{timeout => timer:minutes(20)},
+            {ok, #{stdout := <<"kept\nlater\n">>}} =
+                unkernel_beam:exec(Native, "cat", ["/tmp/before", "/tmp/after"], Wait),
+            {ok, #{exit_code := 0}} = sh(Native, "echo native > /tmp/kind"),
+            ok = unkernel_beam:snapshot(Native, file(Config, "native.snap"), #{stop => true}),
+            false = is_process_alive(Native),
+            Vm = restore(Config, "native.snap"),
+            try
+                {ok, #{stdout := <<"kept\nlater\nnative\n">>}} =
+                    unkernel_beam:exec(Vm, "cat", ["/tmp/before", "/tmp/after", "/tmp/kind"])
+            after
+                unkernel_beam:stop(Vm)
+            end
+    end.
+
 restore_refuses_an_option_that_differs(Config) ->
     process_flag(trap_exit, true),
     File = file(Config, "stopped.snap"),
@@ -163,3 +192,13 @@ seconds(Uptime) ->
 
 console_log(F) ->
     receive {unkernel_output, _, B} -> ok = file:write(F, B), console_log(F) end.
+
+%% Whether a machine on a native memory can run compiled here. Interpreted it
+%% is as right and takes the better part of an hour to boot.
+native_unit() ->
+    Unit = wasm_unit_file:name(uk_kernel:path(linux), native),
+    case {wasm_mem_nif:available(), filelib:is_regular(Unit)} of
+        {false, _} -> no_library;
+        {true, false} -> no_unit;
+        {true, true} -> ok
+    end.

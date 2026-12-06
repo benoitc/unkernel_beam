@@ -17,7 +17,7 @@ FREEBSD_IMAGE_SHA256 = 7e0c48364a4edbc4a3fa70087f677f6ee47b37d907b5643e0985f6b45
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256) $(FREEBSD_DEPLOYMENT)
 
-.PHONY: all fetch unit kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs clean distclean FORCE
+.PHONY: all fetch unit native-unit kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs clean distclean FORCE
 
 all: priv/unkernel.wasm
 	rebar3 compile
@@ -40,6 +40,14 @@ priv/unkernel.version: FORCE
 # the old one at boot and the kernel would boot interpreted, without an error.
 # The FreeBSD kernel's unit is built too once `make freebsd' fetched it.
 unit: all priv/unkernel.wasm.unit $(if $(wildcard priv/freebsd.wasm),priv/freebsd.wasm.unit)
+
+# The Linux kernel's unit for a guest memory of the native kind, which a
+# machine booted with MEMORY=native (`memory => native') loads. Built only
+# when asked for: a machine that does not ask never reads it.
+native-unit: all priv/unkernel.wasm.native.unit
+
+priv/unkernel.wasm.native.unit: priv/unkernel.wasm priv/unkernel.hot rebar.lock scripts/native-unit.escript
+	escript scripts/native-unit.escript
 
 # Hand off a verified kernel and a compiled unit for this host and OTP.
 KERNEL_ARTIFACT ?= _build/kernel-artifacts/linux.tar.gz
@@ -88,6 +96,7 @@ run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),p
 	    $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
 	    $(if $(JIT),jit=$(JIT)) $(if $(MEMORY_MIB),memory_mib=$(MEMORY_MIB)) \
+	    $(if $(MEMORY),memory=$(MEMORY)) \
 	    $(if $(RESTORE),restore=$(RESTORE))
 
 # The same, with the console on a TCP port instead:

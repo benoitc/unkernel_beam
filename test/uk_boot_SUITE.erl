@@ -20,7 +20,9 @@ only when `UNKERNEL_BOOT=1` is set and `priv/unkernel.wasm` is there
          net_resolves_names/1, park_cycles_keep_one_process_a_task/1,
          two_machines_run_side_by_side/1, machines_share_the_kernel/1,
          jit_compiles_blocks_of_its_own_machine/1, prewarm_lifetime/1,
-         interpreted_boot_reports_its_tier/1]).
+         interpreted_boot_reports_its_tier/1,
+         a_native_guest_memory_boots_and_runs/1,
+         an_unknown_kind_of_memory_is_refused/1]).
 
 suite() -> [{timetrap, {minutes, 30}}].
 
@@ -32,7 +34,8 @@ all() ->
      net_is_configured_by_dhcp, net_reaches_a_host_server, net_resolves_names,
      park_cycles_keep_one_process_a_task, two_machines_run_side_by_side,
      machines_share_the_kernel, jit_compiles_blocks_of_its_own_machine,
-     prewarm_lifetime, interpreted_boot_reports_its_tier].
+     prewarm_lifetime, interpreted_boot_reports_its_tier,
+     a_native_guest_memory_boots_and_runs, an_unknown_kind_of_memory_is_refused].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -289,6 +292,57 @@ prewarm_lifetime(Config) ->
     end,
     {ok, #{exit_code := 0}} = unkernel_beam:exec(vm(Config), "true", []).
 
+%% A machine whose memory erlang_wasm's memory library holds boots beside the
+%% suite's ordinary one, says so on its console, runs programs that read and
+%% write files, and leaves the first machine as it was. The kernel's unit for
+%% that kind is loaded by `prewarm/2` when `make native-unit` has built it;
+%% without it the machine runs interpreted and is as right, only slower.
+a_native_guest_memory_boots_and_runs(Config) ->
+    case native_unit() of
+        no_library ->
+            {skip, "erlang_wasm's memory library is not built"};
+        no_unit ->
+            {skip, "no unit for a native memory: run make native-unit"};
+        ok ->
+            {ok, Holder} = unkernel_beam:prewarm(linux, native),
+            {ok, Vm} = unkernel_beam:boot(#{memory => native, output => self()}),
+            try
+                receive
+                    {unkernel_output, Vm, Banner} ->
+                        {_, _} = binary:match(Banner, <<"in a native memory">>)
+                after 5000 -> ct:fail(no_banner)
+                end,
+                Wait = #{timeout => timer:minutes(20)},
+                {ok, #{exit_code := 0, stdout := <<"3000\n">>}} =
+                    unkernel_beam:exec(Vm, "sh", ["-c", "seq 3000 | tail -n 1"], Wait),
+                {ok, #{exit_code := 0}} =
+                    unkernel_beam:exec(Vm, "sh", ["-c", "seq 20000 > /tmp/n && "
+                                                        "sha256sum /tmp/n > /tmp/sum"]),
+                {ok, #{stdout := Sum}} = unkernel_beam:exec(Vm, "cat", ["/tmp/sum"]),
+                {ok, #{exit_code := 0}} =
+                    unkernel_beam:exec(vm(Config), "sh", ["-c", "seq 20000 > /tmp/n && "
+                                                                "sha256sum /tmp/n > /tmp/sum"]),
+                {ok, #{stdout := Sum}} = unkernel_beam:exec(vm(Config), "cat", ["/tmp/sum"])
+            after
+                unkernel_beam:stop(Vm),
+                unkernel_beam:release_kernel(Holder)
+            end
+    end.
+
+an_unknown_kind_of_memory_is_refused(_) ->
+    process_flag(trap_exit, true),
+    {error, {memory, floppy}} = unkernel_beam:boot(#{memory => floppy}),
+    %% Where erlang_wasm's memory library is not built, or a node is told so.
+    Available = wasm_mem_nif:available(),
+    try
+        persistent_term:put({wasm_mem_nif, available}, false),
+        {error, {memory, native, unavailable}} = unkernel_beam:boot(#{memory => native})
+    after
+        persistent_term:put({wasm_mem_nif, available}, Available)
+    end,
+    {error, {memory, floppy}} = unkernel_beam:prewarm(linux, floppy),
+    {error, {kernel, plan9}} = unkernel_beam:prewarm(plan9, native).
+
 interpreted_boot_reports_its_tier(_) ->
     {ok, Vm} = unkernel_beam:boot(#{compile => false, output => self()}),
     try
@@ -375,4 +429,14 @@ wait_for(Needle, Acc) ->
                 _ -> ok
             end
     after 120000 -> ct:fail({timeout, Acc})
+    end.
+
+%% Whether a machine on a native memory can run compiled here. Interpreted it
+%% is as right and takes the better part of an hour to boot.
+native_unit() ->
+    Unit = wasm_unit_file:name(uk_kernel:path(linux), native),
+    case {wasm_mem_nif:available(), filelib:is_regular(Unit)} of
+        {false, _} -> no_library;
+        {true, false} -> no_unit;
+        {true, true} -> ok
     end.
