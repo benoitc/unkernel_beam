@@ -12,17 +12,17 @@ REPO=$1; INDEX=$2; OUT=$3; N=$4; shift 4
 mkdir -p "$OUT"
 arms=""
 for a in "$@"; do arms="$arms ${a%%=*}/words64 ${a%%=*}/native"; done
-stage() { for a in "$@"; do [ "${a%%=*}" = "$LABEL" ] && echo "${a#*=}"; done; }
+stage() { for a in "$@"; do if [ "${a%%=*}" = "$LABEL" ]; then echo "${a#*=}"; fi; done; }
 i=1
 while [ "$i" -le "$N" ]; do
   order=$arms
-  [ $((i % 2)) -eq 0 ] && { order=""; for x in $arms; do order="$x $order"; done; }
+  if [ $((i % 2)) -eq 0 ]; then order=""; for x in $arms; do order="$x $order"; done; fi
   for arm in $order; do
     LABEL=${arm%%/*}; KIND=${arm#*/}
     ST=$(stage "$@")
     while :; do
       L=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $3}' || awk '{print $2}' /proc/loadavg)
-      awk -v l="$L" 'BEGIN{exit !(l<4.5)}' && break
+      if awk -v l="$L" 'BEGIN{exit !(l<4.5)}'; then break; fi
       sleep 20
     done
     f="$OUT/$i-$LABEL-$KIND.txt"
