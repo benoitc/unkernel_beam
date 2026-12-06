@@ -298,10 +298,12 @@ prewarm_lifetime(Config) ->
 %% that kind is loaded by `prewarm/2` when `make native-unit` has built it;
 %% without it the machine runs interpreted and is as right, only slower.
 a_native_guest_memory_boots_and_runs(Config) ->
-    case wasm_mem_nif:available() of
-        false ->
+    case native_unit() of
+        no_library ->
             {skip, "erlang_wasm's memory library is not built"};
-        true ->
+        no_unit ->
+            {skip, "no unit for a native memory: run make native-unit"};
+        ok ->
             {ok, Holder} = unkernel_beam:prewarm(linux, native),
             {ok, Vm} = unkernel_beam:boot(#{memory => native, output => self()}),
             try
@@ -427,4 +429,14 @@ wait_for(Needle, Acc) ->
                 _ -> ok
             end
     after 120000 -> ct:fail({timeout, Acc})
+    end.
+
+%% Whether a machine on a native memory can run compiled here. Interpreted it
+%% is as right and takes the better part of an hour to boot.
+native_unit() ->
+    Unit = wasm_unit_file:name(uk_kernel:path(linux), native),
+    case {wasm_mem_nif:available(), filelib:is_regular(Unit)} of
+        {false, _} -> no_library;
+        {true, false} -> no_unit;
+        {true, true} -> ok
     end.

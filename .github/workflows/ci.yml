@@ -74,6 +74,14 @@ jobs:
           key: unkernel-unit-${{ runner.os }}-${{ runner.arch }}-${{ env.OTP }}-${{ hashFiles('Makefile', 'priv/unkernel.hot', 'rebar.lock') }}
       - name: Build or reuse the Linux unit and package the kernel
         run: make kernel-artifact
+      # The same kernel's unit for a native guest memory, which the boot and
+      # restore suites run a machine on. Kept as the other unit is.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: priv/unkernel.wasm.native.unit
+          key: unkernel-native-unit-${{ runner.os }}-${{ runner.arch }}-${{ env.OTP }}-${{ hashFiles('Makefile', 'priv/unkernel.hot', 'rebar.lock', 'scripts/native-unit.escript') }}
+      - name: Build or reuse the unit for a native guest memory
+        run: make native-unit
       - run: rebar3 ct --suite uk_boot_SUITE,uk_restore_SUITE,uk_control_SUITE
         env:
           UNKERNEL_BOOT: '1'
