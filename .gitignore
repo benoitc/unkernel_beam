@@ -14,3 +14,4 @@ priv/freebsd.version
 priv/freebsd-minimal.uzip
 priv/*.part
 _checkouts/
+priv/unkernel.wasm.native.unit

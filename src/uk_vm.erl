@@ -332,7 +332,7 @@ start(Opts) ->
                   {ok, N} = uk_net:start_link(fun(F) -> net_deliver(Vm, F) end, NO),
                   N
           end,
-    uk_console:write(Console, banner(Inst, MiB, Cmdline, byte_size(Initrd), Unit, Disks,
+    uk_console:write(Console, banner(Inst, {MiB, Memory}, Cmdline, byte_size(Initrd), Unit, Disks,
                                      Restore)),
     %% The terminal this node runs in, when it is one; 80 by 24 otherwise.
     {Cols, Rows} = case {io:columns(), io:rows()} of
@@ -616,16 +616,16 @@ terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9
 
 %% How the guest's memory is held, which is the host's choice and no part of
 %% the machine: a snapshot's pages are read and written as bytes, so a machine
-%% saved on one kind restores on another. The compiled unit is built for one
+%% saved on one kind restores on the other. `native' keeps the bytes in
+%% erlang_wasm's optional memory library. The compiled unit is built for one
 %% kind, so each has its own file beside the kernel.
 memory_kind(Opts) ->
     case maps:get(memory, Opts, words64) of
-        Kind when Kind =:= words64; Kind =:= words32; Kind =:= native -> Kind;
+        Kind when Kind =:= words64; Kind =:= native -> Kind;
         Other -> throw({stop, {memory, Other}})
     end.
 
-unit_file(Kernel, words64) -> Kernel ++ ".unit";
-unit_file(Kernel, Kind) -> Kernel ++ "." ++ atom_to_list(Kind) ++ ".unit".
+unit_file(Kernel, Kind) -> wasm_unit_file:name(Kernel, Kind).
 
 new_memory(Pages, words64) ->
     wasm_memory:new(Pages, Pages);
@@ -964,7 +964,7 @@ global(Inst, Name) ->
 
 %% Linux names itself in `linux_banner'; a kernel without it, FreeBSD's,
 %% prints its own banner once it runs.
-banner(Inst, MiB, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
+banner(Inst, {MiB, Memory}, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
     Banner = case wasm:get_global(Inst, <<"linux_banner">>) of
                  {ok, [Addr]} ->
                      case wasm:read_memory(Inst, Addr, 160) of
@@ -979,10 +979,15 @@ banner(Inst, MiB, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
              end,
     iolist_to_binary(
       [Banner |
-      io_lib:format("[unkernel_beam] ~b MiB, initrd ~b KiB, "
+      io_lib:format("[unkernel_beam] ~b MiB~s, initrd ~b KiB, "
                     "cmdline \"~ts\"\r\n"
                     "[unkernel_beam] booting on erlang_wasm, ~ts; Ctrl-] quits\r\n",
-                    [MiB, InitrdBytes div 1024, Cmdline,
+                    [MiB,
+                     case Memory of
+                         native -> " in a native memory";
+                         words64 -> ""
+                     end,
+                     InitrdBytes div 1024, Cmdline,
                      case Unit of
                          ok -> "compiled";
                          {miss, _} -> "interpreted"

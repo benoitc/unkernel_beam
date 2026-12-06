@@ -6,16 +6,24 @@ its own claims, so releasing the holder leaves running guests independent.
 """.
 -behaviour(gen_server).
 
--export([prewarm/1, path/1, load/1, preload/1]).
+-export([prewarm/1, prewarm/2, path/1, load/1, preload/1]).
 -export([init/1, handle_call/3, handle_cast/2, handle_info/2]).
 
 -define(PRELOAD_RETRY, 100).
 -define(PRELOAD_WAIT, 30000).
 
-prewarm(Os) when Os =:= linux; Os =:= freebsd ->
-    gen_server:start(?MODULE, {self(), path(Os)}, [{timeout, infinity}]);
-prewarm(Other) ->
-    {error, {kernel, Other}}.
+prewarm(Os) -> prewarm(Os, words64).
+
+%% The unit is built for one kind of guest memory: a machine booted with
+%% `memory => native' finds the kernel's code resident only if its unit was
+%% the one loaded here.
+prewarm(Os, Kind) when (Os =:= linux orelse Os =:= freebsd),
+                       (Kind =:= words64 orelse Kind =:= native) ->
+    gen_server:start(?MODULE, {self(), path(Os), Kind}, [{timeout, infinity}]);
+prewarm(Os, _Kind) when Os =/= linux, Os =/= freebsd ->
+    {error, {kernel, Os}};
+prewarm(_Os, Kind) ->
+    {error, {memory, Kind}}.
 
 path(linux) -> filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm");
 path(freebsd) -> filename:join(code:priv_dir(unkernel_beam), "freebsd.wasm").
@@ -26,11 +34,11 @@ load(Path) ->
         wasm:load(Bin)
     end.
 
-init({Owner, Path}) ->
+init({Owner, Path, Kind}) ->
     Ref = monitor(process, Owner),
     case load(Path) of
         {ok, _} ->
-            _ = preload(Path ++ ".unit"),
+            _ = preload(wasm_unit_file:name(Path, Kind)),
             %% The holder can idle indefinitely after parsing the kernel.
             %% Release temporary loader allocations before acknowledging it.
             erlang:garbage_collect(),

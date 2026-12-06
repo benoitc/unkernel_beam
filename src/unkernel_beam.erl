@@ -46,7 +46,7 @@ machine, beside those the node already runs.
 -export([vsock_listen/2, vsock_connect/2, vsock_connect/3]).
 -export([mount/3, mount/4, unmount/2]).
 -export([snapshot/2, snapshot/3]).
--export([prewarm/1, release_kernel/1]).
+-export([prewarm/1, prewarm/2, release_kernel/1]).
 
 -export_type([vm/0, boot_opts/0, exec_opts/0, exec_result/0, spawn_opts/0,
               snapshot_opts/0]).
@@ -64,7 +64,7 @@ machine, beside those the node already runs.
                        compile => boolean(),
                        compiled_task_heap_mib => pos_integer(),
                        jit => boolean(),
-                       memory => words64 | words32 | native,
+                       memory => words64 | native,
                        distro => alpine | debian | file:filename_all(),
                        disks => [file:filename_all()
                                  | #{path := file:filename_all(),
@@ -154,9 +154,8 @@ cli_opt(["distro", Name]) ->
 cli_opt(["data", Path]) -> {data, Path};
 cli_opt(["jit", "1"]) -> {jit, true};
 cli_opt(["jit", "0"]) -> {jit, false};
-cli_opt(["memory", Kind]) when Kind =:= "words64"; Kind =:= "words32";
-                               Kind =:= "native" ->
-    {memory, list_to_atom(Kind)};
+cli_opt(["memory", "native"]) -> {memory, native};
+cli_opt(["memory", "words64"]) -> {memory, words64};
 cli_opt(["memory_mib", Value]) ->
     case string:to_integer(Value) of
         {N, []} when N > 0 -> {memory_mib, N};
@@ -195,6 +194,13 @@ stops. `Opts`:
 - `jit`: `true` to turn on the JIT of the kernel's aarch64 emulator, which
   turns blocks of a program that run often into wasm for the host to
   compile. Off unless set;
+- `memory`: `native` to keep the guest's memory in erlang_wasm's optional
+  memory library instead of `words64`, the default. Programs that run in
+  the emulator are faster and the machine takes about half the host
+  memory, and the bounds of that memory are then checked by C code: see
+  [Performance](docs/performance.md#a-native-guest-memory). It needs the
+  library built and, to run compiled, the unit `make native-unit` builds.
+  This host option may also be set on restore;
 - `distro`: `alpine` or `debian`, an image `make alpine` or `make debian`
   fetched, or the path of a distro image; the guest boots it under an
   overlay root instead of the base shell, with 512 MiB unless
@@ -224,11 +230,18 @@ Boots and restores of the same kernel share this work while the holder
 lives. The holder ends when its caller exits or calls `release_kernel/1`.
 """.
 -spec prewarm(linux | freebsd) -> {ok, pid()} | {error, term()}.
-prewarm(Os) ->
-    {ok, _} = application:ensure_all_started(wasm),
-    uk_kernel:prewarm(Os).
+prewarm(Os) -> prewarm(Os, words64).
 
--doc "Release the claims acquired by `prewarm/1`.".
+-doc """
+As `prewarm/1`, loading the compiled unit built for one kind of guest
+memory: `native` for machines booted with `memory => native`.
+""".
+-spec prewarm(linux | freebsd, words64 | native) -> {ok, pid()} | {error, term()}.
+prewarm(Os, Kind) ->
+    {ok, _} = application:ensure_all_started(wasm),
+    uk_kernel:prewarm(Os, Kind).
+
+-doc "Release the claims acquired by `prewarm/1` or `prewarm/2`.".
 -spec release_kernel(pid()) -> ok.
 release_kernel(Holder) -> gen_server:stop(Holder).
 

@@ -15,6 +15,7 @@ restore.
 -export([all/0, suite/0, init_per_suite/1, end_per_suite/1]).
 -export([snapshot_lets_the_machine_go_on/1, restore_takes_up_where_it_was_saved/1,
          two_restores_draw_their_own_random/1, snapshot_with_stop_keeps_the_end/1,
+         a_snapshot_restores_onto_the_other_kind_of_memory/1,
          restore_refuses_an_option_that_differs/1]).
 
 suite() -> [{timetrap, {minutes, 40}}].
@@ -22,6 +23,7 @@ suite() -> [{timetrap, {minutes, 40}}].
 all() ->
     [snapshot_lets_the_machine_go_on, restore_takes_up_where_it_was_saved,
      two_restores_draw_their_own_random, snapshot_with_stop_keeps_the_end,
+     a_snapshot_restores_onto_the_other_kind_of_memory,
      restore_refuses_an_option_that_differs].
 
 init_per_suite(Config) ->
@@ -104,6 +106,31 @@ snapshot_with_stop_keeps_the_end(Config) ->
             unkernel_beam:exec(Vm, "cat", ["/tmp/before", "/tmp/after"])
     after
         unkernel_beam:stop(Vm)
+    end.
+
+%% How the host holds the guest's memory is no part of a snapshot: one saved
+%% from an ordinary memory restores onto a native one, the machine goes on
+%% there, and what it saves in turn restores onto an ordinary memory.
+a_snapshot_restores_onto_the_other_kind_of_memory(Config) ->
+    case wasm_mem_nif:available() of
+        false ->
+            {skip, "erlang_wasm's memory library is not built"};
+        true ->
+            Native = start(Config, #{restore => file(Config, "stopped.snap"),
+                                     memory => native}, "console-native.log"),
+            Wait = #{timeout => timer:minutes(20)},
+            {ok, #{stdout := <<"kept\nlater\n">>}} =
+                unkernel_beam:exec(Native, "cat", ["/tmp/before", "/tmp/after"], Wait),
+            {ok, #{exit_code := 0}} = sh(Native, "echo native > /tmp/kind"),
+            ok = unkernel_beam:snapshot(Native, file(Config, "native.snap"), #{stop => true}),
+            false = is_process_alive(Native),
+            Vm = restore(Config, "native.snap"),
+            try
+                {ok, #{stdout := <<"kept\nlater\nnative\n">>}} =
+                    unkernel_beam:exec(Vm, "cat", ["/tmp/before", "/tmp/after", "/tmp/kind"])
+            after
+                unkernel_beam:stop(Vm)
+            end
     end.
 
 restore_refuses_an_option_that_differs(Config) ->
