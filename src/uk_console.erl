@@ -71,7 +71,7 @@ device(stdio, Owner, Vm) ->
     spawn_link(fun() -> stdio_reader(Owner, Vm) end),
     stdio;
 device(log, _Owner, _Vm) ->
-    stdio;
+    log;
 device(none, _Owner, _Vm) ->
     none;
 device({tcp, Port}, _Owner, _Vm) ->
@@ -115,7 +115,18 @@ loop(#st{dev = Dev, subs = Subs, vm = Vm} = St) ->
             loop(St#st{dev = {tcp, undefined}})
     end.
 
-put_out(stdio, Bytes) -> io:put_chars(standard_io, Bytes);
+%% The guest's bytes are not the console's to read: a page in ISO-8859-1 is
+%% not UTF-8, and `io:put_chars/2' takes a binary for UTF-8 and fails on it.
+%% The terminal's device was set to pass bytes through, and `file:write/2' is
+%% the call that sends them as bytes. A log's device is the node's own and
+%% keeps its encoding: there, what is not UTF-8 is written as ISO-8859-1.
+put_out(stdio, Bytes) ->
+    file:write(standard_io, Bytes);
+put_out(log, Bytes) ->
+    case unicode:characters_to_binary(Bytes) of
+        Bytes -> io:put_chars(standard_io, Bytes);
+        _ -> file:write(standard_io, Bytes)
+    end;
 put_out({tcp, undefined}, _Bytes) -> ok;
 put_out({tcp, S}, Bytes) -> _ = gen_tcp:send(S, Bytes), ok;
 put_out(none, _Bytes) -> ok.
