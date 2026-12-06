@@ -330,6 +330,14 @@ a_native_guest_memory_boots_and_runs(Config) ->
 an_unknown_kind_of_memory_is_refused(_) ->
     process_flag(trap_exit, true),
     {error, {memory, floppy}} = unkernel_beam:boot(#{memory => floppy}),
+    %% Where erlang_wasm's memory library is not built, or a node is told so.
+    Available = wasm_mem_nif:available(),
+    try
+        persistent_term:put({wasm_mem_nif, available}, false),
+        {error, {memory, native, unavailable}} = unkernel_beam:boot(#{memory => native})
+    after
+        persistent_term:put({wasm_mem_nif, available}, Available)
+    end,
     {error, {memory, floppy}} = unkernel_beam:prewarm(linux, floppy),
     {error, {kernel, plan9}} = unkernel_beam:prewarm(plan9, native).
 
