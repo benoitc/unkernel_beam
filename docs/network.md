@@ -37,6 +37,26 @@ With a data disk the packages are still there at the next boot. An
 Apple M4 Pro under heavy load: the downloads are quick, and the guest's
 work on them is aarch64 code the kernel emulates.
 
+## Fetch over HTTPS
+
+```sh
+apk add curl ca-certificates
+curl --cacert /etc/ssl/certs/ca-cert-GTS_Root_R1.pem https://google.com
+```
+
+Name the one root certificate the site needs when a server hangs up on
+you. A TLS handshake is aarch64 code the kernel emulates: with curl's
+defaults it takes about 12 s on an Apple M4 Pro, 7 s of which is curl
+reading every certificate of the CA bundle. A server that allows a
+handshake less time than that closes the connection, and curl reports
+`(55) Send failure: Broken pipe` or an unexpected end of file. Google's
+servers allow 10 s. With one root the handshake takes about 5 s.
+
+`ca-certificates` puts each root in a file of its own under
+`/etc/ssl/certs`. A server with a longer limit, such as `example.com` at
+more than 13 s, answers without `--cacert`. `curl -k` is faster still and
+checks nothing: keep it for a test.
+
 ## Reach the host
 
 ```erlang
