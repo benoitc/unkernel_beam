@@ -105,6 +105,30 @@ Own time of the node's schedulers during the first lookup, one 20 s sample at 1 
 
 In the BEAM assembly of the dump of `kw_run`, 54.3% of 340,729 instructions were moves and 43.5% moved to or from the stack. The median continuation had 350 instructions, 225 of them moves, around 22 arithmetic operations and two `atomics` calls.
 
+## The 18 functions the lookup runs interpreted
+
+The lookup's tasks run 18 functions of the emulator that the 329-function
+profile leaves interpreted (`.La64.dp_imm.addSub`, `store128`, `storeN`,
+`storeConditional`, four SIMD helpers, and the eight slow paths of loads and
+stores). A 365-function profile that held them was measured with erlang_wasm
+0.18.1 and dropped: the first lookup was 3.9% faster where 5% was asked, and
+the unit took 11.2% longer to load where 10% was allowed
+([How it works](../../docs/how-it-works.md#boot-and-execution-measurements)).
+The question was left for after the runtime's compiled code got faster and
+its units smaller, with the 18 functions alone.
+
+Gates, written before the runs, for a 347-function profile (the 329 and the
+18) against the 329, on the default guest memory, the same erlang_wasm in
+both, six interleaved sweeps:
+
+| Gate | Pass |
+|---|---|
+| First lookup of a run | at least 5% faster |
+| Later lookups | not slower: at most 1.01 in both orderings |
+| Unit load, three fresh nodes a side | at most 10% longer |
+
+The same on a native guest memory is reported and gates nothing.
+
 ## Notes
 
 - The index changes when Alpine publishes packages. Record its SHA-256 with a result, and expect `python3-` followed by another version later.
