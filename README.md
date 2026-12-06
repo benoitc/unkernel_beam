@@ -176,8 +176,8 @@ kernel of unkernel 0.3.0, three boots of each, from `boot/1`:
 | the node's memory | about 1.9 GiB | about 2.2 GiB |
 
 The compiled code, which `boot/1` loads before the kernel starts, is what
-`make unit` builds from the 329 functions a boot to the prompt spends its
-time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
+`make unit` builds from the 347 functions a boot to the prompt and a package
+lookup spend their time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
 emulator; every other function runs interpreted. `make hot` finds them again, by
 profiling boots, when the kernel changes. A compiled boot reaches the
 prompt in about 2.9 s, and the node then takes about 575 MiB. With

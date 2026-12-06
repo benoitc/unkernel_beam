@@ -87,10 +87,10 @@ code, on the Mac mini with the erlang_wasm that follows 0.19.0:
 
 | | Default memory | `memory => native` |
 |---|---:|---:|
-| First lookup of a boot | 26.3 to 27.4 s | 22.1 to 23.4 s |
-| Later lookups | 21.8 to 22.8 s | 19.1 to 19.9 s |
-| Kernel started | 4.3 to 4.9 s | 3.4 s |
-| Compiled unit | 14.2 MB, loads in 0.66 s | 6.2 MB, loads in 0.30 s |
+| First lookup of a boot | 25.2 to 27.0 s | 21.0 to 22.3 s |
+| Later lookups | 20.7 to 22.1 s | 17.9 to 19.7 s |
+| Kernel started | 4.3 to 4.8 s | 3.4 to 3.5 s |
+| Compiled unit | 14.7 MB, loads in 0.68 s | 6.4 MB, loads in 0.31 s |
 | Peak node memory, 512 MiB guest | 1.15 to 1.17 GB | 0.59 to 0.60 GB |
 
 - **What you trade.** The bounds of every access to that memory are checked
@@ -106,7 +106,8 @@ code, on the Mac mini with the erlang_wasm that follows 0.19.0:
   the other. `unkernel_beam:prewarm(linux, native)` keeps the kernel and its
   native unit resident between machines.
 - The peak memory row was measured on erlang_wasm's branch for the native
-  memory, before the last two changes; the others on its `main`.
+  memory, with the 329-function unit and before the runtime's last two
+  changes; the others on its `main` with the 347-function unit.
   [Lookup benchmark](https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md)
 
 ## What was measured

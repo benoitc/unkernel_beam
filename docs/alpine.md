@@ -50,7 +50,7 @@ on an Apple M4 Pro under load, and `exec` gives up after five minutes
 unless you pass `timeout`.
 
 Most of that time is the package index, which `apk` reads whole for each
-operation: looking one package up offline takes about 22 s on an Apple M5
+operation: looking one package up offline takes about 21 s on an Apple M5
 Pro, and 19 s on [a native guest memory](performance.md#a-native-guest-memory).
 So pay it once. Install on a data disk as in [Keep them](#keep-them), or set
 a machine up, [save it](snapshots.md), and restore it for each job in under
