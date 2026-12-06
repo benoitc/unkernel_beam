@@ -49,6 +49,13 @@ work is aarch64 code that the kernel emulates. Adding jq took 2.5 minutes
 on an Apple M4 Pro under load, and `exec` gives up after five minutes
 unless you pass `timeout`.
 
+Most of that time is the package index, which `apk` reads whole for each
+operation: looking one package up offline takes about 22 s on an Apple M5
+Pro, and 19 s on [a native guest memory](performance.md#a-native-guest-memory).
+So pay it once. Install on a data disk as in [Keep them](#keep-them), or set
+a machine up, [save it](snapshots.md), and restore it for each job in under
+two seconds.
+
 ## Install Python in beam-linux
 
 [![Terminal recording of installing Python in beam-linux and printing 42 after an offline reboot](assets/beam-linux-python.gif)](https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4)

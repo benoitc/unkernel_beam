@@ -61,6 +61,54 @@ The writable workspace peaked at 11.89 MiB sampled. For this fixture, 24 MiB
 is a reasonable initial workspace allowance. Measure the actual repository's
 checkout, dependencies and outputs before assigning a quota.
 
+## A native guest memory
+
+By default the guest's memory is held in Erlang terms, and nothing in a
+machine is native code. With `memory => native`, erlang_wasm keeps it in a
+region its optional memory library maps. Use it when your guests spend their
+time running programs, such as a package manager, a compiler or an
+interpreter: the kernel emulates their processor, and that emulator works on
+64-bit values, which the default memory makes costly.
+
+```erlang
+{ok, Vm} = unkernel_beam:boot(#{distro => alpine, memory => native}).
+```
+
+From a shell, build the kernel's compiled code for that memory once, then
+ask for it:
+
+```sh
+make native-unit
+make run DISTRO=alpine MEMORY=native
+```
+
+An offline `apk search` over Alpine's package index, which is all emulated
+code, on the Mac mini with the erlang_wasm that follows 0.19.0:
+
+| | Default memory | `memory => native` |
+|---|---:|---:|
+| First lookup of a boot | 26.3 to 27.4 s | 22.1 to 23.4 s |
+| Later lookups | 21.8 to 22.8 s | 19.1 to 19.9 s |
+| Kernel started | 4.3 to 4.9 s | 3.4 s |
+| Compiled unit | 14.2 MB, loads in 0.66 s | 6.2 MB, loads in 0.30 s |
+| Peak node memory, 512 MiB guest | 1.15 to 1.17 GB | 0.59 to 0.60 GB |
+
+- **What you trade.** The bounds of every access to that memory are checked
+  by C code in erlang_wasm, not by Erlang. A defect there could crash the
+  node, where a defect in the default memory raises in one process. Keep the
+  default for guests you do not trust unless you have decided otherwise.
+  [A native memory](https://hexdocs.pm/erlang_wasm/memory.html#a-native-memory)
+- It needs the library, which `rebar3 compile` builds when there is a C
+  compiler. Without it `boot/1` answers `{error, {memory, native, unavailable}}`.
+- Without `make native-unit` the machine boots and runs interpreted, as any
+  machine without its unit does.
+- It is a host option: a snapshot saved on one kind of memory restores on
+  the other. `unkernel_beam:prewarm(linux, native)` keeps the kernel and its
+  native unit resident between machines.
+- The peak memory row was measured on erlang_wasm's branch for the native
+  memory, before the last two changes; the others on its `main`.
+  [Lookup benchmark](https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md)
+
 ## What was measured
 
 The host was an Apple M5 Pro Mac mini with 24 GiB RAM and 15 BEAM schedulers,

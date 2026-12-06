@@ -632,6 +632,8 @@ new_memory(Pages, words64) ->
 new_memory(Pages, Kind) ->
     case wasm_memory:new(Pages, Pages, #{kind => Kind}) of
         {ok, _} = Ok -> Ok;
+        %% `unavailable' where erlang_wasm's memory library is not built.
+        {error, {memory_kind, Kind, Why}} -> throw({stop, {memory, Kind, Why}});
         {error, Why} -> throw({stop, {memory, Kind, Why}})
     end.
 
