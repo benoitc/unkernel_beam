@@ -83,7 +83,7 @@ make run DISTRO=alpine MEMORY=native
 ```
 
 An offline `apk search` over Alpine's package index, which is all emulated
-code, on the Mac mini with the erlang_wasm that follows 0.19.0:
+code, on the Mac mini, measured on erlang_wasm's `main` just before 0.20.0:
 
 | | Default memory | `memory => native` |
 |---|---:|---:|
