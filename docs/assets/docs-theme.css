@@ -1,0 +1,91 @@
+/* Map the landing page palette onto ExDoc's theme variables. */
+:root {
+  --sansFontFamily: var(--sans);
+  --monoFontFamily: var(--mono);
+  --main: #564295;
+  --mainDark: #463578;
+  --mainDarkest: #3a286f;
+  --mainLight: #7763ae;
+  --mainLightest: #a699d4;
+  --searchBarFocusColor: #6954aa;
+  --link-color: #3d508e;
+  --link-visited-color: #624592;
+  --sidebarBackground: #f7f6fc;
+  --sidebarHeader: #eeedf6;
+}
+
+body.dark {
+  --main: var(--violet);
+  --mainDark: #9c89dd;
+  --mainDarkest: #7562b7;
+  --mainLight: var(--accent);
+  --mainLightest: #d3fff2;
+  --background: var(--page);
+  --textBody: var(--muted);
+  --textHeaders: var(--ink);
+  --link-color: var(--accent);
+  --link-visited-color: var(--violet);
+  --iconAction: var(--muted);
+  --textDetailAccent: var(--violet);
+  --textDetailBackground: var(--surface);
+  --blockquoteBackground: var(--surface);
+  --blockquoteBorder: var(--line);
+  --tableHeadBorder: var(--line);
+  --tableBodyBorder: var(--line);
+  --codeBackground: var(--surface);
+  --codeBorder: var(--line);
+  --sidebarBackground: var(--surface);
+  --sidebarHeader: #232738;
+  --sidebarAccentMain: var(--ink);
+  --sidebarItem: var(--muted);
+  --sidebarMuted: var(--muted);
+  --sidebarSubheadings: var(--muted);
+  --sidebarActiveItem: var(--accent);
+  --sidebarLanguageAccentBar: var(--accent);
+  --searchBarBorder: var(--line);
+  --searchBarFocusColor: var(--accent);
+  --searchAccentMain: var(--muted);
+  --searchSearch: var(--surface);
+  --autocompleteBackground: var(--surface);
+  --autocompleteHover: #232738;
+  --autocompleteSelected: #2b3146;
+  --autocompletePreview: #232738;
+  --suggestionBorder: var(--line);
+  --modalBackground: var(--surface);
+}
+
+.sidebar .sidebar-header {
+  border-bottom: 1px solid var(--searchBarBorder);
+}
+
+.sidebar .sidebar-projectInfo {
+  gap: .65rem;
+  margin-block: 1rem .75rem;
+}
+
+.sidebar .sidebar-projectImage {
+  align-self: center;
+}
+
+.sidebar .sidebar-projectImage img {
+  width: 31px;
+  height: 31px;
+}
+
+.sidebar .sidebar-projectName {
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+
+.sidebar .sidebar-projectVersion {
+  font-family: var(--mono);
+  font-size: .75rem;
+}
+
+.content-inner .top-heading h1 {
+  letter-spacing: -.035em;
+}
+
+.top-search .search-bar .search-input {
+  border-color: var(--searchBarBorder);
+}

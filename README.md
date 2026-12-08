@@ -8,6 +8,9 @@ inside it. Its own host is JavaScript. This project boots the same
 or [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime) (Wasmtime
 NIF), and gives you the kernel's console as a terminal.
 
+[Website and demos](https://benoitc.github.io/unkernel_beam/) ·
+[Guides and API reference](https://benoitc.github.io/unkernel_beam/docs/)
+
 ```text
 [   19.520508] Run /init as init process
 unkernel base shell (base-1790052c697a11d3): no distro image (no disk labelled kwroot)

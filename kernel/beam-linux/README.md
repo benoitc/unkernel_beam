@@ -5,11 +5,11 @@ workers. Linux runs as a Wasm module. Its kwemu engine runs AArch64 application
 binaries. The guest identifies its kernel with the `-beam-linux` release
 suffix.
 
-We maintain the Linux configuration as [a patch](0001-headless-worker.patch)
+We maintain the Linux configuration as [a patch](https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/0001-headless-worker.patch)
 over the pinned port's `arch/wasm/configs/kw_defconfig`. The build appends our
 patch to the port's Linux patch series before running Kbuild. This gives
 reviewers a short list of the decisions we own, and produces a resolved
-`linux.config` for inspecting all the effective settings. [Source pins and build recipe](build.sh)
+`linux.config` for inspecting all the effective settings. [Source pins and build recipe](https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/build.sh)
 
 The worker has one CPU and retains kwemu JIT capability, HVC console, PTYs,
 vsock, IPv4, 9P, EROFS and writable ext4 block storage. Its configuration
@@ -19,7 +19,7 @@ It omits the SMP conversion patch and the Vulkan and VA-API guest libraries.
 
 ## Use the checked-in kernel
 
-[beam-linux.tar.gz](beam-linux.tar.gz) contains our compiled portable
+[beam-linux.tar.gz](https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/beam-linux.tar.gz) contains our compiled portable
 Wasm, resolved Linux configuration, the applied patch, notices, build
 metadata and checksums. The Wasm is 8,658,288 bytes with SHA-256
 `0e9afae29621f11a0b1f1d060d70f659c6d5ab3b5a3f11e445325c9da98ca92f`.
@@ -71,7 +71,7 @@ WASM_NIF=off make beam-linux-worker BEAM_LINUX_DIR=/path/to/artifacts
 ```
 
 This verifies the files, builds a separate application stage and compiles the
-functions listed in [the worker profile](worker-hot-names.txt). It resolves
+functions listed in [the worker profile](https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/worker-hot-names.txt). It resolves
 their names to indexes in the selected kernel. A missing name fails the
 build so a kernel upgrade cannot silently discard workload coverage. It prints the
 stage directory and writes the deployment archive to
@@ -96,7 +96,7 @@ branch builds produce CI artifacts.
 The profile is 347 function names: the 329 of the measured upstream
 worker's hot list, and 18 emulator functions a package lookup ran
 interpreted, added once they were measured to pay
-([lookup benchmark](../../bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted)). A profile sampled solely during 20 boots of this
+([lookup benchmark](https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted)). A profile sampled solely during 20 boots of this
 headless kernel picked 69 functions on the Mac mini and took 23 minutes to
 build and test zlib. Resolving the workload profile by name brought that
 same job back below 90 seconds. When the port or compiler renames a function,

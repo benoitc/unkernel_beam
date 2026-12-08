@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Boot a real Linux kernel compiled to WebAssembly from Erlang. Watch Alpine and Python run on Wasmtime, then embed a guest in your own BEAM application.">
+  <meta name="theme-color" content="#11131b">
+  <title>unkernel_beam · Linux on the BEAM</title>
+  <link rel="icon" href="assets/terminal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="frame bar">
+      <a class="wordmark" href="./">
+        <img src="assets/terminal.svg" alt="" width="31" height="31">
+        unkernel<span>_beam</span>
+      </a>
+      <nav aria-label="Project links">
+        <a href="docs/">Docs</a>
+        <a href="https://unkernel.dev/">Upstream unkernel</a>
+        <a href="https://github.com/benoitc/unkernel_beam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="frame">
+    <section class="hero" aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline">Linux on<br> the <em>BEAM.</em></h1>
+        <p>Boot a real Linux kernel compiled to WebAssembly from Erlang. Run it on <code>erlang_wasm</code> or Wasmtime, then work in the guest shell or drive it from your application.</p>
+        <a class="cta" href="#quickstart">Get started</a>
+      </div>
+
+      <figure class="demo" aria-labelledby="demo-title">
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-icon" aria-hidden="true">&gt;_</span>
+            <span id="demo-title">Alpine shell</span>
+            <span class="terminal-meta">Wasmtime · aarch64</span>
+          </div>
+          <video controls playsinline preload="metadata" width="1360" height="680"
+                 poster="assets/wasmtime-python-poster.jpg"
+                 aria-label="Terminal recording of installing and running Python"
+                 aria-describedby="demo-caption">
+            <source src="assets/unkernel-wasmtime-python-setup.mp4" type="video/mp4">
+            <a href="assets/unkernel-wasmtime-python-setup.mp4">Download the setup recording</a>
+          </video>
+        </div>
+        <figcaption id="demo-caption">
+          Enable networking, install Python 3, and time a calculation.
+          The recorded run took <strong>0.40 s</strong> inside the guest.
+          Boot and download waits are cut.
+          <div class="figure-links">
+            <a href="#quickstart">Demo commands</a>
+            <a href="assets/unkernel-wasmtime-python.mp4">Offline demo</a>
+          </div>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="usage" aria-labelledby="usage-title">
+      <h2 id="usage-title">Use unkernel_beam</h2>
+      <nav class="tabs" aria-label="Usage examples" data-tabs>
+        <a id="tab-quickstart" href="#quickstart">Quickstart</a>
+        <a id="tab-embedded" href="#embedded">Embedded usage</a>
+      </nav>
+
+      <section id="quickstart" class="usage-panel" aria-labelledby="quickstart-title">
+        <div class="explanation">
+          <h3 id="quickstart-title">Boot Alpine and run Python</h3>
+          <p>From a checkout, use Erlang/OTP 29, rebar3, and npm. Wasmtime also needs a C compiler and curl. This boot command enables the guest network and keeps installed packages in <code>python.img</code>.</p>
+          <a href="docs/getting-started.html">Getting started guide</a>
+          <a href="docs/alpine.html">Alpine and persistent disks</a>
+        </div>
+        <div class="snippets">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Host shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>make run BACKEND=wasmtime DISTRO=alpine NET=1 DATA=python.img</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Alpine guest</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>ip -4 route show default
+sudo apk add python3
+python3 --version
+time -f '%e s wall time' python3 -c 'print(sum(n*n for n in range(10**5)))'
+sync</code></pre>
+          </div>
+          <p class="note">Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to quit. Boot with the same disk and omit <code>NET=1</code> to use Python offline.</p>
+        </div>
+      </section>
+
+      <section id="embedded" class="usage-panel" aria-labelledby="embedded-title">
+        <div class="explanation">
+          <h3 id="embedded-title">Run a Linux job from Erlang</h3>
+          <p>Start <code>make shell</code> from your checkout. Boot a guest, run a command, and collect its output and exit status over vsock. This example uses the bundled Linux filesystem with networking disabled.</p>
+          <a href="docs/embedded-linux-worker.html">Embedded Linux worker guide</a>
+          <a href="docs/embedded-linux-worker.html#drive-a-worker-from-python-over-the-control-socket">Drive a worker from Python</a>
+        </div>
+        <div class="snippets">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Erlang shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>{ok, Vm} = unkernel_beam:boot(#{backend =&gt; wasmtime,
+                               memory_mib =&gt; 64,
+                               net =&gt; false}).
+try
+    {ok, #{exit_code := 0, stdout := Out}} =
+        unkernel_beam:exec(Vm, "uname", ["-sm"]),
+    io:put_chars(Out)
+after
+    unkernel_beam:stop(Vm)
+end.</code></pre>
+          </div>
+          <p class="note">The first command waits for the guest to become ready. Reuse the machine handle for more commands, or attach a prepared Alpine disk to run Python inside the guest.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="frame">
+      <span>An Erlang host for the <a href="https://github.com/pithings/unkernel">unkernel project</a>.</span>
+      <a href="docs/api-reference.html">API reference</a>
+    </div>
+  </footer>
+</body>
+</html>

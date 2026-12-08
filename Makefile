@@ -17,7 +17,7 @@ FREEBSD_IMAGE_SHA256 = 7e0c48364a4edbc4a3fa70087f677f6ee47b37d907b5643e0985f6b45
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256) $(FREEBSD_DEPLOYMENT)
 
-.PHONY: all fetch unit native-unit kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs clean distclean FORCE
+.PHONY: all fetch unit native-unit kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs pages clean distclean FORCE
 
 all: priv/unkernel.wasm
 	rebar3 compile
@@ -119,6 +119,17 @@ boot-test: priv/unkernel.wasm
 
 docs:
 	rebar3 ex_doc
+
+# Assemble the GitHub Pages artifact, including the generated API docs.
+pages:
+	mkdir -p _build/pages/assets
+	cp docs/.nojekyll docs/index.html docs/site.css docs/site.js _build/pages/
+	cp docs/assets/theme.css docs/assets/terminal.svg docs/assets/wasmtime-python-poster.jpg \
+	    docs/assets/unkernel-wasmtime-python-setup.mp4 \
+	    docs/assets/unkernel-wasmtime-python.mp4 _build/pages/assets/
+	rebar3 ex_doc -f html -n https://benoitc.github.io/unkernel_beam/docs \
+	    -o "$(CURDIR)/_build/pages/docs"
+	cp docs/ex_doc_config.js _build/pages/docs/docs_config.js
 
 clean:
 	rebar3 clean

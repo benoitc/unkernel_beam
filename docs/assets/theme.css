@@ -1,0 +1,11 @@
+:root {
+  --page: #11131b;
+  --surface: #181b26;
+  --line: #33384c;
+  --ink: #f0eff7;
+  --muted: #bec1d3;
+  --accent: #a8f3dc;
+  --violet: #c6b7ff;
+  --sans: system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
