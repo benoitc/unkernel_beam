@@ -1,8 +1,8 @@
 # The kernel is GPL-2.0 and somebody else's build, so it is fetched, not
 # committed. This is the npm package the unkernel CLI ships; only its
 # `dist/unkernel.wasm' is kept.
-UNKERNEL_VERSION = 0.3.0-261130-3ef745b
-UNKERNEL_SHA256 = a0a4efd7c0d321fab7fb1d287659550586fc7aad0cd41c645fe0e3f090ba12ab
+UNKERNEL_VERSION = 0.3.0-261208-e33fa0c
+UNKERNEL_SHA256 = d22b3b9da315ac1ac3f4553eb3df3b9f3387d5ca4d62182189722f44e3f1085e
 
 # The FreeBSD kernel and its minimal image, from the boot page of
 # stass/freebsd-unkernel: a build of stass/freebsd-src-wasm at

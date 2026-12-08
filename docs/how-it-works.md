@@ -260,8 +260,9 @@ unit took 747 and 748 ms. Both profiles peaked at
 about 2 GiB OS RSS in these fresh-node runs. The profile stayed at 329
 functions then.
 
-It is 347 since erlang_wasm 0.20.0. The 18 added are the emulator functions
-an offline `apk search` still ran interpreted: an add with an immediate, the
+The profile grew to 347 with erlang_wasm 0.20.0. The 18 additions were
+emulator functions an offline `apk search` still ran interpreted, including
+an add with an immediate, the
 stores of 128 bits and of pairs, the conditional store, four SIMD helpers
 and the eight slow paths of loads and stores. With that release's faster
 compiled code they make the lookup 5 to 7% faster, on either kind of guest

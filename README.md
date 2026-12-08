@@ -12,10 +12,8 @@ NIF), and gives you the kernel's console as a terminal.
 [Guides and API reference](https://benoitc.github.io/unkernel_beam/docs/)
 
 ```text
-[   19.520508] Run /init as init process
-unkernel base shell (base-1790052c697a11d3): no distro image (no disk labelled kwroot)
 base ~ # uname -a
-Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux
+Linux unkernel 7.3.8+ #3c60c9d1b216 Tue Dec  8 00:03:03 UTC 2026 aarch64 Linux
 ```
 
 A running machine saved to a file, and a new one started from it
@@ -39,9 +37,9 @@ make run BACKEND=wasmtime    # boots on erlang_wasmtime (no make unit needed)
 `make unit` is only for the `wasm` (`erlang_wasm`) backend. It is optional and
 takes a few minutes and 7 GB of memory. With it the kernel boots on compiled
 BEAM code; without it, it boots interpreted. Run it again after you upgrade
-erlang_wasm: a unit fits one release, and the kernel boots interpreted on a
-unit made for another. On `wasmtime`, Cranelift compiles the kernel once per
-node in under a second and shares it across machines.
+the kernel or erlang_wasm. A unit is built for a specific kernel and runtime.
+On `wasmtime`, Cranelift compiles the kernel once per node in under a second
+and shares it across machines.
 
 The unit builder reports cache hits, BEAM compiler pass timings, and elapsed
 time every 15 seconds during a long run. Set `ERL_COMPILER_OPTIONS='[]'` to
@@ -214,11 +212,10 @@ kernel of unkernel 0.3.0, three boots of each, from `boot/1`:
 | the node's memory | about 1.9 GiB | about 2.2 GiB |
 
 The compiled code, which `boot/1` loads before the kernel starts, is what
-`make unit` builds from the 347 functions a boot to the prompt and a package
-lookup spend their time in (`priv/unkernel.hot`), nearly all of it in the kernel's aarch64
-emulator; every other function runs interpreted. `make hot` finds them again, by
-profiling boots, when the kernel changes. A compiled boot reaches the
-prompt in about 2.9 s, and the node then takes about 575 MiB. With
+`make unit` builds from the functions in `priv/unkernel.hot`, drawn from
+boot profiles and package lookups. `make hot` samples boots of the current
+kernel. In the earlier measurements, a compiled boot reached the prompt in
+about 2.9 s, and the node then took about 575 MiB. With
 erlang_wasm 0.17.0, and the kernel's code outside its module cache, it took
 3.2 s to 3.9 s and about 985 MiB, in six boots of each interleaved on the
 M5 Pro, at a load of about 3.
