@@ -35,11 +35,15 @@ priv/unkernel.version: FORCE
 # the prompt spends its time in (`priv/unkernel.hot'), which `uk_vm' loads
 # while it starts the kernel. A few minutes and 7 GB of memory; without it
 # the kernel boots interpreted. A unit fits one erlang_wasm
-# release, so the script runs again when `rebar.lock' changes and builds the
-# unit again if it was made for another release: the new release would refuse
-# the old one at boot and the kernel would boot interpreted, without an error.
+# release. The build script checks each unit against the installed runtime,
+# the kernel and its hot list before deciding whether to reuse or rebuild it.
 # The FreeBSD kernel's unit is built too once `make freebsd' fetched it.
-unit: all priv/unkernel.wasm.unit $(if $(wildcard priv/freebsd.wasm),priv/freebsd.wasm.unit)
+UNIT_FREEBSD = $(if $(wildcard priv/freebsd.wasm)$(filter freebsd priv/freebsd.wasm.unit,$(MAKECMDGOALS)),priv/freebsd.wasm)
+unit: all $(UNIT_FREEBSD)
+	@node scripts/build-units.mjs _build/default/lib/unkernel_beam
+
+# The builder handles all declared units in one run so their slots agree.
+priv/unkernel.wasm.unit priv/freebsd.wasm.unit: unit
 
 # The Linux kernel's unit for a guest memory of the native kind, which a
 # machine booted with MEMORY=native (`memory => native') loads. Built only
@@ -54,12 +58,6 @@ KERNEL_ARTIFACT ?= _build/kernel-artifacts/linux.tar.gz
 kernel-artifact: all
 	escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
 	escript scripts/package-kernel.escript "$(UNKERNEL_VERSION)" "$(KERNEL_ARTIFACT)"
-
-priv/unkernel.wasm.unit: priv/unkernel.wasm priv/unkernel.hot rebar.lock
-	escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
-
-priv/freebsd.wasm.unit: priv/freebsd.wasm priv/freebsd.hot rebar.lock
-	escript _build/default/lib/wasm/scripts/wasm-units.escript _build/default/lib/unkernel_beam
 
 # Writes `priv/unkernel.hot' again from boots of this kernel, about seven
 # minutes, or with KERNEL=freebsd `priv/freebsd.hot'. A function index
