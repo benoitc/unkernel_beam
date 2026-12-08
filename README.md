@@ -43,6 +43,10 @@ erlang_wasm: a unit fits one release, and the kernel boots interpreted on a
 unit made for another. On `wasmtime`, Cranelift compiles the kernel once per
 node in under a second and shares it across machines.
 
+The unit builder reports cache hits, BEAM compiler pass timings, and elapsed
+time every 15 seconds during a long run. Set `ERL_COMPILER_OPTIONS='[]'` to
+hide the compiler pass timings.
+
 ## Choose a backend
 
 Every machine picks its WebAssembly runtime with `backend => wasm | wasmtime`
