@@ -18,8 +18,6 @@ not answer the wrong number of values.
 
 -export([imports/2]).
 
--include_lib("wasm/include/wasm.hrl").
-
 %% WASI errno values.
 -define(SUCCESS, 0).
 -define(AGAIN, 6).
@@ -49,12 +47,12 @@ not answer the wrong number of values.
 -define(EVENTTYPE_FD_READ, 1).
 -define(EVENTTYPE_FD_WRITE, 2).
 
--doc "Every function import of `Mod`, keyed as `wasm:instantiate/3` takes them.".
-imports(#module{imports = Imports} = Mod, Opts) ->
+-doc "Every function import of the kernel, keyed as `instantiate/3` takes them.".
+imports(ImportSpecs, Opts) ->
     Args = [<<A/binary, 0>> || A <- maps:get(args, Opts)],
     maps:from_list(
-      [{{M, N}, host(M, N, results(Mod, T), Args)}
-       || #import{module = M, name = N, desc = {func, T}} <- Imports]).
+      [{{M, N}, host(M, N, ResultCount, Args)}
+       || {M, N, ResultCount} <- ImportSpecs]).
 
 %%% ---------------------------------------------------------------- wasi ---
 
@@ -79,10 +77,10 @@ host(<<"unkernel">>, <<"wasm_driver_vsock_init">>, _, _) ->
     fun(_Ctx, [Cid, RxMax]) -> {ok, [uk_vm:vsock_init(u32(Cid), u32(RxMax))]} end;
 host(<<"unkernel">>, <<"wasm_driver_vsock_send">>, _, _) ->
     fun(Ctx, [HdrP, DataP, Len]) ->
-        {ok, Hdr} = wasm:read_memory(Ctx, HdrP, 44),
+        {ok, Hdr} = read_mem(Ctx, HdrP, 44),
         Data = case u32(Len) of
                    0 -> <<>>;
-                   N -> {ok, D} = wasm:read_memory(Ctx, DataP, N), D
+                   N -> {ok, D} = read_mem(Ctx, DataP, N), D
                end,
         uk_vsock:from_guest(maps:get(vsock, context()), <<Hdr/binary, Data/binary>>),
         {ok, [0]}
@@ -109,7 +107,7 @@ host(<<"unkernel">>, <<"wasm_driver_vsock_recv">>, _, _) ->
             Pkt ->
                 N = min(u32(Max), byte_size(Pkt)),
                 _ = BufP =/= 0 andalso N > 0 andalso
-                    wasm:write_memory(Ctx, BufP, binary:part(Pkt, 0, N)),
+                    write_mem(Ctx, BufP, binary:part(Pkt, 0, N)),
                 {ok, [byte_size(Pkt)]}
         end
     end;
@@ -120,7 +118,7 @@ host(<<"unkernel">>, <<"wasm_driver_net_init">>, _, _) ->
             undefined ->
                 {ok, [-1]};
             _ ->
-                ok = wasm:write_memory(Ctx, MacP, maps:get(mac, context())),
+                ok = write_mem(Ctx, MacP, maps:get(mac, context())),
                 {ok, [0]}
         end
     end;
@@ -128,7 +126,7 @@ host(<<"unkernel">>, <<"wasm_driver_net_send">>, _, _) ->
     %% One Ethernet frame. The stack takes it without an answer: this runs
     %% inside the kernel with its bottom halves off.
     fun(Ctx, [BufP, Len]) ->
-        {ok, Frame} = wasm:read_memory(Ctx, BufP, Len),
+        {ok, Frame} = read_mem(Ctx, BufP, Len),
         uk_net:frame(maps:get(net, context()), Frame),
         {ok, [Len]}
     end;
@@ -143,7 +141,7 @@ host(<<"unkernel">>, <<"wasm_driver_net_recv">>, _, _) ->
             Frame ->
                 N = min(Max, byte_size(Frame)),
                 _ = BufP =/= 0 andalso N > 0 andalso
-                    wasm:write_memory(Ctx, BufP, binary:part(Frame, 0, N)),
+                    write_mem(Ctx, BufP, binary:part(Frame, 0, N)),
                 {ok, [byte_size(Frame)]}
         end
     end;
@@ -154,9 +152,9 @@ host(<<"unkernel">>, <<"wasm_driver_block_submit">>, _, _) ->
 host(<<"unkernel">>, <<"wasm_driver_block_reap">>, _, _) ->
     %% Every request completes inside its submit: none is ever pending.
     fun(_Ctx, []) -> {ok, [0]} end;
-host(<<"unkernel">>, Name, Results, _) ->
+host(<<"unkernel">>, Name, ResultCount, _) ->
     Value = absent(Name),
-    fun(_Ctx, _Args) -> {ok, [Value || _ <- Results]} end.
+    fun(_Ctx, _Args) -> {ok, lists:duplicate(ResultCount, Value)} end.
 
 %%% ----------------------------------------------------------- snapshots ---
 
@@ -175,7 +173,11 @@ snapshot_point(Ctx, [Result, Blocker, FreeMap, FreeBits]) ->
                 {ok, _Stop} ->
                     {Bytes, Pages} = snapshot_pages(Ctx, FreeMap, FreeBits),
                     case uk_vm:snapshot_taken(Bytes, Pages, clock_ns(1)) of
-                        stop -> receive after infinity -> ok end;
+                        stop ->
+                            case backend() of
+                                wasmtime -> {suspend, snapshot_stop};
+                                wasm -> receive after infinity -> ok end
+                            end;
                         continue -> {ok, [0]}
                     end
             end;
@@ -185,7 +187,7 @@ snapshot_point(Ctx, [Result, Blocker, FreeMap, FreeBits]) ->
     end.
 
 snapshot_pages(Ctx, FreeMap, FreeBits) ->
-    {ok, WasmPages} = wasm:memory_size(Ctx),
+    {ok, WasmPages} = mem_size(Ctx),
     Bytes = WasmPages * 65536,
     Pages = Bytes div ?PAGE,
     Bits = min(FreeBits, Pages),
@@ -210,14 +212,14 @@ runs([false | T], P, none, Acc) -> runs(T, P + 1, P, Acc);
 runs([false | T], P, Start, Acc) -> runs(T, P + 1, Start, Acc).
 
 read(Ctx, Addr, Len) ->
-    {ok, Bin} = wasm:read_memory(Ctx, Addr, Len),
+    {ok, Bin} = read_mem(Ctx, Addr, Len),
     Bin.
 
 %% A C string of at most `Max' bytes, or nothing.
 cstr(_Ctx, 0, _Max) ->
     <<>>;
 cstr(Ctx, Addr, Max) ->
-    case wasm:read_memory(Ctx, Addr, Max) of
+    case read_mem(Ctx, Addr, Max) of
         {ok, B} -> hd(binary:split(B, <<0>>));
         _ -> <<>>
     end.
@@ -233,7 +235,7 @@ block_info(Ctx, Dev, InfoP) ->
     case maps:get(disks, context(), none) of
         {_, Table} when Dev < tuple_size(Table) ->
             {Size, Flags} = element(Dev + 1, Table),
-            ok = wasm:write_memory(Ctx, InfoP, <<Size:64/little, Flags:32/little,
+            ok = write_mem(Ctx, InfoP, <<Size:64/little, Flags:32/little,
                                                  512:32/little>>),
             0;
         _ ->
@@ -246,7 +248,7 @@ block_info(Ctx, Dev, InfoP) ->
 block_submit(Ctx, ReqP) ->
     try
         {ok, <<Dev:32/little, Op:32/little, Sector:64/little, Bytes:64/little,
-               NSegs:32/little, _Status:32>>} = wasm:read_memory(Ctx, ReqP, 32),
+               NSegs:32/little, _Status:32>>} = read_mem(Ctx, ReqP, 32),
         NSegs =< ?BLOCK_MAX_SEGS orelse throw(?EIO),
         {Server, Table} = maps:get(disks, context(), none),
         Dev < tuple_size(Table) orelse throw(?ENODEV),
@@ -256,7 +258,7 @@ block_submit(Ctx, ReqP) ->
         Segs = case NSegs of
                    0 -> [];
                    _ ->
-                       {ok, S} = wasm:read_memory(Ctx, ReqP + 32, 16 * NSegs),
+                       {ok, S} = read_mem(Ctx, ReqP + 32, 16 * NSegs),
                        [{A, L} || <<A:64/little, L:64/little>> <= S]
                end,
         block_op(Op, Ctx, Server, Dev, Offset, Bytes, Segs)
@@ -268,12 +270,12 @@ block_submit(Ctx, ReqP) ->
 block_op(?BLOCK_READ, Ctx, Server, Dev, Offset, Bytes, Segs) ->
     {ok, Data} = block_result(uk_block:read(Server, Dev, Offset, Bytes)),
     _ = lists:foldl(fun({A, L}, Pos) ->
-                            ok = wasm:write_memory(Ctx, A, binary:part(Data, Pos, L)),
+                            ok = write_mem(Ctx, A, binary:part(Data, Pos, L)),
                             Pos + L
                     end, 0, Segs),
     0;
 block_op(?BLOCK_WRITE, Ctx, Server, Dev, Offset, _Bytes, Segs) ->
-    Data = [begin {ok, D} = wasm:read_memory(Ctx, A, L), D end || {A, L} <- Segs],
+    Data = [begin {ok, D} = read_mem(Ctx, A, L), D end || {A, L} <- Segs],
     ok = block_result(uk_block:write(Server, Dev, Offset, Data)),
     0;
 block_op(?BLOCK_FLUSH, _Ctx, Server, Dev, _Offset, _Bytes, _Segs) ->
@@ -298,7 +300,7 @@ wasi(<<"args_get">>, Args) ->
     fun(Ctx, [ArgvP, BufP]) ->
         lists:foldl(fun(A, {I, B}) ->
                             put32(Ctx, ArgvP + 4 * I, B),
-                            ok = wasm:write_memory(Ctx, B, A),
+                            ok = write_mem(Ctx, B, A),
                             {I + 1, B + byte_size(A)}
                     end, {0, BufP}, Args),
         {ok, [?SUCCESS]}
@@ -311,13 +313,16 @@ wasi(<<"clock_time_get">>, _) ->
     end;
 wasi(<<"random_get">>, _) ->
     fun(Ctx, [BufP, Len]) ->
-        ok = wasm:write_memory(Ctx, BufP, crypto:strong_rand_bytes(Len)),
+        ok = write_mem(Ctx, BufP, crypto:strong_rand_bytes(Len)),
         {ok, [?SUCCESS]}
     end;
 wasi(<<"proc_exit">>, _) ->
     fun(_Ctx, [Code]) ->
         uk_vm:halt(Code),
-        receive after infinity -> ok end
+        case backend() of
+            wasmtime -> {suspend, {halt, Code}};
+            wasm -> receive after infinity -> ok end
+        end
     end;
 wasi(<<"sched_yield">>, _) ->
     fun(Ctx, []) ->
@@ -342,7 +347,7 @@ wasi(<<"poll_oneoff">>, _) ->
     fun(Ctx, [InP, OutP, N, NEventsP]) -> poll(Ctx, InP, OutP, N, NEventsP) end;
 wasi(<<"fd_prestat_get">>, _) ->
     fun(Ctx, [3, BufP]) ->
-            ok = wasm:write_memory(Ctx, BufP, <<0:32/little, 1:32/little>>),
+            ok = write_mem(Ctx, BufP, <<0:32/little, 1:32/little>>),
             {ok, [?SUCCESS]};
        (_Ctx, [_, _]) ->
             {ok, [?BADF]}
@@ -385,7 +390,7 @@ path_open(_Ctx, DirFd, _PathP, _PathLen, _OFlags, _OpenedP) when DirFd =/= 3 ->
 path_open(_Ctx, _DirFd, _PathP, _PathLen, OFlags, _OpenedP) when OFlags band 9 =/= 0 ->
     {ok, [?ROFS]};
 path_open(Ctx, _DirFd, PathP, PathLen, OFlags, OpenedP) ->
-    {ok, Path} = wasm:read_memory(Ctx, PathP, PathLen),
+    {ok, Path} = read_mem(Ctx, PathP, PathLen),
     case uk_vm:open(strip_dots(Path)) of
         {ok, _} when OFlags band 2 =/= 0 -> {ok, [?NOTDIR]};
         {ok, Fd} -> put32(Ctx, OpenedP, Fd), {ok, [?SUCCESS]};
@@ -409,7 +414,7 @@ filestat(Ctx, Fd, BufP) ->
     case Type of
         badf -> {ok, [?BADF]};
         _ ->
-            ok = wasm:write_memory(Ctx, BufP, <<0:128, Type, 0:56, 1:64/little,
+            ok = write_mem(Ctx, BufP, <<0:128, Type, 0:56, 1:64/little,
                                                 Size:64/little, 0:192>>),
             {ok, [?SUCCESS]}
     end.
@@ -422,13 +427,13 @@ poll(_Ctx, _InP, _OutP, 0, _NEventsP) ->
     {ok, [?INVAL]};
 poll(Ctx, InP, OutP, N, NEventsP) ->
     irqs(Ctx),
-    {ok, Raw} = wasm:read_memory(Ctx, InP, 48 * N),
+    {ok, Raw} = read_mem(Ctx, InP, 48 * N),
     Subs = subscriptions(Raw),
     Events = case ready(Subs) of
                  [] -> wait(Subs), irqs(Ctx), ready(Subs);
                  Now -> Now
              end,
-    ok = wasm:write_memory(Ctx, OutP, << <<(event(E))/binary>> || E <- Events >>),
+    ok = write_mem(Ctx, OutP, << <<(event(E))/binary>> || E <- Events >>),
     put32(Ctx, NEventsP, length(Events)),
     {ok, [?SUCCESS]}.
 
@@ -494,18 +499,23 @@ wait(Subs) ->
 %% next one runs; when something switches back to this task, the call returns
 %% the task that did, as Linux's `switch_to' does.
 switch_to(_Ctx, [Prev, Next, IsNew, PrevDead]) ->
-    ok = wasm_instance:commit_inflight(),
-    ok = uk_vm:switch(Prev, Next, IsNew =/= 0, PrevDead =/= 0, self()),
-    case PrevDead of
-        0 ->
-            receive
-                {uk_resume, From} ->
-                    ok = wasm_instance:refresh_inflight(),
-                    ok = uk_jit:sync(),
-                    {ok, [From]}
-            end;
-        _ ->
-            receive after infinity -> ok end
+    case backend() of
+        wasmtime ->
+            {suspend, {switch, Prev, Next, IsNew =/= 0, PrevDead =/= 0}};
+        wasm ->
+            ok = wasm_instance:commit_inflight(),
+            ok = uk_vm:switch(Prev, Next, IsNew =/= 0, PrevDead =/= 0, self()),
+            case PrevDead of
+                0 ->
+                    receive
+                        {uk_resume, From} ->
+                            ok = wasm_instance:refresh_inflight(),
+                            ok = uk_jit:sync(),
+                            {ok, [From]}
+                    end;
+                _ ->
+                    receive after infinity -> ok end
+            end
     end.
 
 %%% -------------------------------------------------------------- helpers ---
@@ -517,40 +527,41 @@ irqs(Ctx) ->
         0 -> ok;
         Bits ->
             Addr = maps:get(irq_addr, context()),
-            {ok, <<Old:32/little>>} = wasm:read_memory(Ctx, Addr, 4),
-            ok = wasm:write_memory(Ctx, Addr, <<(Old bor Bits):32/little>>)
+            {ok, <<Old:32/little>>} = read_mem(Ctx, Addr, 4),
+            ok = write_mem(Ctx, Addr, <<(Old bor Bits):32/little>>)
     end.
 
 clock_ns(0) -> os:system_time(nanosecond);
 clock_ns(_) -> erlang:monotonic_time(nanosecond) - maps:get(t0, context()).
 
 iovecs(Ctx, IovsP, N) ->
-    {ok, Raw} = wasm:read_memory(Ctx, IovsP, 8 * N),
+    {ok, Raw} = read_mem(Ctx, IovsP, 8 * N),
     [{P, L} || <<P:32/little, L:32/little>> <= Raw].
 
 gather(Ctx, IovsP, N) ->
     iolist_to_binary([B || {P, L} <- iovecs(Ctx, IovsP, N), L > 0,
-                           {ok, B} <- [wasm:read_memory(Ctx, P, L)]]).
+                           {ok, B} <- [read_mem(Ctx, P, L)]]).
 
 scatter(_Ctx, [], _) -> ok;
 scatter(_Ctx, _, <<>>) -> ok;
 scatter(Ctx, [{P, L} | Iovs], Data) ->
     N = min(L, byte_size(Data)),
     <<Chunk:N/binary, Rest/binary>> = Data,
-    ok = wasm:write_memory(Ctx, P, Chunk),
+    ok = write_mem(Ctx, P, Chunk),
     scatter(Ctx, Iovs, Rest).
 
-put32(Ctx, P, V) -> ok = wasm:write_memory(Ctx, P, <<V:32/little>>).
+put32(Ctx, P, V) -> ok = write_mem(Ctx, P, <<V:32/little>>).
 
 u32(V) -> V band 16#FFFFFFFF.
-put64(Ctx, P, V) -> ok = wasm:write_memory(Ctx, P, <<V:64/little>>).
+put64(Ctx, P, V) -> ok = write_mem(Ctx, P, <<V:64/little>>).
+
+read_mem(Ctx, Addr, Len) -> (backend()):read_memory(Ctx, Addr, Len).
+write_mem(Ctx, Addr, Data) -> (backend()):write_memory(Ctx, Addr, Data).
+mem_size(Ctx) -> (backend()):memory_size(Ctx).
+backend() -> get(uk_backend).
 
 console() -> maps:get(console, context()).
 context() -> uk_vm:context().
-
-results(#module{types = Types}, T) ->
-    #subtype{body = #functype{results = Rs}} = lists:nth(T + 1, Types),
-    Rs.
 
 %% What each device answers when it is not there, as the SDK's host does.
 absent(<<"wasm_driver_virtio_init">>) -> 0;
