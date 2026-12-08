@@ -37,10 +37,8 @@ starts, and keeps its machine and the instance in its process dictionary.
 -export([vsock_init/2, vsock_rx_len/0, vsock_recv/0, vsock_deliver/2]).
 -export([net_rx_len/0, net_recv/0, net_deliver/2]).
 -export([snapshot/3, snapshot_point/0, snapshot_taken/3, snapshot_failed/2]).
--export([kernel/1]).
+-export([kernel/1, backend/1]).
 -export([init/1, handle_call/3, handle_cast/2, handle_info/2, terminate/2]).
-
--include_lib("wasm/include/wasm.hrl").
 
 %% Bits of the kernel's IRQ word, as the JavaScript host sets them.
 -define(IRQ_CONSOLE, 2).
@@ -58,6 +56,7 @@ starts, and keeps its machine and the instance in its process dictionary.
 %% (`spawn_task/3').
 -define(TASK_HEAP_WORDS, (4 * 1024 * 1024)).
 -define(COMPILED_TASK_HEAP_WORDS, (1024 * 1024)).
+-define(MAX_FIBERS, 512).
 
 %% The options that make the machine, which a snapshot records and a
 %% restore takes back; the others (`console', `output', `owner', `compile',
@@ -67,8 +66,8 @@ starts, and keeps its machine and the instance in its process dictionary.
 %% `snapshot': the snapshot asked for and not answered yet. `vsock_dev': what
 %% the guest's vsock driver told the host when it started, which a restored
 %% kernel does not tell again.
--record(st, {inst, irq_addr, input = <<>>, waiter, files = #{}, next_fd = 4,
-             initrd = <<>>, tasks = #{}, task_pids = #{}, cols = 80, rows = 24,
+-record(st, {backend = wasm, inst, irq_addr, input = <<>>, waiter, files = #{}, next_fd = 4,
+             initrd = <<>>, tasks = #{}, task_pids = #{}, runner, cols = 80, rows = 24,
              console, owner, stderr = <<>>, t0, shared,
              vsock, vsock_rx = queue:new(), ninep, block,
              net, net_rx = queue:new(),
@@ -154,6 +153,9 @@ left(Deadline) -> max(0, Deadline - erlang:monotonic_time(millisecond)).
 -doc "Which kernel the machine runs: `linux` or `freebsd`.".
 kernel(Vm) -> gen_server:call(Vm, kernel).
 
+-doc "Which WebAssembly backend the machine runs on: `wasm` or `wasmtime`.".
+backend(Vm) -> gen_server:call(Vm, backend).
+
 %% The calls below are made from task processes, inside host functions, to
 %% the task's own machine.
 
@@ -228,7 +230,16 @@ init(Opts) ->
     end.
 
 start(Opts) ->
-    Shared = atomics:new(2, [{signed, false}]),
+    Backend = case uk_backend:resolve(Opts) of
+                  {ok, B0} -> B0;
+                  {error, WhyBackend} -> throw({stop, WhyBackend})
+              end,
+    case {Backend, maps:get(jit, Opts, false)} of
+        {wasmtime, true} -> throw({stop, {jit, unsupported_on_wasmtime}});
+        _ -> ok
+    end,
+    ok = uk_backend:ensure_started(Backend),
+    Shared = atomics:new(3, [{signed, false}]),
     Restore = restore_file(Opts),
     %% A restore runs the kernel its snapshot recorded. One that records
     %% none is older than FreeBSD here: Linux.
@@ -237,8 +248,8 @@ start(Opts) ->
              _ -> maps:get(kernel, Opts, linux)
          end,
     Profile = kernel_profile(Os),
-    %% The kernel's compiled code built ahead of time (`make unit') loads
-    %% while this process reads and instantiates the kernel, and `_start'
+    %% On `wasm', the kernel's compiled code built ahead of time (`make unit')
+    %% loads while this process reads and instantiates the kernel, and `_start'
     %% waits for it; a miss, such as no unit file, boots interpreted. Only
     %% for a kernel of ours, named by `kernel': one given by path (`module')
     %% gets no unit, which `make hot' relies on to profile without it.
@@ -250,45 +261,56 @@ start(Opts) ->
             {ok, Module} -> {Module, none};
             error ->
                 Own = uk_kernel:path(Os),
-                case Compile of
-                    true -> {Own, start_preload(unit_file(Own, Memory))};
-                    false -> {Own, none}
+                case {Backend, Compile} of
+                    {wasm, true} -> {Own, start_preload(unit_file(Own, Memory))};
+                    _ -> {Own, none}
                 end
         end,
-    Handle = case uk_kernel:load(Path) of
+    Handle = case uk_kernel:load(Backend, Path) of
                  {ok, H} -> H;
                  {error, WhyLoad} -> throw({stop, {kernel, Path, WhyLoad}})
              end,
-    %% The module cache names its entry by the SHA-256 of the file bytes.
-    %% Snapshots use that same identity.
-    {ok, #module{identity = {sha256, Kernel}} = Mod} = wasm_module_cache:get(Handle),
+    #{kernel := Kernel, customs := Customs, resumable := Resumable,
+      imports := ImportSpecs} = uk_backend:inspect(Backend, Handle),
     Machine = machine(Opts, Restore, Kernel, Profile),
-    Initrd = custom(Mod, <<"unkernel.initrd">>),
+    Initrd = custom(Customs, <<"unkernel.initrd">>),
     Cmdline = iolist_to_binary(
-                lists:join(" ", [A || A <- [custom(Mod, <<"unkernel.cmdline">>),
+                lists:join(" ", [A || A <- [custom(Customs, <<"unkernel.cmdline">>),
                                             maps:get(args, Profile),
                                             maps:get(cmdline, Machine)],
                                       A =/= <<>>])),
     ok = check_disks(Machine, Restore),
-    Disks = start_disks(Machine, Mod),
+    Disks = start_disks(Machine, Customs),
     MiB = maps:get(memory_mib, Machine),
-    {ok, Mem} = new_memory(MiB * 16, Memory),
+    {ok, Mem} = case Backend of
+                    wasm -> new_memory(MiB * 16, Memory);
+                    wasmtime -> uk_backend:new_memory(wasmtime, MiB)
+                end,
     %% A restored guest's monotonic clock goes on from where it was saved.
     T0 = erlang:monotonic_time(nanosecond) - case Restore of
                                                  none -> 0;
                                                  {_, #{monotonic_ns := Ns}} -> Ns
                                              end,
     put(uk_t0, T0),
-    Imports = uk_host:imports(Mod, #{args => [<<"vmlinux">>, Cmdline], t0 => T0}),
+    Imports = uk_host:imports(ImportSpecs, #{args => [<<"vmlinux">>, Cmdline], t0 => T0}),
     Tier = case Compile of
                true -> #{compile => true};
                false -> #{}
            end,
-    {ok, Inst} = wasm:instantiate(Handle, Imports#{{<<"env">>, <<"memory">>} => Mem},
-                                  maps:merge(limits(), Tier)),
+    {ok, Inst} =
+        case Backend of
+            wasm ->
+                wasm:instantiate(Handle, Imports#{{<<"env">>, <<"memory">>} => Mem},
+                                 maps:merge(limits(), Tier));
+            wasmtime ->
+                wasmtime:instantiate(Handle, Imports#{{<<"env">>, <<"memory">>} => Mem},
+                                     #{memory_limit => MiB * 1024 * 1024,
+                                       host_timeout => infinity,
+                                       max_fibers => ?MAX_FIBERS})
+        end,
     Unit = await_preload(Preload),
-    IrqAddr = global(Inst, <<"wasm_host_irqs">>),
-    ok = restore_memory(Inst, Restore),
+    IrqAddr = global(Backend, Inst, <<"wasm_host_irqs">>),
+    ok = restore_memory(Backend, Inst, Restore),
     Owner = maps:get(owner, Opts),
     {ok, Console} = uk_console:start_link(maps:get(console, Opts, none),
                                           #{owner => Owner, vm => self(),
@@ -332,8 +354,8 @@ start(Opts) ->
                   {ok, N} = uk_net:start_link(fun(F) -> net_deliver(Vm, F) end, NO),
                   N
           end,
-    uk_console:write(Console, banner(Inst, {MiB, Memory}, Cmdline, byte_size(Initrd), Unit, Disks,
-                                     Restore)),
+    uk_console:write(Console, banner(Backend, Inst, {MiB, Memory}, Cmdline, byte_size(Initrd),
+                                     Unit, Disks, Restore)),
     %% The terminal this node runs in, when it is one; 80 by 24 otherwise.
     {Cols, Rows} = case {io:columns(), io:rows()} of
                        {{ok, C}, {ok, R}} -> {C, R};
@@ -344,48 +366,51 @@ start(Opts) ->
                 {_, #{input := In}} -> In
             end,
     atomics:put(Shared, 1, byte_size(Input)),
-    ok = restore_irqs(Inst, IrqAddr, Restore, {Cols, Rows}, Input),
-    St = #st{inst = Inst, irq_addr = IrqAddr, initrd = Initrd,
+    ok = restore_irqs(Backend, Inst, IrqAddr, Restore, {Cols, Rows}, Input),
+    St = #st{backend = Backend, inst = Inst, irq_addr = IrqAddr, initrd = Initrd,
              console = Console, owner = Owner, t0 = T0,
              shared = Shared, cols = Cols, rows = Rows, vsock = Vsock,
              ninep = Ninep, block = case Disks of {B, _} -> B; none -> undefined end,
              net = Net, input = Input, kernel = Kernel, machine = Machine,
-             resumable = has_export(Mod, <<"kw_resume">>), vsock_dev = VsockDev,
-             os = Os},
+             resumable = Resumable, vsock_dev = VsockDev, os = Os},
     %% kwemu's JIT tier: blocks of guest code it compiles to wasm, which the
-    %% host compiles in turn (`uk_jit'). Off unless asked for.
-    {Jit, JitConf} = case maps:get(jit, Opts, false) of
-                         true ->
+    %% host compiles in turn (`uk_jit'). Only supported on `wasm'.
+    {Jit, JitConf} = case {Backend, maps:get(jit, Opts, false)} of
+                         {wasm, true} ->
                              {ok, Table} = wasm:extern(Inst, <<"__indirect_function_table">>),
                              {ok, J} = uk_jit:start_link(#{vm => self(), mem => Mem,
                                                            table => Table}),
                              {J, uk_jit:conf(J)};
-                         false ->
+                         _ ->
                              {undefined, undefined}
                      end,
     ok = forget_with(self(), Jit),
-    %% Without the instance: a put copies the whole term, also what it shares
-    %% with the module cache, the kernel's code. That was about 200 MB a
-    %% machine, in an area of 1 GiB unless `+MIscs' says otherwise, and the
-    %% node aborted when it was full, at its fifth machine. `inst_id' names
-    %% the instance in what its tasks keep (`make hot').
-    persistent_term:put({?MODULE, self()}, #{inst_id => wasm_instance:id(Inst),
-                                               irq_addr => IrqAddr,
-                                               console => Console, t0 => T0,
-                                               vsock => Vsock, disks => Disks,
-                                               net => Net, mac => ?MAC,
-                                               vsock_keep => Keep, jit => JitConf}),
+    Ctx0 = #{irq_addr => IrqAddr, console => Console, t0 => T0,
+             vsock => Vsock, disks => Disks, net => Net, mac => ?MAC,
+             vsock_keep => Keep, jit => JitConf},
+    Ctx = case Backend of
+              wasm -> Ctx0#{inst_id => wasm_instance:id(Inst)};
+              wasmtime -> Ctx0
+          end,
+    persistent_term:put({?MODULE, self()}, Ctx),
     %% A restored kernel enters at `kw_resume': its idle task, on a fresh
     %% stack, resumes the parked tasks, each on a fresh stack too.
     Entry = case Restore of
                 none -> <<"_start">>;
                 _ -> <<"kw_resume">>
             end,
-    HeapWords = case {Unit, Tier} of
-                    {ok, #{compile := true}} -> CompiledWords;
-                    _ -> ?TASK_HEAP_WORDS
-                end,
-    {_, St1} = spawn_task(St#st{heap_words = HeapWords, jit = Jit}, Entry, []),
+    St1 = case Backend of
+              wasm ->
+                  HeapWords = case {Unit, Tier} of
+                                  {ok, #{compile := true}} -> CompiledWords;
+                                  _ -> ?TASK_HEAP_WORDS
+                              end,
+                  {_, S} = spawn_task(St#st{heap_words = HeapWords, jit = Jit}, Entry, []),
+                  S;
+              wasmtime ->
+                  Runner = spawn_link(fun() -> run_wasmtime(Vm, Shared, Inst, Entry, []) end),
+                  St#st{runner = Runner}
+          end,
     {ok, St1}.
 
 handle_call({switch, Prev, Next, IsNew, PrevDead, Self}, _From, St0) ->
@@ -547,6 +572,13 @@ handle_call({snapshot_taken, _, _, _}, _From, St) ->
     {reply, continue, St};
 handle_call(kernel, _From, St) ->
     {reply, St#st.os, St};
+handle_call(backend, _From, St) ->
+    {reply, St#st.backend, St};
+handle_call(info, _From, #st{backend = wasmtime, shared = Sh} = St) ->
+    Parked = atomics:get(Sh, 3),
+    {reply, #{tasks => Parked + 1, parked => Parked,
+              input => byte_size(St#st.input), cols => St#st.cols,
+              rows => St#st.rows}, St};
 handle_call(info, _From, St) ->
     {reply, #{tasks => map_size(St#st.task_pids), parked => map_size(St#st.tasks),
               input => byte_size(St#st.input), cols => St#st.cols,
@@ -587,8 +619,18 @@ handle_cast({halt, Code}, #st{owner = Owner, stderr = E} = St) ->
     Owner ! {unkernel_exit, self(), Code, Reason},
     {stop, normal, St}.
 
-%% A task process that ends on its own has either trapped or, for `_start'
-%% and `ret_from_fork', returned, which the kernel never does.
+%% On `wasmtime', the single runner exits normally on halt or snapshot stop;
+%% on `wasm', a task process ending on its own has trapped or returned.
+handle_info({'EXIT', Pid, Why}, #st{runner = Pid, owner = Owner} = St) ->
+    case Why of
+        normal ->
+            {noreply, St#st{runner = undefined}};
+        killed ->
+            {noreply, St#st{runner = undefined}};
+        _ ->
+            Owner ! {unkernel_exit, self(), 254, {task_ended, runner, Why}},
+            {stop, normal, St#st{runner = undefined}}
+    end;
 handle_info({'EXIT', Pid, Why}, #st{task_pids = Ps, owner = Owner} = St) ->
     case maps:take(Pid, Ps) of
         {Entry, Ps1} when Why =/= killed ->
@@ -604,11 +646,14 @@ handle_info({snapshot_timeout, Ref}, #st{snapshot = #{ref := Ref} = S} = St) ->
 handle_info(_Msg, St) ->
     {noreply, St}.
 
-%% The tasks are linked to this process but do not stop with it on their
-%% own: a stop is normal, and a parked task waits for a message forever.
-terminate(_Why, #st{task_pids = Ps, console = Console, vsock = Vsock, ninep = P9,
+%% The tasks (or the wasmtime runner) are linked to this process but do not
+%% stop with it on their own on a normal stop.
+terminate(_Why, #st{backend = Backend, inst = Inst, runner = Runner, task_pids = Ps,
+                    console = Console, vsock = Vsock, ninep = P9,
                     block = Block, net = Net, jit = Jit}) ->
+    _ = [exit(Runner, kill) || is_pid(Runner)],
     _ = [exit(P, kill) || P <- maps:keys(Ps)],
+    ok = uk_backend:destroy(Backend, Inst),
     _ = [exit(P, kill) || P <- [P9, Console, Vsock, Block, Net, Jit], is_pid(P)],
     forget(self(), Jit).
 
@@ -671,11 +716,65 @@ spawn_task(#st{task_pids = Ps, shared = Shared, heap_words = Words, inst = Inst}
     {Pid, St#st{task_pids = Ps#{Pid => {Entry, Args}}}}.
 
 run_task(Vm, Shared, Inst, Entry, Args) ->
+    put(uk_backend, wasm),
     put(uk_vm, Vm),
     put(uk_shared, Shared),
     put(uk_inst, Inst),
     ok = uk_jit:sync(),
     exit({returned, wasm:call(Inst, Entry, Args, limits())}).
+
+run_wasmtime(Vm, Shared, Inst, Entry, Args) ->
+    put(uk_backend, wasmtime),
+    put(uk_vm, Vm),
+    put(uk_shared, Shared),
+    put(uk_inst, Inst),
+    dispatch_fiber(Inst, Shared, wasmtime:start_fiber(Inst, Entry, Args, #{timeout => infinity}),
+                   #{}).
+
+dispatch_fiber(Inst, Shared, {suspended, Fiber, {switch, Prev, Next, IsNew, PrevDead}}, Tasks0) ->
+    Tasks1 = case PrevDead of
+                 true ->
+                     ok = wasmtime:drop_fiber(Inst, Fiber),
+                     Tasks0;
+                 false ->
+                     case maps:find(Prev, Tasks0) of
+                         {ok, OldPrev} -> ok = wasmtime:drop_fiber(Inst, OldPrev);
+                         error -> ok
+                     end,
+                     Tasks0#{Prev => Fiber}
+             end,
+    case IsNew of
+        true ->
+            Tasks2 = case maps:take(Next, Tasks1) of
+                         {OldNext, Rest} ->
+                             ok = wasmtime:drop_fiber(Inst, OldNext),
+                             Rest;
+                         error ->
+                             Tasks1
+                     end,
+            atomics:put(Shared, 3, map_size(Tasks2)),
+            NextRes = wasmtime:start_fiber(Inst, <<"ret_from_fork">>, [Prev, Next],
+                                           #{timeout => infinity}),
+            dispatch_fiber(Inst, Shared, NextRes, Tasks2);
+        false ->
+            case maps:take(Next, Tasks1) of
+                {NextFiber, Tasks2} ->
+                    atomics:put(Shared, 3, map_size(Tasks2)),
+                    NextRes = wasmtime:resume_fiber(Inst, NextFiber, {ok, [Prev]},
+                                                    #{timeout => infinity}),
+                    dispatch_fiber(Inst, Shared, NextRes, Tasks2);
+                error ->
+                    exit({unknown_task, Next})
+            end
+    end;
+dispatch_fiber(Inst, _Shared, {suspended, Fiber, snapshot_stop}, _Tasks) ->
+    _ = wasmtime:drop_fiber(Inst, Fiber),
+    ok;
+dispatch_fiber(Inst, _Shared, {suspended, Fiber, {halt, _Code}}, _Tasks) ->
+    _ = wasmtime:drop_fiber(Inst, Fiber),
+    ok;
+dispatch_fiber(_Inst, _Shared, Other, _Tasks) ->
+    exit({returned, Other}).
 
 park(Task, Pid, #st{tasks = Ts} = St) -> St#st{tasks = Ts#{Task => Pid}}.
 
@@ -763,9 +862,9 @@ await_preload({Pid, Ref}) ->
 %% the caller's own, then the data disk, made from the kernel's template the
 %% first time. The kernel probes them once, from `_start', so they are open
 %% before it runs. `none' without any.
-start_disks(Machine, Mod) ->
+start_disks(Machine, Customs) ->
     Specs = disk_specs(Machine),
-    _ = [data_disk(P, Mod) || #{data := P} <- [Machine], P =/= none],
+    _ = [data_disk(P, Customs) || #{data := P} <- [Machine], P =/= none],
     case Specs of
         [] ->
             none;
@@ -790,8 +889,8 @@ distro_path({path, Path}) ->
 disk_spec(#{path := Path} = D) -> #{path => absolute(Path), read_only => maps:get(read_only, D, false)};
 disk_spec(Path) -> #{path => absolute(Path), read_only => false}.
 
-data_disk(Path, Mod) ->
-    case uk_block:data_disk(Path, custom(Mod, <<"unkernel.datadisk">>)) of
+data_disk(Path, Customs) ->
+    case uk_block:data_disk(Path, custom(Customs, <<"unkernel.datadisk">>)) of
         ok -> ok;
         {error, Why} -> throw({stop, {data, Path, Why}})
     end.
@@ -874,9 +973,6 @@ machine_value(_, V) -> V.
 
 absolute(Path) -> unicode:characters_to_binary(filename:absname(Path)).
 
-has_export(#module{exports = Es}, Name) ->
-    lists:keymember(Name, #export.name, Es).
-
 %% A disk the snapshot knew must be as it was: nothing wrote it since.
 check_disks(_Machine, none) ->
     ok;
@@ -906,21 +1002,21 @@ kernel_profile(Other) ->
 %% the guest may have freed and reused since: every page there that the
 %% snapshot left out, a free page, is cleared. Above it, a fresh memory is
 %% zero already.
-restore_memory(_Inst, none) ->
+restore_memory(_Backend, _Inst, none) ->
     ok;
-restore_memory(Inst, {_, #{pages := Pages}}) ->
-    _ = [ok = wasm:write_memory(Inst, Off, Bin) || {Off, Bin} <- Pages],
-    End = (image_end(Inst) + ?PAGE - 1) band bnot (?PAGE - 1),
-    _ = [zero(Inst, A, B) || {A, B} <- gaps(Pages, 0, End)],
+restore_memory(Backend, Inst, {_, #{pages := Pages}}) ->
+    _ = [ok = Backend:write_memory(Inst, Off, Bin) || {Off, Bin} <- Pages],
+    End = (image_end(Backend, Inst) + ?PAGE - 1) band bnot (?PAGE - 1),
+    _ = [zero(Backend, Inst, A, B) || {A, B} <- gaps(Pages, 0, End)],
     ok.
 
 %% Linux's linker script exports `_end'. A kernel linked without one,
 %% FreeBSD's, has wasm-ld's `__heap_base', past its data segments, which is
 %% what unkernel's own host reads then.
-image_end(Inst) ->
-    case wasm:get_global(Inst, <<"_end">>) of
+image_end(Backend, Inst) ->
+    case Backend:get_global(Inst, <<"_end">>) of
         {ok, [End]} -> End;
-        {error, _} -> global(Inst, <<"__heap_base">>)
+        {error, _} -> global(Backend, Inst, <<"__heap_base">>)
     end.
 
 gaps([{Off, Bin} | Rest], From, End) when From < End ->
@@ -930,23 +1026,23 @@ gaps(_, From, End) when From < End ->
 gaps(_, _, _) ->
     [].
 
-zero(Inst, A, B) when A < B ->
+zero(Backend, Inst, A, B) when A < B ->
     N = min(B - A, 1 bsl 20),
-    ok = wasm:write_memory(Inst, A, <<0:(N * 8)>>),
-    zero(Inst, A + N, B);
-zero(_, _, _) ->
+    ok = Backend:write_memory(Inst, A, <<0:(N * 8)>>),
+    zero(Backend, Inst, A + N, B);
+zero(_, _, _, _) ->
     ok.
 
 %% What the kernel had raised before the snapshot is gone; console input
 %% waiting, or a console of another size, is news for the restored one.
-restore_irqs(_Inst, _Addr, none, _Size, _Input) ->
+restore_irqs(_Backend, _Inst, _Addr, none, _Size, _Input) ->
     ok;
-restore_irqs(Inst, Addr, {_, #{console := Saved}}, Size, Input) ->
+restore_irqs(Backend, Inst, Addr, {_, #{console := Saved}}, Size, Input) ->
     Bits = case Saved =:= Size andalso Input =:= <<>> of
                true -> 0;
                false -> ?IRQ_CONSOLE
            end,
-    wasm:write_memory(Inst, Addr, <<Bits:32/little>>).
+    Backend:write_memory(Inst, Addr, <<Bits:32/little>>).
 
 restored_line(none) -> [];
 restored_line({File, _}) -> io_lib:format("[unkernel_beam] restored from ~ts\r\n", [File]).
@@ -954,22 +1050,22 @@ restored_line({File, _}) -> io_lib:format("[unkernel_beam] restored from ~ts\r\n
 limits() ->
     #{fuel => infinity, timeout => infinity, max_depth => 16384}.
 
-custom(#module{customs = Cs}, Name) ->
+custom(Cs, Name) ->
     case lists:keyfind(Name, 1, Cs) of
         {Name, Bytes} -> Bytes;
         false -> <<>>
     end.
 
-global(Inst, Name) ->
-    {ok, [V]} = wasm:get_global(Inst, Name),
+global(Backend, Inst, Name) ->
+    {ok, [V]} = Backend:get_global(Inst, Name),
     V.
 
 %% Linux names itself in `linux_banner'; a kernel without it, FreeBSD's,
 %% prints its own banner once it runs.
-banner(Inst, {MiB, Memory}, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
-    Banner = case wasm:get_global(Inst, <<"linux_banner">>) of
+banner(Backend, Inst, {MiB, Memory}, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
+    Banner = case Backend:get_global(Inst, <<"linux_banner">>) of
                  {ok, [Addr]} ->
-                     case wasm:read_memory(Inst, Addr, 160) of
+                     case Backend:read_memory(Inst, Addr, 160) of
                          {ok, B} ->
                              io_lib:format("[unkernel_beam] ~ts\r\n",
                                            [string:trim(hd(binary:split(B, <<0>>)))]);
@@ -979,21 +1075,25 @@ banner(Inst, {MiB, Memory}, Cmdline, InitrdBytes, Unit, Disks, Restore) ->
                  _ ->
                      []
              end,
+    TierLabel = case Backend of
+                    wasmtime -> "erlang_wasmtime, cranelift";
+                    wasm ->
+                        case Unit of
+                            ok -> "erlang_wasm, compiled";
+                            {miss, _} -> "erlang_wasm, interpreted"
+                        end
+                end,
     iolist_to_binary(
       [Banner |
       io_lib:format("[unkernel_beam] ~b MiB~s, initrd ~b KiB, "
                     "cmdline \"~ts\"\r\n"
-                    "[unkernel_beam] booting on erlang_wasm, ~ts; Ctrl-] quits\r\n",
+                    "[unkernel_beam] booting on ~ts; Ctrl-] quits\r\n",
                     [MiB,
-                     case Memory of
-                         native -> " in a native memory";
-                         words64 -> ""
+                     case {Backend, Memory} of
+                         {wasm, native} -> " in a native memory";
+                         _ -> ""
                      end,
-                     InitrdBytes div 1024, Cmdline,
-                     case Unit of
-                         ok -> "compiled";
-                         {miss, _} -> "interpreted"
-                     end])
+                     InitrdBytes div 1024, Cmdline, TierLabel])
        ++ disks_line(Disks) ++ restored_line(Restore)]).
 
 disks_line(none) ->

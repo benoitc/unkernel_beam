@@ -256,28 +256,36 @@ machines_share_the_kernel(Config) ->
 %% they do without it, it compiles blocks of its own, and the other
 %% machine's JIT stays off.
 jit_compiles_blocks_of_its_own_machine(Config) ->
-    Vm = vm(Config),
-    {ok, Jit} = unkernel_beam:boot(#{jit => true}),
-    try
-        Cmd = "head -c 65536 /dev/zero | sha256sum",
-        {ok, #{stdout := Out, exit_code := 0}} =
-            unkernel_beam:exec(Jit, "sh", ["-c", Cmd], #{timeout => timer:minutes(20)}),
-        {ok, #{stdout := Out}} = unkernel_beam:exec(Vm, "sh", ["-c", Cmd]),
-        {ok, #{stdout := Out}} = unkernel_beam:exec(Jit, "sh", ["-c", Cmd]),
-        #{compiled := Compiled, freed := Freed, live := Live, failed := 0} =
-            Stats = uk_jit:stats(Jit),
-        true = Freed > 0,
-        Live = length([Id || {{uk_jit, V, Id}, _} <- persistent_term:get(), V =:= Jit]),
-        ct:log("JIT: ~p", [Stats]),
-        true = Compiled > 0,
-        0 = map_size(uk_jit:stats(Vm))
-    after
-        unkernel_beam:stop(Jit)
+    case uk_backend:default() of
+        wasmtime ->
+            process_flag(trap_exit, true),
+            {error, {jit, unsupported_on_wasmtime}} = unkernel_beam:boot(#{jit => true}),
+            ok;
+        wasm ->
+            Vm = vm(Config),
+            {ok, Jit} = unkernel_beam:boot(#{jit => true}),
+            try
+                Cmd = "head -c 65536 /dev/zero | sha256sum",
+                {ok, #{stdout := Out, exit_code := 0}} =
+                    unkernel_beam:exec(Jit, "sh", ["-c", Cmd], #{timeout => timer:minutes(20)}),
+                {ok, #{stdout := Out}} = unkernel_beam:exec(Vm, "sh", ["-c", Cmd]),
+                {ok, #{stdout := Out}} = unkernel_beam:exec(Jit, "sh", ["-c", Cmd]),
+                #{compiled := Compiled, freed := Freed, live := Live, failed := 0} =
+                    Stats = uk_jit:stats(Jit),
+                true = Freed > 0,
+                Live = length([Id || {{uk_jit, V, Id}, _} <- persistent_term:get(), V =:= Jit]),
+                ct:log("JIT: ~p", [Stats]),
+                true = Compiled > 0,
+                0 = map_size(uk_jit:stats(Vm))
+            after
+                unkernel_beam:stop(Jit)
+            end
     end.
 
 prewarm_lifetime(Config) ->
+    Backend = uk_backend:default(),
     {ok, Holder} = unkernel_beam:prewarm(linux),
-    {ok, [{_, 1}]} = wasm_module_cache:claims(Holder),
+    1 = uk_backend:claims(Backend, Holder),
     ok = unkernel_beam:release_kernel(Holder),
     false = is_process_alive(Holder),
     Parent = self(),
@@ -305,7 +313,7 @@ a_native_guest_memory_boots_and_runs(Config) ->
             {skip, "no unit for a native memory: run make native-unit"};
         ok ->
             {ok, Holder} = unkernel_beam:prewarm(linux, native),
-            {ok, Vm} = unkernel_beam:boot(#{memory => native, output => self()}),
+            {ok, Vm} = unkernel_beam:boot(#{backend => wasm, memory => native, output => self()}),
             try
                 receive
                     {unkernel_output, Vm, Banner} ->
@@ -336,7 +344,8 @@ an_unknown_kind_of_memory_is_refused(_) ->
     Available = wasm_mem_nif:available(),
     try
         persistent_term:put({wasm_mem_nif, available}, false),
-        {error, {memory, native, unavailable}} = unkernel_beam:boot(#{memory => native})
+        {error, {memory, native, unavailable}} =
+            unkernel_beam:boot(#{backend => wasm, memory => native})
     after
         persistent_term:put({wasm_mem_nif, available}, Available)
     end,
@@ -344,11 +353,15 @@ an_unknown_kind_of_memory_is_refused(_) ->
     {error, {kernel, plan9}} = unkernel_beam:prewarm(plan9, native).
 
 interpreted_boot_reports_its_tier(_) ->
+    Want = case uk_backend:default() of
+               wasm -> <<"erlang_wasm, interpreted">>;
+               wasmtime -> <<"erlang_wasmtime, cranelift">>
+           end,
     {ok, Vm} = unkernel_beam:boot(#{compile => false, output => self()}),
     try
         receive
             {unkernel_output, Vm, Banner} ->
-                {_, _} = binary:match(Banner, <<"erlang_wasm, interpreted">>)
+                {_, _} = binary:match(Banner, Want)
         after 5000 -> ct:fail(no_banner)
         end
     after

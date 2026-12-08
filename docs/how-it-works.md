@@ -11,9 +11,43 @@ names the module that does each part and the test that checks it.
 emulator for aarch64 user programs inside it. It imports 83 functions: WASI
 for its console, clocks and initrd, and an `unkernel` interface for the
 context switch and the devices. Whoever provides those functions is the
-host. The SDK's host is JavaScript; this one is Erlang, on erlang_wasm.
+host. The SDK's host is JavaScript; this one is Erlang, running on either
+`wasm` (`erlang_wasm`, pure Erlang, default) or `wasmtime` (`erlang_wasmtime`,
+Wasmtime C API NIF).
 
-## A task is a process
+## Two backends: `wasm` and `wasmtime`
+
+Both backends share the same Erlang device stack (`uk_console`, `uk_vsock`,
+`uk_tty`, `uk_9p`, `uk_block`, `uk_net`, `uk_snapshot`) and the same host
+import implementations (`uk_host`). `uk_backend` hides the small API
+differences for loading, inspecting custom sections and imports, allocating
+linear memory, and tearing down instances.
+
+They differ in how guest code executes and how kernel tasks switch:
+
+- On **`wasm` (`erlang_wasm`)**, each kernel task is an Erlang process calling
+  into the same shared instance, and `wasm_switch_to` hands control from one
+  process to the next (see below). Everything stays in pure Erlang with BEAM
+  reduction preemption, optional ahead-of-time compiled `.unit` files, and
+  cross-instance table sharing for `uk_jit`.
+- On **`wasmtime` (`erlang_wasmtime`)**, the kernel is compiled once per node
+  with Cranelift and cached in `wasmtime_module_cache`. Each machine owns one
+  Wasmtime instance (one OS thread and one store) and one Erlang runner
+  process. Each kernel task is a cooperative Wasmtime `StoreFiber` stack on
+  that instance: `wasm_switch_to` returns `{suspend, {switch, Prev, Next,
+  IsNew, PrevDead}}` to the runner, which parks or drops the fiber
+  (`wasmtime:drop_fiber/2`) and starts (`wasmtime:start_fiber/4` on
+  `ret_from_fork`) or resumes (`wasmtime:resume_fiber/4`) the next one without
+  a gen_server round-trip or extra BEAM processes. Because Wasmtime keeps one
+  store per instance and does not share tables across stores, `jit => true` is
+  refused on `wasmtime`; the kernel and kwemu interpreter already run as
+  Cranelift-compiled native code.
+
+Because snapshots only record guest linear memory and host device state (never
+Erlang processes or Wasmtime fiber stacks), a snapshot saved on one backend
+restores cleanly on the other.
+
+## A task is a process (`wasm` backend)
 
 Under JavaScript, each kernel task runs on a stack of its own, and
 `wasm_switch_to` suspends one stack and resumes another, through JSPI.

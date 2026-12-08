@@ -87,13 +87,14 @@ priv/%.erofs: priv/unkernel.version
 	escript scripts/fetch-distro.escript $(UNKERNEL_VERSION) $*
 
 # Boots the kernel with its console on this terminal. Ctrl-] quits.
+# BACKEND=wasm (default) or wasmtime picks the WebAssembly runtime,
 # KERNEL=freebsd boots FreeBSD instead of Linux, DISTRO=alpine or debian
 # boots that distro instead of the base shell, DATA=PATH keeps its changes
 # on a data disk there, NET=1 gives the guest a network, and RESTORE=FILE
 # starts from a snapshot instead.
 run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),priv/freebsd-minimal.uzip)
 	erl -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
-	    $(if $(KERNEL),kernel=$(KERNEL)) \
+	    $(if $(BACKEND),backend=$(BACKEND)) $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
 	    $(if $(JIT),jit=$(JIT)) $(if $(MEMORY_MIB),memory_mib=$(MEMORY_MIB)) \
 	    $(if $(MEMORY),memory=$(MEMORY)) \

@@ -3,9 +3,10 @@
 [unkernel](https://github.com/pithings/unkernel) is a real Linux kernel
 compiled to one WebAssembly module, with aarch64 user programs emulated
 inside it. Its own host is JavaScript. This project boots the same
-`unkernel.wasm` on [erlang_wasm](https://github.com/benoitc/erlang_wasm), a
-WebAssembly runtime written in Erlang, with a host written in Erlang, and
-gives you the kernel's console as a terminal.
+`unkernel.wasm` from Erlang on either
+[erlang_wasm](https://github.com/benoitc/erlang_wasm) (default, pure Erlang)
+or [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime) (Wasmtime
+NIF), and gives you the kernel's console as a terminal.
 
 ```text
 [   19.520508] Run /init as init process
@@ -26,15 +27,45 @@ You need Erlang/OTP 29, rebar3, and `npm` to fetch the kernel once. No C or
 WebAssembly toolchain.
 
 ```sh
-make fetch    # downloads unkernel.wasm (13 MB) from npm, once
-make unit     # compiles the kernel's boot code ahead of time, once
-make run      # the console is this terminal; Ctrl-] quits
+make fetch                   # downloads unkernel.wasm (13 MB) from npm, once
+make unit                    # compiles the kernel's boot code for erlang_wasm, once
+make run                     # boots on erlang_wasm (default); Ctrl-] quits
+make run BACKEND=wasmtime    # boots on erlang_wasmtime (no make unit needed)
 ```
 
-`make unit` is optional and takes a few minutes and 7 GB of memory. With it
-the kernel boots on compiled code; without it, it boots interpreted. Run it
-again after you upgrade erlang_wasm: a unit fits one release, and the kernel
-boots interpreted on a unit made for another.
+`make unit` is only for the `wasm` (`erlang_wasm`) backend. It is optional and
+takes a few minutes and 7 GB of memory. With it the kernel boots on compiled
+BEAM code; without it, it boots interpreted. Run it again after you upgrade
+erlang_wasm: a unit fits one release, and the kernel boots interpreted on a
+unit made for another. On `wasmtime`, Cranelift compiles the kernel once per
+node in under a second and shares it across machines.
+
+## Choose a backend
+
+Every machine picks its WebAssembly runtime with `backend => wasm | wasmtime`
+(or `BACKEND=wasmtime`, `UNKERNEL_BACKEND=wasmtime`, or application env
+`{unkernel_beam, [{backend, wasmtime}]}`). The default is `wasm`.
+
+| | `wasm` (`erlang_wasm`) | `wasmtime` (`erlang_wasmtime`) |
+| --- | --- | --- |
+| Implementation | Pure Erlang (no Wasm NIF in the BEAM) | C NIF wrapping Wasmtime 51 (Cranelift) |
+| Isolation and scheduling | Runs as ordinary BEAM processes, preempted by reductions, no native code in the VM address space | One OS thread per instance; guest traps become Erlang error terms and schedulers never wait, but native code runs in the VM process |
+| Task switching | One Erlang process per kernel task | One Erlang runner process switching OS-level `StoreFiber` stacks |
+| Boot and runtime speed | Seconds to tens of seconds (needs `make unit` for compiled BEAM code) | ~0.1–0.2 s cold Linux/Alpine boot, near-native Cranelift execution, no `.unit` build step |
+| Memory per machine | Higher BEAM heap footprint across parked task processes | Lower BEAM memory: one shared compiled module and one linear memory |
+| kwemu guest JIT (`jit => true`) | Supported (shares kernel memory and indirect function table across instances) | Refused (`{jit, unsupported_on_wasmtime}`); the kernel and kwemu are already Cranelift-compiled native code |
+| Build requirements | Erlang/OTP and rebar3 only | Adds a C compiler and `curl` (downloads pinned Wasmtime C API once) |
+| Snapshots (`uk_snapshot`) | Portable: save on `wasm`, restore on `wasmtime` or `wasm` | Portable: save on `wasmtime`, restore on `wasm` or `wasmtime` |
+
+Pick `wasm` when you want pure-BEAM fault isolation with no native runtime in
+the node, or when testing kwemu's table-based guest JIT. Pick `wasmtime` when
+you want fast cold starts, low BEAM memory per machine, or CPU-heavy guest
+workloads (Linux/Alpine packages, Python, FreeBSD).
+
+```erlang
+{ok, Vm1} = unkernel_beam:boot(#{backend => wasm}),
+{ok, Vm2} = unkernel_beam:boot(#{backend => wasmtime, distro => alpine, net => true}).
+```
 
 To boot Alpine or Debian instead of the base shell, name it. Its image is
 fetched once from the unkernel release that goes with the kernel:
