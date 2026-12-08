@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Performance and worker sizing — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/performance.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Performance and worker sizing</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/performance.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>The goal is to let an Erlang application run ordinary Linux command-line tools
+on demand and keep serving its own requests while guests are busy. Two workloads
+put different demands on the same host. A coding agent waits for its compiler
+or test command before it can take the next step. A CI queue can trade a longer
+wait for one build for more completed builds per hour.</p><h2 id="how-long-until-the-first-result" class="section-heading"><a href="#how-long-until-the-first-result" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">How long until the first result?</span></h2><p>A useful startup measurement ends when a guest command succeeds. For an agent,
+the time until the first job produces a verified result matters more. A prepared snapshot can save boot and setup time on every job.
+Both paths below extract the same source, compile it and run its tests.</p><table><thead><tr><th style="text-align: left;">Median over three fresh Erlang nodes per path</th><th style="text-align: right;">Cold boot and provision</th><th style="text-align: right;">Restore prepared workspace</th></tr></thead><tbody><tr><td style="text-align: left;">First successful command</td><td style="text-align: right;">6.37 s</td><td style="text-align: right;">1.72 s</td></tr><tr><td style="text-align: left;">First verified build finished</td><td style="text-align: right;">96.29 s</td><td style="text-align: right;">89.51 s</td></tr></tbody></table><p>Saving the provisioned, idle guest took 182 ms once and wrote a 6.28 MiB
+snapshot. Restore still needs the matching read-only Alpine disk. The clocks
+start at the boot or restore request and exclude starting Erlang itself.
+<a href="snapshots.html">Save and restore a machine</a></p><h2 id="how-many-workers-should-share-one-node" class="section-heading"><a href="#how-many-workers-should-share-one-node" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">How many workers should share one node?</span></h2><p>Each worker below has one virtual CPU and 64 MiB of configured guest memory.
+Every worker starts a clean build at the same time. Throughput uses the median
+of three batch durations after all workers are ready. Peak RSS is the resident
+memory of the entire BEAM process, including startup. Timer delay measures how
+late an ordinary Erlang process woke beyond its requested 20 ms sleep during
+builds. The table gives the worst batch's 99th percentile.</p><table><thead><tr><th style="text-align: right;">Busy workers</th><th style="text-align: right;">Verified builds/min</th><th style="text-align: right;">Median time per build</th><th style="text-align: right;">Peak node RSS</th><th style="text-align: right;">Timer delay, p99</th></tr></thead><tbody><tr><td style="text-align: right;">1</td><td style="text-align: right;">0.65</td><td style="text-align: right;">92 s</td><td style="text-align: right;">0.66 GiB</td><td style="text-align: right;">1.06 ms</td></tr><tr><td style="text-align: right;">2</td><td style="text-align: right;">1.32</td><td style="text-align: right;">91 s</td><td style="text-align: right;">1.06 GiB</td><td style="text-align: right;">1.05 ms</td></tr><tr><td style="text-align: right;">4</td><td style="text-align: right;">2.49</td><td style="text-align: right;">96 s</td><td style="text-align: right;">1.77 GiB</td><td style="text-align: right;">1.06 ms</td></tr><tr><td style="text-align: right;">8</td><td style="text-align: right;">4.51</td><td style="text-align: right;">106 s</td><td style="text-align: right;">3.19 GiB</td><td style="text-align: right;">1.07 ms</td></tr><tr><td style="text-align: right;">10</td><td style="text-align: right;">5.23</td><td style="text-align: right;">114 s</td><td style="text-align: right;">4.23 GiB</td><td style="text-align: right;">4.16 ms</td></tr><tr><td style="text-align: right;">16</td><td style="text-align: right;">5.98</td><td style="text-align: right;">159 s</td><td style="text-align: right;">6.19 GiB</td><td style="text-align: right;">7.52 ms</td></tr><tr><td style="text-align: right;">24</td><td style="text-align: right;">5.48</td><td style="text-align: right;">260 s</td><td style="text-align: right;">8.53 GiB</td><td style="text-align: right;">7.81 ms</td></tr></tbody></table><p><strong>For this job on this host, start with ten active builds for agents and queue
+the rest.</strong> Ten delivered 87% of the highest observed throughput and finished
+the typical build 45 seconds earlier than sixteen. <strong>For a batch CI queue,
+sixteen was the best count tested.</strong> At 24, throughput fell and the median
+build took over four minutes. Host memory pressure stayed normal throughout.
+Counting how many guests fit in RAM would have missed that slowdown.</p><h2 id="how-much-memory-does-a-worker-need" class="section-heading"><a href="#how-much-memory-does-a-worker-need" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">How much memory does a worker need?</span></h2><p>The 64 MiB guest passed five consecutive clean builds with at least 52.5% of
+Linux-reported usable memory available at the busiest sample. At 32 MiB a job
+was killed. On a diagnostic repeat the guest kernel logged its out-of-memory
+killer terminating the compiler. In the single-build sizing sweep, increasing
+guest RAM from 64 MiB to 1 GiB raised peak host RSS from 718 MiB to 1,696 MiB.
+Build times were 83 and 82 seconds, respectively.</p><p>The writable workspace peaked at 11.89 MiB sampled. For this fixture, 24 MiB
+is a reasonable initial workspace allowance. Measure the actual repository's
+checkout, dependencies and outputs before assigning a quota.</p><h2 id="a-native-guest-memory" class="section-heading"><a href="#a-native-guest-memory" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">A native guest memory</span></h2><p>By default the guest's memory is held in Erlang terms, and nothing in a
+machine is native code. With <code class="inline">memory =&gt; native</code>, erlang_wasm keeps it in a
+region its optional memory library maps. Use it when your guests spend their
+time running programs, such as a package manager, a compiler or an
+interpreter: the kernel emulates their processor, and that emulator works on
+64-bit values, which the default memory makes costly.</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="0041550862-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="0041550862-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="0041550862-2">(</span><span class="p" data-group-id="0041550862-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">memory</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">native</span><span class="p" data-group-id="0041550862-3">}</span><span class="p" data-group-id="0041550862-2">)</span><span class="p">.</span></code></pre><p>From a shell, build the kernel's compiled code for that memory once, then
+ask for it:</p><pre><code class="makeup sh" translate="no"><span class="">make native-unit
+</span><span class="">make run DISTRO=alpine MEMORY=native
+</span></code></pre><p>An offline <code class="inline">apk search</code> over Alpine's package index, which is all emulated
+code, on the Mac mini, measured on erlang_wasm's <code class="inline">main</code> just before 0.20.0:</p><table><thead><tr><th style="text-align: left;"></th><th style="text-align: right;">Default memory</th><th style="text-align: right;"><code class="inline">memory =&gt; native</code></th></tr></thead><tbody><tr><td style="text-align: left;">First lookup of a boot</td><td style="text-align: right;">25.2 to 27.0 s</td><td style="text-align: right;">21.0 to 22.3 s</td></tr><tr><td style="text-align: left;">Later lookups</td><td style="text-align: right;">20.7 to 22.1 s</td><td style="text-align: right;">17.9 to 19.7 s</td></tr><tr><td style="text-align: left;">Kernel started</td><td style="text-align: right;">4.3 to 4.8 s</td><td style="text-align: right;">3.4 to 3.5 s</td></tr><tr><td style="text-align: left;">Compiled unit</td><td style="text-align: right;">14.7 MB, loads in 0.68 s</td><td style="text-align: right;">6.4 MB, loads in 0.31 s</td></tr><tr><td style="text-align: left;">Peak node memory, 512 MiB guest</td><td style="text-align: right;">1.15 to 1.17 GB</td><td style="text-align: right;">0.59 to 0.60 GB</td></tr></tbody></table><ul><li><strong>What you trade.</strong> The bounds of every access to that memory are checked
+by C code in erlang_wasm, not by Erlang. A defect there could crash the
+node, where a defect in the default memory raises in one process. Keep the
+default for guests you do not trust unless you have decided otherwise.
+<a href="https://hexdocs.pm/erlang_wasm/memory.html#a-native-memory">A native memory</a></li><li>It needs the library, which <code class="inline">rebar3 compile</code> builds when there is a C
+compiler. Without it <code class="inline">boot/1</code> answers <code class="inline">{error, {memory, native, unavailable}}</code>.</li><li>Without <code class="inline">make native-unit</code> the machine boots and runs interpreted, as any
+machine without its unit does.</li><li>It is a host option: a snapshot saved on one kind of memory restores on
+the other. <code class="inline">unkernel_beam:prewarm(linux, native)</code> keeps the kernel and its
+native unit resident between machines.</li><li>The peak memory row was measured on erlang_wasm's branch for the native
+memory, with the 329-function unit and before the runtime's last two
+changes; the others on its <code class="inline">main</code> with the 347-function unit.
+<a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md">Lookup benchmark</a></li></ul><h2 id="what-was-measured" class="section-heading"><a href="#what-was-measured" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What was measured</span></h2><p>The host was an Apple M5 Pro Mac mini with 24 GiB RAM and 15 BEAM schedulers,
+using OTP 29, erlang_wasm 0.18.1 with the optional native extension disabled,
+and the compiled unit for unkernel release <code class="inline">0.3.0-261130-3ef745b</code>. The guest
+was AArch64 Alpine. Each timed job extracted a pinned zlib 1.3.1 checkout,
+compiled 16 C translation units with TinyCC, linked the executable and ran
+upstream's example test program. All 195 builds in the concurrency sweep
+passed and produced identical executable hashes. <a rel="nofollow" href="https://github.com/madler/zlib/blob/51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf/test/example.c">Pinned zlib test</a></p><p>These figures describe active builds on a shared host with uncontrolled OS
+file caches. Network checkout, package downloads, browser tests and model
+inference were outside the timed job. For another workload, measure the first
+verified result, then increase concurrency while tracking completed jobs,
+individual latency, whole-node RSS and scheduler delay. Stop increasing the
+pool when throughput flattens or latency exceeds the application's budget.</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="embedded-linux-worker.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Use beam-linux as an embedded Linux worker
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="programs.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Run programs
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

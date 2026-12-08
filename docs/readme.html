@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>unkernel_beam — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/readme.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>unkernel_beam</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/README.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p><a rel="nofollow" href="https://github.com/pithings/unkernel">unkernel</a> is a real Linux kernel
+compiled to one WebAssembly module, with aarch64 user programs emulated
+inside it. Its own host is JavaScript. This project boots the same
+<code class="inline">unkernel.wasm</code> from Erlang on either
+<a rel="nofollow" href="https://github.com/benoitc/erlang_wasm">erlang_wasm</a> (default, pure Erlang)
+or <a rel="nofollow" href="https://github.com/benoitc/erlang-wasmtime">erlang_wasmtime</a> (Wasmtime
+NIF), and gives you the kernel's console as a terminal.</p><pre><code class="text">[   19.520508] Run /init as init process
+unkernel base shell (base-1790052c697a11d3): no distro image (no disk labelled kwroot)
+base ~ # uname -a
+Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux</code></pre><p>A running machine saved to a file, and a new one started from it
+(<a href="snapshots.html">Save and restore a machine</a>):</p><p><img src="https://github.com/benoitc/unkernel_beam/raw/main/docs/assets/snapshots.gif" alt="A machine saved, then restored: its file, its clock and its host
+directory are still there"/></p><h2 id="run-it" class="section-heading"><a href="#run-it" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run it</span></h2><p>You need Erlang/OTP 29, rebar3, and <code class="inline">npm</code> to fetch the kernel once. No C or
+WebAssembly toolchain.</p><pre><code class="makeup sh" translate="no"><span class="">make fetch                   # downloads unkernel.wasm (13 MB) from npm, once
+</span><span class="">make unit                    # compiles the kernel&#39;s boot code for erlang_wasm, once
+</span><span class="">make run                     # boots on erlang_wasm (default); Ctrl-] quits
+</span><span class="">make run BACKEND=wasmtime    # boots on erlang_wasmtime (no make unit needed)
+</span></code></pre><p><code class="inline">make unit</code> is only for the <code class="inline">wasm</code> (<code class="inline">erlang_wasm</code>) backend. It is optional and
+takes a few minutes and 7 GB of memory. With it the kernel boots on compiled
+BEAM code; without it, it boots interpreted. Run it again after you upgrade
+erlang_wasm: a unit fits one release, and the kernel boots interpreted on a
+unit made for another. On <code class="inline">wasmtime</code>, Cranelift compiles the kernel once per
+node in under a second and shares it across machines.</p><h2 id="choose-a-backend" class="section-heading"><a href="#choose-a-backend" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Choose a backend</span></h2><p>Every machine picks its WebAssembly runtime with <code class="inline">backend =&gt; wasm | wasmtime</code>
+(or <code class="inline">BACKEND=wasmtime</code>, <code class="inline">UNKERNEL_BACKEND=wasmtime</code>, or application env
+<code class="inline">{unkernel_beam, [{backend, wasmtime}]}</code>). The default is <code class="inline">wasm</code>.</p><table><thead><tr><th style="text-align: left;"></th><th style="text-align: left;"><code class="inline">wasm</code> (<code class="inline">erlang_wasm</code>)</th><th style="text-align: left;"><code class="inline">wasmtime</code> (<code class="inline">erlang_wasmtime</code>)</th></tr></thead><tbody><tr><td style="text-align: left;">Implementation</td><td style="text-align: left;">Pure Erlang (no Wasm NIF in the BEAM)</td><td style="text-align: left;">C NIF wrapping Wasmtime 51 (Cranelift)</td></tr><tr><td style="text-align: left;">Isolation and scheduling</td><td style="text-align: left;">Runs as ordinary BEAM processes, preempted by reductions, no native code in the VM address space</td><td style="text-align: left;">One OS thread per instance; guest traps become Erlang error terms and schedulers never wait, but native code runs in the VM process</td></tr><tr><td style="text-align: left;">Task switching</td><td style="text-align: left;">One Erlang process per kernel task</td><td style="text-align: left;">One Erlang runner process switching OS-level <code class="inline">StoreFiber</code> stacks</td></tr><tr><td style="text-align: left;">Boot and runtime speed</td><td style="text-align: left;">Seconds to tens of seconds (needs <code class="inline">make unit</code> for compiled BEAM code)</td><td style="text-align: left;">~0.1–0.2 s cold Linux/Alpine boot, near-native Cranelift execution, no <code class="inline">.unit</code> build step</td></tr><tr><td style="text-align: left;">Memory per machine</td><td style="text-align: left;">Higher BEAM heap footprint across parked task processes</td><td style="text-align: left;">Lower BEAM memory: one shared compiled module and one linear memory</td></tr><tr><td style="text-align: left;">kwemu guest JIT (<code class="inline">jit =&gt; true</code>)</td><td style="text-align: left;">Supported (shares kernel memory and indirect function table across instances)</td><td style="text-align: left;">Refused (<code class="inline">{jit, unsupported_on_wasmtime}</code>); the kernel and kwemu are already Cranelift-compiled native code</td></tr><tr><td style="text-align: left;">Build requirements</td><td style="text-align: left;">Erlang/OTP and rebar3 only</td><td style="text-align: left;">Adds a C compiler and <code class="inline">curl</code> (downloads pinned Wasmtime C API once)</td></tr><tr><td style="text-align: left;">Snapshots (<code class="inline">uk_snapshot</code>)</td><td style="text-align: left;">Portable: save on <code class="inline">wasm</code>, restore on <code class="inline">wasmtime</code> or <code class="inline">wasm</code></td><td style="text-align: left;">Portable: save on <code class="inline">wasmtime</code>, restore on <code class="inline">wasm</code> or <code class="inline">wasmtime</code></td></tr></tbody></table><p>Pick <code class="inline">wasm</code> when you want pure-BEAM fault isolation with no native runtime in
+the node, or when testing kwemu's table-based guest JIT. Pick <code class="inline">wasmtime</code> when
+you want fast cold starts, low BEAM memory per machine, or CPU-heavy guest
+workloads (Linux/Alpine packages, Python, FreeBSD).</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="8962413821-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm1</span><span class="p" data-group-id="8962413821-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="8962413821-2">(</span><span class="p" data-group-id="8962413821-3">#{</span><span class="ss">backend</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">wasm</span><span class="p" data-group-id="8962413821-3">}</span><span class="p" data-group-id="8962413821-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="8962413821-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm2</span><span class="p" data-group-id="8962413821-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="8962413821-5">(</span><span class="p" data-group-id="8962413821-6">#{</span><span class="ss">backend</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">wasmtime</span><span class="p">,</span><span class="w"> </span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="8962413821-6">}</span><span class="p" data-group-id="8962413821-5">)</span><span class="p">.</span></code></pre><p>To boot Alpine or Debian instead of the base shell, name it. Its image is
+fetched once from the unkernel release that goes with the kernel:</p><pre><code class="makeup sh" translate="no"><span class="">make run DISTRO=alpine                  # 4 MB; debian is 78 MB
+</span><span class="">make run DISTRO=alpine DATA=data.img    # keep its changes in data.img
+</span><span class="">make run DISTRO=alpine NET=1            # with a network: apk add works
+</span><span class="">make run DISTRO=alpine NET=1 JIT=1 MEMORY_MIB=1024  # guest JIT and 1 GiB RAM
+</span><span class="">make native-unit &amp;&amp; make run DISTRO=alpine MEMORY=native  # guest memory in erlang_wasm&#39;s native library
+</span></code></pre><p>To boot FreeBSD instead of Linux, fetch its kernel and its minimal image
+from the freebsd-unkernel project, and build its compiled code too:</p><pre><code class="makeup sh" translate="no"><span class="">make freebsd unit                      # 5 MB and 52 MB, pinned by hash
+</span><span class="">make run KERNEL=freebsd                # FreeBSD 16.0-CURRENT, arm64 programs
+</span></code></pre><p>Or put the console on a TCP port and connect from any terminal:</p><pre><code class="makeup sh" translate="no"><span class="">make tcp
+</span><span class="">socat -,raw,echo=0 TCP:127.0.0.1:2323
+</span></code></pre><p>From a shell, <code class="inline">unkernel_beam:start(#{console =&gt; stdio})</code> boots and blocks
+until the kernel stops or you quit. It also takes <code class="inline">memory_mib</code> (128 unless
+set, 512 with a distro; keep it a power of two, which erlang_wasm holds in
+one piece that compiled code reaches faster), <code class="inline">cmdline</code> for extra kernel
+arguments, <code class="inline">distro</code>, <code class="inline">disks</code> and <code class="inline">data</code> for disks, and <code class="inline">net</code> for a
+network.</p><h2 id="build-the-beam-linux-worker" class="section-heading"><a href="#build-the-beam-linux-worker" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Build the beam-linux worker</span></h2><p>Run <code class="inline">make beam-linux-worker</code> on the target OTP platform to package our
+checked-in headless kernel with its optimized unit. This writes
+<code class="inline">_build/beam-linux/beam-linux-worker.tar.gz</code>. To rebuild the portable kernel from the
+pinned Linux sources and our configuration on Linux, run <code class="inline">make beam-linux</code>.
+<a href="beam-linux-build.html">beam-linux configuration and build</a></p><p>To boot the custom kernel, send a job to the guest or start an agent over
+pipes, see <a href="embedded-linux-worker.html">Use beam-linux as an embedded Linux worker</a>.
+To install tools once and reuse them offline, <a href="alpine.html#create-a-reusable-data-image">create a Python data image</a>.
+Python and other local clients can <a href="embedded-linux-worker.html#drive-a-worker-from-python-over-the-control-socket">manage workers over a Unix-domain socket</a>.</p><h2 id="package-the-upstream-linux-kernel-for-deployment" class="section-heading"><a href="#package-the-upstream-linux-kernel-for-deployment" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Package the upstream Linux kernel for deployment</span></h2><p>Run <code class="inline">make kernel-artifact</code> to fetch the pinned kernel, build or reuse its
+optimized unit, and write <code class="inline">_build/kernel-artifacts/linux.tar.gz</code>. You can
+also download the <code class="inline">unkernel-linux-…</code> artifact from a GitHub Actions CI run
+after its Linux boot and restore tests pass.</p><p>Extract the archive and run <code class="inline">shasum -a 256 -c SHA256SUMS</code> in the extracted
+directory. Install <code class="inline">priv/unkernel.wasm</code> and <code class="inline">priv/unkernel.wasm.unit</code> together
+in the <code class="inline">unkernel_beam</code> application's <code class="inline">priv/</code> directory. The Wasm kernel is
+portable. Build the optimized unit on a platform matching the deployment's
+architecture, OTP and erlang_wasm version. <a href="getting-started.html#keep-a-linux-kernel-for-deployment">Deployment guide</a></p><p>To boot the 64 MiB Alpine configuration, follow <a href="small-linux-worker.html">A small Linux worker on the BEAM</a>.
+For agent and CI workloads, see <a href="performance.html">Performance and worker sizing</a>
+for measured startup times, host memory use and build throughput.</p><h2 id="use-it-from-erlang" class="section-heading"><a href="#use-it-from-erlang" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Use it from Erlang</span></h2><p><code class="inline">unkernel_beam</code> gives you the machine the way the JavaScript SDK's
+<code class="inline">createKernel()</code> does: you boot it, read and type at its console, run
+programs in it, open byte streams to it and share host directories with it.</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="7898016564-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="7898016564-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="7898016564-2">(</span><span class="p" data-group-id="7898016564-3">#{</span><span class="p" data-group-id="7898016564-3">}</span><span class="p" data-group-id="7898016564-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="7898016564-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7898016564-5">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Out</span><span class="p">,</span><span class="w"> </span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="7898016564-5">}</span><span class="p" data-group-id="7898016564-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="7898016564-6">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7898016564-7">[</span><span class="s">&quot;-a&quot;</span><span class="p" data-group-id="7898016564-7">]</span><span class="p" data-group-id="7898016564-6">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="7898016564-8">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/host&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/tmp/share&quot;</span><span class="p" data-group-id="7898016564-8">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="7898016564-9">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7898016564-10">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Files</span><span class="p" data-group-id="7898016564-10">}</span><span class="p" data-group-id="7898016564-9">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="7898016564-11">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ls&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7898016564-12">[</span><span class="s">&quot;/mnt/host&quot;</span><span class="p" data-group-id="7898016564-12">]</span><span class="p" data-group-id="7898016564-11">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="7898016564-13">(</span><span class="n">Vm</span><span class="p" data-group-id="7898016564-13">)</span><span class="p">.</span></code></pre><table><thead><tr><th style="text-align: left;">JavaScript SDK</th><th style="text-align: left;">Erlang</th></tr></thead><tbody><tr><td style="text-align: left;"><code class="inline">createKernel(opts)</code></td><td style="text-align: left;"><a href="unkernel_beam.html#boot/1"><code class="inline">unkernel_beam:boot/1</code></a></td></tr><tr><td style="text-align: left;"><code class="inline">vm.output</code>, <code class="inline">vm.onOutput</code></td><td style="text-align: left;"><code class="inline">subscribe/1</code>: <code class="inline">{unkernel_output, Vm, Bytes}</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.write</code>, <code class="inline">vm.resize</code></td><td style="text-align: left;"><code class="inline">write/2</code>, <code class="inline">resize/3</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.exited</code></td><td style="text-align: left;"><code class="inline">{unkernel_exit, Vm, Code, Reason}</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.exec(file, args, opts)</code></td><td style="text-align: left;"><code class="inline">exec/3,4</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.spawn(file, args, opts)</code></td><td style="text-align: left;"><code class="inline">spawn/1,4</code>, then <code class="inline">uk_tty</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.connect(port)</code></td><td style="text-align: left;"><code class="inline">connect/2,3</code>, then <code class="inline">uk_vsock</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.vsock.listen</code>, <code class="inline">vm.vsock.connect</code></td><td style="text-align: left;"><code class="inline">vsock_listen/2</code>, <code class="inline">vsock_connect/2,3</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.mount(path, nodeFs(dir))</code></td><td style="text-align: left;"><code class="inline">mount/3,4</code>, <code class="inline">unmount/2</code></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ distro, disks })</code></td><td style="text-align: left;"><code class="inline">boot/1</code> with <code class="inline">distro</code>, <code class="inline">disks</code>, <code class="inline">data</code></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ net: directBackend() })</code></td><td style="text-align: left;"><code class="inline">boot/1</code> with <code class="inline">net</code></td></tr><tr><td style="text-align: left;"><code class="inline">kernel.snapshot()</code></td><td style="text-align: left;"><code class="inline">snapshot/2,3</code></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ restore })</code></td><td style="text-align: left;"><code class="inline">boot/1</code> with <code class="inline">restore</code></td></tr></tbody></table><p>The guides go through each one:</p><ul><li><a href="getting-started.html">Getting started</a>: boot a machine from an Erlang
+shell and run a first program.</li><li><a href="programs.html">Run programs</a>: <code class="inline">exec</code>, and programs on a pty or pipes.</li><li><a href="vsock.html">Talk over vsock</a>: byte streams to guest programs, and to
+TCP ports in the guest.</li><li><a href="sharing-files.html">Share files</a>: a host directory in the guest, over
+9p.</li><li><a href="distros.html">Boot a distro</a>: Alpine or Debian, and a data disk that
+keeps their changes.</li><li><a href="alpine.html">Use Alpine</a>: its programs, <code class="inline">apk</code> packages that last
+from one boot to the next, and host files.</li><li><a href="network.html">Use the network</a>: DHCP, DNS, TCP and UDP through the
+node's sockets.</li><li><a href="freebsd.html">Boot FreeBSD</a>: the FreeBSD kernel of freebsd-unkernel,
+its minimal image and a data disk.</li><li><a href="snapshots.html">Save and restore a machine</a>: a running machine to a
+file, and new machines from it in a few seconds.</li><li><a href="how-it-works.html">How it works</a>: the host, module by module.</li></ul><p><code class="inline">rebar3 ex_doc</code> builds them with the API reference into <code class="inline">doc/</code>.</p><h2 id="what-to-expect" class="section-heading"><a href="#what-to-expect" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What to expect</span></h2><p>It is slow, and it is Linux. A boot is the time from <code class="inline">boot/1</code> (or <code class="inline">make run</code>)
+to the base system's shell prompt. It has two parts: the kernel starts in a
+few seconds, then the base system's init scripts run, and every program they
+start is aarch64 code that the kernel emulates. Programs you run with
+<code class="inline">exec/3</code> wait for the boot, because the guest's terminal server starts once
+the init scripts are done.</p><p>Measured on an idle Apple M5 Pro with OTP 29.1.3, erlang_wasm 0.16.0 and the
+kernel of unkernel 0.3.0, three boots of each, from <code class="inline">boot/1</code>:</p><table><thead><tr><th style="text-align: left;">step</th><th style="text-align: right;">compiled (<code class="inline">make unit</code>)</th><th style="text-align: right;">interpreted</th></tr></thead><tbody><tr><td style="text-align: left;">the kernel reaches <code class="inline">/init</code></td><td style="text-align: right;">1.6 to 2.4 s</td><td style="text-align: right;">2.1 to 2.4 s</td></tr><tr><td style="text-align: left;">the shell prompt</td><td style="text-align: right;">3.1 to 4.1 s</td><td style="text-align: right;">23.5 to 25.6 s</td></tr><tr><td style="text-align: left;">the first <code class="inline">exec/3</code> answers</td><td style="text-align: right;">4.2 to 5.1 s</td><td style="text-align: right;">25.3 to 27.4 s</td></tr><tr><td style="text-align: left;">each <code class="inline">exec/3</code> after that</td><td style="text-align: right;">34 to 39 ms</td><td style="text-align: right;">0.37 to 0.41 s</td></tr><tr><td style="text-align: left;">a guest program connects to <code class="inline">vsock_listen/2</code> and sends a line</td><td style="text-align: right;">61 to 68 ms</td><td style="text-align: right;">0.71 to 0.82 s</td></tr><tr><td style="text-align: left;"><code class="inline">connect/2</code> to a guest <code class="inline">nc -l</code>, one line each way</td><td style="text-align: right;">0.78 s</td><td style="text-align: right;">1.5 to 1.7 s</td></tr><tr><td style="text-align: left;"><code class="inline">mount/3</code>, until the guest has mounted the directory</td><td style="text-align: right;">44 to 59 ms</td><td style="text-align: right;">0.34 to 0.38 s</td></tr><tr><td style="text-align: left;">the node's memory</td><td style="text-align: right;">about 1.9 GiB</td><td style="text-align: right;">about 2.2 GiB</td></tr></tbody></table><p>The compiled code, which <code class="inline">boot/1</code> loads before the kernel starts, is what
+<code class="inline">make unit</code> builds from the 347 functions a boot to the prompt and a package
+lookup spend their time in (<code class="inline">priv/unkernel.hot</code>), nearly all of it in the kernel's aarch64
+emulator; every other function runs interpreted. <code class="inline">make hot</code> finds them again, by
+profiling boots, when the kernel changes. A compiled boot reaches the
+prompt in about 2.9 s, and the node then takes about 575 MiB. With
+erlang_wasm 0.17.0, and the kernel's code outside its module cache, it took
+3.2 s to 3.9 s and about 985 MiB, in six boots of each interleaved on the
+M5 Pro, at a load of about 3.</p><p>A machine restored from a snapshot (<code class="inline">boot/1</code> with <code class="inline">restore</code>) skips the
+kernel's start and the base system's. Its first program answered 1.9 s
+after <code class="inline">boot/1</code>, against 5.2 s for a boot, and 2.4 s against 10.2 s for
+Alpine: medians of four interleaved runs on the M4 Pro, each in a fresh
+node, at a load of 6 to 13 (<a href="snapshots.html">Save and restore a
+machine</a>).</p><p>A node runs several machines side by side, each one keeping one core busy
+at most, and the machines running one kernel share its code. On the M5 Pro
+at a load of about 3, with the compiled code, three machines booted at
+once answered their first program 3.7 s to 4.4 s after <code class="inline">boot/1</code>, against
+3.7 s for one booted alone, and the node used about 1.55 GB. <code class="inline">sha256sum</code>
+of 256 KiB took 5.8 s to 6 s on each of the three at once, against 5.6 s
+to 5.9 s on one. Eight machines took about 3.8 GB of the node.</p><p>Expect a slower machine to take longer. With the compiled code, the boot
+suite, which boots seven machines and runs sixteen checks, takes 77 s on a
+GitHub-hosted runner (<code class="inline">ubuntu-latest</code>), against 33 s on the M4 Pro at a
+load of about 7. Building the compiled code takes 5 min 56 s on the
+runner, which CI keeps until the kernel, its hot functions, erlang_wasm or
+OTP change.</p><p>The kernel runs as WebAssembly on an interpreter written in Erlang, and every
+user program is aarch64 code that the kernel's own emulator runs on top of
+that. A profile of an interpreted boot from <code class="inline">/init</code> to the prompt, on the
+kernel of unkernel 0.2.0, put 93% of the guest's time in that emulator's
+run loop (<code class="inline">kw_run</code>), and under 2% in the kernel's own code. On the Erlang
+side most of the rest was garbage collection: the interpreter allocated
+about 1.2 GB a second.</p><h2 id="what-the-machine-has" class="section-heading"><a href="#what-the-machine-has" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What the machine has</span></h2><p>The base system that ships inside <code class="inline">unkernel.wasm</code>: busybox in an initramfs,
+one CPU, 128 MiB of memory, a console, vsock, and the host directories you
+share over 9p. With <code class="inline">distro</code> it boots Alpine or Debian instead, from a
+read-only disk image under an overlay root, whose changes go to a data disk
+or to memory. With <code class="inline">kernel =&gt; freebsd</code> it boots FreeBSD instead of Linux, on
+its own minimal image (<a href="freebsd.html">Boot FreeBSD</a>). With <code class="inline">net</code> it has a network, which reaches what the Erlang
+node reaches. Nothing else is attached: no display, input, sound, shared
+memory, serial ports, USB, Bluetooth or camera, each of which the kernel
+reports as absent at boot. The emulator's JIT is off unless you boot with
+<code class="inline">jit =&gt; true</code>. It turns the blocks of a program that run often into small
+wasm modules for the host to compile, which erlang_wasm runs
+compiled. At startup the guest JIT probes fixed-width SIMD once per machine.
+A successful probe lets kwemu emit Wasm vector instructions for guest code.
+With the compiled code, on the M5 Pro at a load of about 3,
+<code class="inline">seq 20000 | sort -r</code> took about 41 s with the JIT against 50 s without,
+and <code class="inline">sha256sum</code> of 1 MiB 3.9 s against 20 s.</p><p>The compiled tier is on by default (<code class="inline">compile =&gt; true</code>), but on its own it
+compiles nothing here: it compiles once enough calls into the module have
+returned, and the kernel's calls never return. What it runs is the code
+<code class="inline">make unit</code> built ahead of time, which <code class="inline">boot/1</code> loads before the kernel
+starts.</p><h2 id="test-it" class="section-heading"><a href="#test-it" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Test it</span></h2><pre><code class="makeup sh" translate="no"><span class="">rebar3 ct                                           # no kernel needed, seconds
+</span><span class="">UNKERNEL_BOOT=1 rebar3 ct --suite uk_boot_SUITE     # boots the kernel, minutes
+</span><span class="">UNKERNEL_BOOT=1 rebar3 ct --suite uk_restore_SUITE  # saves it and restores it
+</span><span class="">UNKERNEL_DISTRO=1 rebar3 ct --suite uk_distro_SUITE # boots Alpine, minutes
+</span><span class="">UNKERNEL_FREEBSD=1 rebar3 ct --suite uk_freebsd_SUITE # boots FreeBSD, with make freebsd unit
+</span></code></pre><p>The first run plays the guest's side of vsock, kwtty, 9p and the network
+in the test itself, and works the disk server and the snapshot file on
+scratch files. The second boots the kernel and drives it through the API,
+network included. The third saves a booted machine, going on and
+stopping, and restores each save. The fourth boots Alpine on a data disk,
+then again on the same disk, then from a snapshot; it needs <code class="inline">make alpine</code>.
+The fifth boots FreeBSD on a data disk, saves it and restores it, then
+boots it again with the network; it needs <code class="inline">make freebsd</code> and its unit. CI
+runs all five.</p><h2 id="license" class="section-heading"><a href="#license" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">License</span></h2><p>2026 (c) Benoît Chesneau. The host is Apache-2.0; see
+<a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/LICENSE">LICENSE</a> and
+<a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/NOTICE">NOTICE</a>.</p><p><code class="inline">unkernel.wasm</code> is not in this repository: <code class="inline">make fetch</code> downloads it from the
+unkernel npm package. It is unkernel's build, 2026 (c) Pooya Parsa, and
+carries Linux and BusyBox (GPL-2.0) and unkernel's own code
+(GPL-2.0-or-later). The host speaks the same protocols as unkernel's
+JavaScript SDK, which is MIT; no SDK code is copied here.</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="getting-started.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Getting started
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

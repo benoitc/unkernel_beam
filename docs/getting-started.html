@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Getting started — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/getting-started.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Getting started</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/getting-started.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page takes you from nothing to a Linux machine you drive from an
+Erlang shell: you boot it, run a program in it, share a directory with it
+and stop it. Read it first; the other guides go deeper into each part.</p><h2 id="what-you-need" class="section-heading"><a href="#what-you-need" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What you need</span></h2><p>Erlang/OTP 29, rebar3, and <code class="inline">npm</code> to fetch the kernel once. No C or
+WebAssembly toolchain.</p><pre><code class="makeup sh" translate="no"><span class="">git clone https://github.com/benoitc/unkernel_beam
+</span><span class="">cd unkernel_beam
+</span><span class="">make fetch    # downloads unkernel.wasm (13 MB) from npm, once
+</span><span class="">make shell    # compiles, then an Erlang shell with everything loaded
+</span></code></pre><h2 id="boot-a-machine" class="section-heading"><a href="#boot-a-machine" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Boot a machine</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">1&gt; </span><span class="p" data-group-id="8028615860-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="8028615860-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="8028615860-2">(</span><span class="p" data-group-id="8028615860-3">#{</span><span class="p" data-group-id="8028615860-3">}</span><span class="p" data-group-id="8028615860-2">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="8028615860-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="o">&lt;</span><span class="mf">0.139</span><span class="p">.</span><span class="mi">0</span><span class="o">&gt;</span><span class="p" data-group-id="8028615860-4">}</span></code></pre><p><code class="inline">boot/1</code> returns once the kernel has started; it keeps booting in the
+background. The machine is linked to your shell.</p><h2 id="run-a-program" class="section-heading"><a href="#run-a-program" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run a program</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">2&gt; </span><span class="p" data-group-id="8206209563-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8206209563-2">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Uname</span><span class="p" data-group-id="8206209563-2">}</span><span class="p" data-group-id="8206209563-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="8206209563-3">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8206209563-4">[</span><span class="s">&quot;-a&quot;</span><span class="p" data-group-id="8206209563-4">]</span><span class="p" data-group-id="8206209563-3">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="8206209563-5">{</span><span class="ss">ok</span><span class="p">,</span><span class="p" data-group-id="8206209563-6">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w">
+          </span><span class="p" data-group-id="8206209563-7">&lt;&lt;</span><span class="s">&quot;Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="8206209563-7">&gt;&gt;</span><span class="p">,</span><span class="w">
+      </span><span class="ss">stderr</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="8206209563-8">&lt;&lt;</span><span class="p" data-group-id="8206209563-8">&gt;&gt;</span><span class="p">,</span><span class="ss">signal</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">undefined</span><span class="p">,</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="8206209563-6">}</span><span class="p" data-group-id="8206209563-5">}</span><span class="w">
+</span><span class="gp unselectable">3&gt; </span><span class="nc">io</span><span class="p">:</span><span class="nf">put_chars</span><span class="p" data-group-id="8206209563-9">(</span><span class="n">Uname</span><span class="p" data-group-id="8206209563-9">)</span><span class="p">.</span><span class="w">
+</span><span class="n">Linux</span><span class="w"> </span><span class="ss">unkernel</span><span class="w"> </span><span class="mf">7.3</span><span class="p">.</span><span class="mi">4</span><span class="o">+</span><span class="w"> </span><span class="p">#</span><span class="mi">61333373</span><span class="ss">f687</span><span class="w"> </span><span class="n">Tue</span><span class="w"> </span><span class="n">Nov</span><span class="w"> </span><span class="mi">24</span><span class="w"> </span><span class="mi">17</span><span class="p">:</span><span class="mi">43</span><span class="p">:</span><span class="mi">08</span><span class="w"> </span><span class="n">UTC</span><span class="w"> </span><span class="mi">2026</span><span class="w"> </span><span class="ss">aarch64</span><span class="w"> </span><span class="n">Linux</span><span class="w">
+</span><span class="ss">ok</span></code></pre><p>The first program waits for the base system to boot: about 40 seconds on
+an Apple M4 Pro, longer on a slower machine;
+the shell says the command is taking a long time, which is expected. After
+that, each program takes a few seconds.</p><h2 id="share-a-directory" class="section-heading"><a href="#share-a-directory" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Share a directory</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">4&gt; </span><span class="nc">file</span><span class="p">:</span><span class="nf">make_dir</span><span class="p" data-group-id="0728118896-1">(</span><span class="s">&quot;/tmp/share&quot;</span><span class="p" data-group-id="0728118896-1">)</span><span class="p">,</span><span class="w"> </span><span class="nc">file</span><span class="p">:</span><span class="nf">write_file</span><span class="p" data-group-id="0728118896-2">(</span><span class="s">&quot;/tmp/share/hello.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0728118896-3">&lt;&lt;</span><span class="s">&quot;hello from the host</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="0728118896-3">&gt;&gt;</span><span class="p" data-group-id="0728118896-2">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w">
+</span><span class="gp unselectable">5&gt; </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="0728118896-4">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/host&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/tmp/share&quot;</span><span class="p" data-group-id="0728118896-4">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w">
+</span><span class="gp unselectable">6&gt; </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="0728118896-5">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;cat&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0728118896-6">[</span><span class="s">&quot;/mnt/host/hello.txt&quot;</span><span class="p" data-group-id="0728118896-6">]</span><span class="p" data-group-id="0728118896-5">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="0728118896-7">{</span><span class="ss">ok</span><span class="p">,</span><span class="p" data-group-id="0728118896-8">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="0728118896-9">&lt;&lt;</span><span class="s">&quot;hello from the host</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="0728118896-9">&gt;&gt;</span><span class="p">,</span><span class="ss">stderr</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="0728118896-10">&lt;&lt;</span><span class="p" data-group-id="0728118896-10">&gt;&gt;</span><span class="p">,</span><span class="w">
+      </span><span class="ss">signal</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">undefined</span><span class="p">,</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="0728118896-8">}</span><span class="p" data-group-id="0728118896-7">}</span><span class="w">
+</span><span class="gp unselectable">7&gt; </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="0728118896-11">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0728118896-12">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;echo from the guest &gt; /mnt/host/guest.txt&quot;</span><span class="p" data-group-id="0728118896-12">]</span><span class="p" data-group-id="0728118896-11">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="0728118896-13">{</span><span class="ss">ok</span><span class="p">,</span><span class="p" data-group-id="0728118896-14">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="0728118896-15">&lt;&lt;</span><span class="p" data-group-id="0728118896-15">&gt;&gt;</span><span class="p">,</span><span class="ss">stderr</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="0728118896-16">&lt;&lt;</span><span class="p" data-group-id="0728118896-16">&gt;&gt;</span><span class="p">,</span><span class="ss">signal</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">undefined</span><span class="p">,</span><span class="w">
+      </span><span class="ss">exit_code</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="0728118896-14">}</span><span class="p" data-group-id="0728118896-13">}</span><span class="w">
+</span><span class="gp unselectable">8&gt; </span><span class="nc">file</span><span class="p">:</span><span class="nf">read_file</span><span class="p" data-group-id="0728118896-17">(</span><span class="s">&quot;/tmp/share/guest.txt&quot;</span><span class="p" data-group-id="0728118896-17">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="0728118896-18">{</span><span class="ss">ok</span><span class="p">,</span><span class="p" data-group-id="0728118896-19">&lt;&lt;</span><span class="s">&quot;from the guest</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="0728118896-19">&gt;&gt;</span><span class="p" data-group-id="0728118896-18">}</span></code></pre><h2 id="talk-to-a-shell-on-a-pty" class="section-heading"><a href="#talk-to-a-shell-on-a-pty" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Talk to a shell on a pty</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">9&gt; </span><span class="p" data-group-id="1403535807-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Sh</span><span class="p" data-group-id="1403535807-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="1403535807-2">(</span><span class="n">Vm</span><span class="p" data-group-id="1403535807-2">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="1403535807-3">{</span><span class="ss">ok</span><span class="p">,</span><span class="o">&lt;</span><span class="mf">0.236</span><span class="p">.</span><span class="mi">0</span><span class="o">&gt;</span><span class="p" data-group-id="1403535807-3">}</span><span class="w">
+</span><span class="gp unselectable">10&gt; </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="1403535807-4">(</span><span class="n">Sh</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1403535807-5">&lt;&lt;</span><span class="s">&quot;echo $((6*7)); exit</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1403535807-5">&gt;&gt;</span><span class="p" data-group-id="1403535807-4">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w">
+</span><span class="gp unselectable">11&gt; </span><span class="nf">flush</span><span class="p" data-group-id="1403535807-6">(</span><span class="p" data-group-id="1403535807-6">)</span><span class="p">.</span><span class="w">
+</span><span class="n">Shell</span><span class="w"> </span><span class="ss">got</span><span class="w"> </span><span class="p" data-group-id="1403535807-7">{</span><span class="ss">unkernel_tty</span><span class="p">,</span><span class="o">&lt;</span><span class="mf">0.236</span><span class="p">.</span><span class="mi">0</span><span class="o">&gt;</span><span class="p">,</span><span class="p" data-group-id="1403535807-8">{</span><span class="ss">output</span><span class="p">,</span><span class="p" data-group-id="1403535807-9">&lt;&lt;</span><span class="s">&quot;echo $((6*7)); exit</span><span class="se">\r</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1403535807-9">&gt;&gt;</span><span class="p" data-group-id="1403535807-8">}</span><span class="p" data-group-id="1403535807-7">}</span><span class="w">
+</span><span class="p">.</span><span class="p">.</span><span class="p">.</span><span class="w">
+</span><span class="n">Shell</span><span class="w"> </span><span class="ss">got</span><span class="w"> </span><span class="p" data-group-id="1403535807-10">{</span><span class="ss">unkernel_tty</span><span class="p">,</span><span class="o">&lt;</span><span class="mf">0.236</span><span class="p">.</span><span class="mi">0</span><span class="o">&gt;</span><span class="p">,</span><span class="p" data-group-id="1403535807-11">{</span><span class="ss">output</span><span class="p">,</span><span class="p" data-group-id="1403535807-12">&lt;&lt;</span><span class="s">&quot;42</span><span class="se">\r</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1403535807-12">&gt;&gt;</span><span class="p" data-group-id="1403535807-11">}</span><span class="p" data-group-id="1403535807-10">}</span><span class="w">
+</span><span class="n">Shell</span><span class="w"> </span><span class="ss">got</span><span class="w"> </span><span class="p" data-group-id="1403535807-13">{</span><span class="ss">unkernel_tty</span><span class="p">,</span><span class="o">&lt;</span><span class="mf">0.236</span><span class="p">.</span><span class="mi">0</span><span class="o">&gt;</span><span class="p">,</span><span class="p" data-group-id="1403535807-14">{</span><span class="nb">exit</span><span class="p">,</span><span class="mi">0</span><span class="p" data-group-id="1403535807-14">}</span><span class="p" data-group-id="1403535807-13">}</span><span class="w">
+</span><span class="ss">ok</span></code></pre><p>The shell echoes what you typed, prints <code class="inline">42</code> and exits; the session ends
+with its exit status.</p><h2 id="watch-and-type-at-the-console" class="section-heading"><a href="#watch-and-type-at-the-console" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Watch and type at the console</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">12&gt; </span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">subscribe</span><span class="p" data-group-id="5764621246-1">(</span><span class="n">Vm</span><span class="p" data-group-id="5764621246-1">)</span><span class="p">.</span><span class="w">
+</span><span class="gp unselectable">13&gt; </span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="5764621246-2">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5764621246-3">&lt;&lt;</span><span class="s">&quot;ls /</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="5764621246-3">&gt;&gt;</span><span class="p" data-group-id="5764621246-2">)</span><span class="p">.</span><span class="w">
+</span><span class="gp unselectable">14&gt; </span><span class="nf">flush</span><span class="p" data-group-id="5764621246-4">(</span><span class="p" data-group-id="5764621246-4">)</span><span class="p">.</span></code></pre><p>You get everything the console printed since boot first, then what comes,
+as <code class="inline">{unkernel_output, Vm, Bytes}</code>.</p><h2 id="run-several-machines" class="section-heading"><a href="#run-several-machines" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run several machines</span></h2><p>Call <code class="inline">boot/1</code> again for another machine. Each one has its own memory,
+disks, console and network, and they run at the same time:</p><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">15&gt; </span><span class="p" data-group-id="2613464038-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm2</span><span class="p" data-group-id="2613464038-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="2613464038-2">(</span><span class="p" data-group-id="2613464038-3">#{</span><span class="p" data-group-id="2613464038-3">}</span><span class="p" data-group-id="2613464038-2">)</span><span class="p">.</span><span class="w">
+</span><span class="gp unselectable">16&gt; </span><span class="p" data-group-id="2613464038-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2613464038-5">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="2613464038-6">&lt;&lt;</span><span class="s">&quot;Linux</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="2613464038-6">&gt;&gt;</span><span class="p" data-group-id="2613464038-5">}</span><span class="p" data-group-id="2613464038-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="2613464038-7">(</span><span class="n">Vm2</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2613464038-8">[</span><span class="s">&quot;-s&quot;</span><span class="p" data-group-id="2613464038-8">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2613464038-9">#{</span><span class="ss">timeout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">600000</span><span class="p" data-group-id="2613464038-9">}</span><span class="p" data-group-id="2613464038-7">)</span><span class="p">.</span><span class="w">
+</span><span class="gp unselectable">17&gt; </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="2613464038-10">(</span><span class="n">Vm2</span><span class="p" data-group-id="2613464038-10">)</span><span class="p">.</span></code></pre><p>A machine runs one task at a time, so it keeps at most one core busy.
+The machines running one kernel share its code, which the node loads once.
+Each machine adds about 450 MB to the node with the kernel's compiled code
+(<code class="inline">make unit</code>), and about 1.2 GB without. Give each machine its own data disk and
+its own console port: two machines writing to one disk break its file
+system.</p><h2 id="stop" class="section-heading"><a href="#stop" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Stop</span></h2><pre><code class="makeup erlang" translate="no"><span class="gp unselectable">18&gt; </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="4365724886-1">(</span><span class="n">Vm</span><span class="p" data-group-id="4365724886-1">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span></code></pre><h2 id="the-console-as-a-terminal" class="section-heading"><a href="#the-console-as-a-terminal" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The console as a terminal</span></h2><p>To use the guest's shell directly instead, boot with the console on your
+terminal (Ctrl-] quits):</p><pre><code class="makeup sh" translate="no"><span class="">make run
+</span></code></pre><h2 id="next" class="section-heading"><a href="#next" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Next</span></h2><ul><li><a href="programs.html">Run programs</a>: input, environment, programs on a pty.</li><li><a href="vsock.html">Talk over vsock</a>: byte streams to guest programs and TCP ports.</li><li><a href="sharing-files.html">Share files</a>: read-only mounts and what the guest can
+reach.</li></ul><h2 id="keep-a-linux-kernel-for-deployment" class="section-heading"><a href="#keep-a-linux-kernel-for-deployment" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Keep a Linux kernel for deployment</span></h2><p>Run <code class="inline">make kernel-artifact</code> on the target platform with the OTP version used
+by the application. This fetches the pinned upstream kernel, compiles the hot
+functions with the runtime from <code class="inline">rebar.lock</code>, checks that the unit belongs to
+this kernel and loads successfully, and writes
+<code class="inline">_build/kernel-artifacts/linux.tar.gz</code>. Set <code class="inline">KERNEL_ARTIFACT</code> on the make
+command line to keep the archive at another path. The Linux boot CI job
+uploads this archive after its boot and restore tests pass.</p><p>Extract the archive into a staging directory and verify it there with
+<code class="inline">shasum -a 256 -c SHA256SUMS</code>. Install the files under its <code class="inline">priv/</code> into
+the application's <code class="inline">priv/</code> at release assembly time. The runtime reads
+<code class="inline">unkernel.wasm</code> and <code class="inline">unkernel.wasm.unit</code> there. The kernel Wasm is portable.
+Generate the compiled unit for each target runtime, OTP and architecture.
+For an Alpine worker, <code class="inline">make alpine</code> also fetches the pinned Alpine disk.
+Prepared snapshots need that same disk available when restored.</p><p>Upstream's release workflow builds Linux and kwemu from source, bundles
+the initramfs and publishes the kernel used by <code class="inline">make fetch</code>. The Makefile
+pins that release. A change to the kernel pin also needs a matching hot
+function list from <code class="inline">make hot</code>. <a rel="nofollow" href="https://github.com/pithings/unkernel/blob/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56/.github/workflows/release.yml">Upstream source build</a></p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="readme.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+unkernel_beam
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="small-linux-worker.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+A small Linux worker on the BEAM
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

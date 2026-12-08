@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>uk_vm — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/uk_vm.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">uk_vm</span> 
+      <small class="app-vsn" translate="no">(unkernel_beam v0.1.0)</small>
+
+    </h1>
+
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>One unkernel machine: the kernel's instance, and everything the host keeps
+for it between calls.</p><p>The kernel runs each of its tasks on a stack of its own. Under JavaScript
+that is JSPI: <code class="inline">wasm_switch_to</code> suspends one stack and resumes another. Here a
+task is an Erlang process calling into the same instance, and a switch hands
+control from one process to the next, so exactly one of them runs wasm at a
+time. The instance's mutable state, its globals and tables, travels with the
+switch: the process that parks commits it (<a href="https://hexdocs.pm/wasm/wasm_instance.html#commit_inflight/0"><code class="inline">wasm_instance:commit_inflight/0</code></a>)
+and the one that resumes reads it back (<a href="https://hexdocs.pm/wasm/wasm_instance.html#refresh_inflight/0"><code class="inline">wasm_instance:refresh_inflight/0</code></a>),
+which is how erlang_wasm runs cooperative component threads.</p><p>This process builds the instance and owns it, so a task process may stop
+without taking the machine down. It never calls into wasm itself: it holds
+what more than one task process needs, the console input, the files the WASI
+host offers, the packets queued for the guest's vsock device, which process
+each parked task is waiting in, and the idle task to wake when input or a
+packet arrives. It starts the console (<code class="inline">uk_console</code>) and the host's end of
+vsock (<code class="inline">uk_vsock</code>), and they stop with it.</p><p>A node runs as many machines as its memory holds, each a <code class="inline">uk_vm</code> process
+of its own. The kernel's code is loaded once for the node, in erlang_wasm's
+module cache (<a href="https://hexdocs.pm/wasm/wasm.html#load/1"><code class="inline">wasm:load/1</code></a>), and every machine running that kernel
+instantiates it from there. A task gets its machine's instance when it
+starts, and keeps its machine and the instance in its process dictionary.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#backend/1" data-no-tooltip="" translate="no">backend(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Which WebAssembly backend the machine runs on: <code class="inline">wasm</code> or <code class="inline">wasmtime</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#close/1" data-no-tooltip="" translate="no">close(Fd)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#console/1" data-no-tooltip="" translate="no">console(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The console process, to subscribe to.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#console_size/3" data-no-tooltip="" translate="no">console_size(Vm, Cols, Rows)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#context/0" data-no-tooltip="" translate="no">context()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What the host functions read without a message: the devices' processes, the
+clock's origin. A reference into <code class="inline">persistent_term</code>, never a copy.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#context/1" data-no-tooltip="" translate="no">context(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Machine <code class="inline">Vm</code>'s context, as <a href="#context/0"><code class="inline">context/0</code></a> gives it to its tasks.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#file_size/1" data-no-tooltip="" translate="no">file_size(Fd)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#halt/1" data-no-tooltip="" translate="no">halt(Code)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_call/3" data-no-tooltip="" translate="no">handle_call/3</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_cast/2" data-no-tooltip="" translate="no">handle_cast/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_info/2" data-no-tooltip="" translate="no">handle_info/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#idle/1" data-no-tooltip="" translate="no">idle(Self)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#info/0" data-no-tooltip="" translate="no">info()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#info/1" data-no-tooltip="" translate="no">info(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>How many tasks the machine has and how many are parked, its console's input and size.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#init/1" data-no-tooltip="" translate="no">init(Opts)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#input/2" data-no-tooltip="" translate="no">input(Vm, Bytes)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Bytes typed at the console.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#instance/0" data-no-tooltip="" translate="no">instance()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The kernel's instance, in a task of the machine.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#kernel/1" data-no-tooltip="" translate="no">kernel(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Which kernel the machine runs: <code class="inline">linux</code> or <code class="inline">freebsd</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#net_deliver/2" data-no-tooltip="" translate="no">net_deliver(Vm, Frame)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Queue a frame for the guest and raise the network interrupt.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#net_recv/0" data-no-tooltip="" translate="no">net_recv()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#net_rx_len/0" data-no-tooltip="" translate="no">net_rx_len()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#ninep/1" data-no-tooltip="" translate="no">ninep(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The 9p server (<code class="inline">uk_9p</code>), or <code class="inline">undefined</code> without vsock.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#open/1" data-no-tooltip="" translate="no">open(Name)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#read_file/2" data-no-tooltip="" translate="no">read_file(Fd, Want)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#read_stdin/1" data-no-tooltip="" translate="no">read_stdin(Want)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot/3" data-no-tooltip="" translate="no">snapshot(Vm, File, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Save the machine to <code class="inline">File</code> (<a href="unkernel_beam.html#snapshot/3"><code class="inline">unkernel_beam:snapshot/3</code></a>). The kernel parks
+every task, and the host copies the guest's memory at that point.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot_failed/2" data-no-tooltip="" translate="no">snapshot_failed(Errno, Blocker)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot_point/0" data-no-tooltip="" translate="no">snapshot_point()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot_taken/3" data-no-tooltip="" translate="no">snapshot_taken(Bytes, Pages, MonotonicNs)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#start_link/1" data-no-tooltip="" translate="no">start_link(Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Boot a machine. <code class="inline">Opts</code>: <code class="inline">console</code>, <code class="inline">uk_console</code>'s mode (<code class="inline">none</code> unless set);
+<code class="inline">output</code>, a pid subscribed to the console from the start; <code class="inline">owner</code>, told
+<code class="inline">{unkernel_exit, Vm, Code, Reason}</code> when the kernel stops; <code class="inline">memory_mib</code>,
+guest memory, 512 with a distro and 128 without unless set; <code class="inline">cmdline</code>,
+extra kernel arguments after the bundled ones; <code class="inline">vsock</code>, <code class="inline">false</code> to leave the
+device out; <code class="inline">compile</code>, <code class="inline">true</code> to let erlang_wasm's compiled tier translate
+the hottest functions to BEAM code; <code class="inline">distro</code>, <code class="inline">disks</code> and <code class="inline">data</code>, the disks,
+and <code class="inline">net</code>, the network (<a href="unkernel_beam.html#boot/1"><code class="inline">unkernel_beam:boot/1</code></a>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#stderr/1" data-no-tooltip="" translate="no">stderr(Bytes)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#stdin_queued/0" data-no-tooltip="" translate="no">stdin_queued()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#stop/1" data-no-tooltip="" translate="no">stop(Vm)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#switch/5" data-no-tooltip="" translate="no">switch(Prev, Next, IsNew, PrevDead, Self)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#take_irqs/0" data-no-tooltip="" translate="no">take_irqs()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#terminate/2" data-no-tooltip="" translate="no">terminate/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#unidle/1" data-no-tooltip="" translate="no">unidle(Self)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock/1" data-no-tooltip="" translate="no">vsock(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The host's end of vsock, or <code class="inline">undefined</code> when the device is left out.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_deliver/2" data-no-tooltip="" translate="no">vsock_deliver(Vm, Packet)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Queue a packet for the guest and raise the vsock interrupt.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_init/2" data-no-tooltip="" translate="no">vsock_init(Cid, RxMax)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_recv/0" data-no-tooltip="" translate="no">vsock_recv()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_rx_len/0" data-no-tooltip="" translate="no">vsock_rx_len()</a>
+
+      </div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="backend/1">
+
+  <div class="detail-header">
+    <a href="#backend/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">backend(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L157" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Which WebAssembly backend the machine runs on: <code class="inline">wasm</code> or <code class="inline">wasmtime</code>.</p>
+  </section>
+</section>
+<section class="detail" id="close/1">
+
+  <div class="detail-header">
+    <a href="#close/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">close(Fd)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L170" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="console/1">
+
+  <div class="detail-header">
+    <a href="#console/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">console(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L103" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The console process, to subscribe to.</p>
+  </section>
+</section>
+<section class="detail" id="console_size/3">
+
+  <div class="detail-header">
+    <a href="#console_size/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">console_size(Vm, Cols, Rows)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L100" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="context/0">
+
+  <div class="detail-header">
+    <a href="#context/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">context()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L180" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>What the host functions read without a message: the devices' processes, the
+clock's origin. A reference into <code class="inline">persistent_term</code>, never a copy.</p>
+  </section>
+</section>
+<section class="detail" id="context/1">
+
+  <div class="detail-header">
+    <a href="#context/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">context(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L183" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Machine <code class="inline">Vm</code>'s context, as <a href="#context/0"><code class="inline">context/0</code></a> gives it to its tasks.</p>
+  </section>
+</section>
+<section class="detail" id="file_size/1">
+
+  <div class="detail-header">
+    <a href="#file_size/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">file_size(Fd)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L171" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="halt/1">
+
+  <div class="detail-header">
+    <a href="#halt/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">halt(Code)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L172" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_call/3">
+
+  <div class="detail-header">
+    <a href="#handle_call/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_call/3</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L416" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_cast/2">
+
+  <div class="detail-header">
+    <a href="#handle_cast/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_cast/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L587" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_info/2">
+
+  <div class="detail-header">
+    <a href="#handle_info/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_info/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L624" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="idle/1">
+
+  <div class="detail-header">
+    <a href="#idle/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">idle(Self)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L165" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="info/0">
+
+  <div class="detail-header">
+    <a href="#info/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">info()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L174" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="info/1">
+
+  <div class="detail-header">
+    <a href="#info/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">info(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L112" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>How many tasks the machine has and how many are parked, its console's input and size.</p>
+  </section>
+</section>
+<section class="detail" id="init/1">
+
+  <div class="detail-header">
+    <a href="#init/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">init(Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L224" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="input/2">
+
+  <div class="detail-header">
+    <a href="#input/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">input(Vm, Bytes)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Bytes typed at the console.</p>
+  </section>
+</section>
+<section class="detail" id="instance/0">
+
+  <div class="detail-header">
+    <a href="#instance/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">instance()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L215" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The kernel's instance, in a task of the machine.</p>
+  </section>
+</section>
+<section class="detail" id="kernel/1">
+
+  <div class="detail-header">
+    <a href="#kernel/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">kernel(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L154" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Which kernel the machine runs: <code class="inline">linux</code> or <code class="inline">freebsd</code>.</p>
+  </section>
+</section>
+<section class="detail" id="net_deliver/2">
+
+  <div class="detail-header">
+    <a href="#net_deliver/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">net_deliver(Vm, Frame)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L200" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Queue a frame for the guest and raise the network interrupt.</p>
+  </section>
+</section>
+<section class="detail" id="net_recv/0">
+
+  <div class="detail-header">
+    <a href="#net_recv/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">net_recv()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L197" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="net_rx_len/0">
+
+  <div class="detail-header">
+    <a href="#net_rx_len/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">net_rx_len()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L196" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="ninep/1">
+
+  <div class="detail-header">
+    <a href="#ninep/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">ninep(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L109" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The 9p server (<code class="inline">uk_9p</code>), or <code class="inline">undefined</code> without vsock.</p>
+  </section>
+</section>
+<section class="detail" id="open/1">
+
+  <div class="detail-header">
+    <a href="#open/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">open(Name)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L168" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="read_file/2">
+
+  <div class="detail-header">
+    <a href="#read_file/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">read_file(Fd, Want)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L169" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="read_stdin/1">
+
+  <div class="detail-header">
+    <a href="#read_stdin/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">read_stdin(Want)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L167" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="snapshot/3">
+
+  <div class="detail-header">
+    <a href="#snapshot/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot(Vm, File, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Save the machine to <code class="inline">File</code> (<a href="unkernel_beam.html#snapshot/3"><code class="inline">unkernel_beam:snapshot/3</code></a>). The kernel parks
+every task, and the host copies the guest's memory at that point.</p>
+  </section>
+</section>
+<section class="detail" id="snapshot_failed/2">
+
+  <div class="detail-header">
+    <a href="#snapshot_failed/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot_failed(Errno, Blocker)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L207" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="snapshot_point/0">
+
+  <div class="detail-header">
+    <a href="#snapshot_point/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot_point()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L204" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="snapshot_taken/3">
+
+  <div class="detail-header">
+    <a href="#snapshot_taken/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot_taken(Bytes, Pages, MonotonicNs)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L205" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="start_link/1">
+
+  <div class="detail-header">
+    <a href="#start_link/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">start_link(Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L92" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Boot a machine. <code class="inline">Opts</code>: <code class="inline">console</code>, <code class="inline">uk_console</code>'s mode (<code class="inline">none</code> unless set);
+<code class="inline">output</code>, a pid subscribed to the console from the start; <code class="inline">owner</code>, told
+<code class="inline">{unkernel_exit, Vm, Code, Reason}</code> when the kernel stops; <code class="inline">memory_mib</code>,
+guest memory, 512 with a distro and 128 without unless set; <code class="inline">cmdline</code>,
+extra kernel arguments after the bundled ones; <code class="inline">vsock</code>, <code class="inline">false</code> to leave the
+device out; <code class="inline">compile</code>, <code class="inline">true</code> to let erlang_wasm's compiled tier translate
+the hottest functions to BEAM code; <code class="inline">distro</code>, <code class="inline">disks</code> and <code class="inline">data</code>, the disks,
+and <code class="inline">net</code>, the network (<a href="unkernel_beam.html#boot/1"><code class="inline">unkernel_beam:boot/1</code></a>).</p>
+  </section>
+</section>
+<section class="detail" id="stderr/1">
+
+  <div class="detail-header">
+    <a href="#stderr/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">stderr(Bytes)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L173" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="stdin_queued/0">
+
+  <div class="detail-header">
+    <a href="#stdin_queued/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">stdin_queued()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L211" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="stop/1">
+
+  <div class="detail-header">
+    <a href="#stop/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">stop(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L95" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="switch/5">
+
+  <div class="detail-header">
+    <a href="#switch/5" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">switch(Prev, Next, IsNew, PrevDead, Self)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L162" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="take_irqs/0">
+
+  <div class="detail-header">
+    <a href="#take_irqs/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">take_irqs()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L212" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="terminate/2">
+
+  <div class="detail-header">
+    <a href="#terminate/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">terminate/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L651" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="unidle/1">
+
+  <div class="detail-header">
+    <a href="#unidle/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unidle(Self)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="vsock/1">
+
+  <div class="detail-header">
+    <a href="#vsock/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The host's end of vsock, or <code class="inline">undefined</code> when the device is left out.</p>
+  </section>
+</section>
+<section class="detail" id="vsock_deliver/2">
+
+  <div class="detail-header">
+    <a href="#vsock_deliver/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_deliver(Vm, Packet)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L192" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Queue a packet for the guest and raise the vsock interrupt.</p>
+  </section>
+</section>
+<section class="detail" id="vsock_init/2">
+
+  <div class="detail-header">
+    <a href="#vsock_init/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_init(Cid, RxMax)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L187" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="vsock_recv/0">
+
+  <div class="detail-header">
+    <a href="#vsock_recv/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_recv()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L189" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="vsock_rx_len/0">
+
+  <div class="detail-header">
+    <a href="#vsock_rx_len/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_rx_len()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vm.erl#L188" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Features to come — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/features.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Features to come</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/features.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page lists work that is known and not done yet, and where each piece
+would start. Read it before you pick one up, and remove an entry once its
+work is merged.</p><h2 id="a-faster-snapshot-writer" class="section-heading"><a href="#a-faster-snapshot-writer" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">A faster snapshot writer</span></h2><p><code class="inline">uk_snapshot</code> compresses the file. Written uncompressed
+(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#term_to_iovec/1"><code class="inline">erlang:term_to_iovec/1</code></a>), a save takes 2 to 3 ms instead of 61 to 87 ms
+and a <code class="inline">stop =&gt; true</code> snapshot returns in about half the time, for a file
+5.6 to 5.9 times larger (19 MB instead of 3.4 MB for the base system);
+restores do not change. Measured on macOS, where the sync does not reach
+the disk: measure on Linux, where it does, before offering it as an
+option of <code class="inline">snapshot/3</code>, compressed staying the default.</p><h2 id="boots-and-restores-that-take-one-time-or-another" class="section-heading"><a href="#boots-and-restores-that-take-one-time-or-another" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Boots and restores that take one time or another</span></h2><p>A restore took about 1.3 s or about 1.8 s with erlang_wasm 0.17.0,
+whatever the file, in runs a fresh VM each (base system, M5 Pro, idle),
+and a compiled boot reached the prompt in about 3.1 s or about 3.9 s.
+With 0.18.0, six compiled boots all took 2.9 s, at a load of about 3;
+restores were not measured again. Reading the file and writing its pages
+take under 50 ms together, so the difference is elsewhere in <code class="inline">start/1</code> of
+<code class="inline">uk_vm</code>: time the module load, the unit preload and the instantiation to
+find it.</p><h2 id="freebsd-shared-directories" class="section-heading"><a href="#freebsd-shared-directories" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">FreeBSD: shared directories</span></h2><p>The FreeBSD kernel has no 9p client over vsock, so a FreeBSD machine
+refuses <code class="inline">mount/3,4</code> (<code class="inline">enotsup</code>). It is on freebsd-unkernel's own plan: p9fs
+over a <code class="inline">kwvirtio</code> transport (its Phase 4), which needs a virtio transport
+in <code class="inline">uk_host</code>. Watch the project, then fetch a build that has it (new pins,
+<code class="inline">make hot KERNEL=freebsd</code>).</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="how-it-works.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+How it works
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

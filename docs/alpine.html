@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Use Alpine — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/alpine.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Use Alpine</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/alpine.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page shows you how to work in Alpine Linux in the guest. You run its
+programs, add packages with <code class="inline">apk</code>, keep them from one boot to the next and
+run them on files from the host. You need it when the base shell's
+programs are not enough. Of the two distros, start with Alpine. Its image
+is 4 MB against Debian's 78 MB, and it reaches its first program in about
+half the time.</p><h2 id="get-the-image" class="section-heading"><a href="#get-the-image" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Get the image</span></h2><pre><code class="makeup sh" translate="no"><span class="">make alpine
+</span></code></pre><p>This fetches <code class="inline">priv/alpine.erofs</code>, Alpine 3.24 for aarch64, from the
+unkernel release that goes with the kernel.</p><h2 id="boot-it-and-run-a-program" class="section-heading"><a href="#boot-it-and-run-a-program" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Boot it and run a program</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="4147853572-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="4147853572-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="4147853572-2">(</span><span class="p" data-group-id="4147853572-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p" data-group-id="4147853572-3">}</span><span class="p" data-group-id="4147853572-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="4147853572-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4147853572-5">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="4147853572-6">&lt;&lt;</span><span class="s">&quot;3.24.4</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="4147853572-6">&gt;&gt;</span><span class="p" data-group-id="4147853572-5">}</span><span class="p" data-group-id="4147853572-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="4147853572-7">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;cat&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4147853572-8">[</span><span class="s">&quot;/etc/alpine-release&quot;</span><span class="p" data-group-id="4147853572-8">]</span><span class="p" data-group-id="4147853572-7">)</span><span class="p">.</span></code></pre><p>From a shell, <code class="inline">make run DISTRO=alpine</code> gives you its console.</p><p>To compare execution speeds with more guest RAM, build the kernel unit once,
+then start a 1 GiB guest with the guest-code JIT enabled. Use <code class="inline">JIT=0</code> for
+the interpreter control. The distro default is 512 MiB.</p><pre><code class="makeup sh" translate="no"><span class="">make unit alpine
+</span><span class="">make run DISTRO=alpine NET=1 JIT=1 MEMORY_MIB=1024
+</span></code></pre><h2 id="add-packages" class="section-heading"><a href="#add-packages" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Add packages</span></h2><p><code class="inline">apk</code> needs the network, and root:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="6909139862-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="6909139862-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="6909139862-2">(</span><span class="p" data-group-id="6909139862-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p">,</span><span class="w"> </span><span class="ss">data</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;alpine.img&quot;</span><span class="p" data-group-id="6909139862-3">}</span><span class="p" data-group-id="6909139862-2">)</span><span class="p">,</span><span class="w">
+</span><span class="n">Root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p" data-group-id="6909139862-4">#{</span><span class="ss">user</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">timeout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nc">timer</span><span class="p">:</span><span class="nf">minutes</span><span class="p" data-group-id="6909139862-5">(</span><span class="mi">15</span><span class="p" data-group-id="6909139862-5">)</span><span class="p" data-group-id="6909139862-4">}</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="6909139862-6">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="6909139862-7">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="6909139862-7">}</span><span class="p" data-group-id="6909139862-6">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="6909139862-8">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;apk&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="6909139862-9">[</span><span class="s">&quot;add&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;jq&quot;</span><span class="p" data-group-id="6909139862-9">]</span><span class="p">,</span><span class="w"> </span><span class="n">Root</span><span class="p" data-group-id="6909139862-8">)</span><span class="p">.</span></code></pre><p>You don't need <code class="inline">apk update</code> first. The download is quick, but <code class="inline">apk</code>'s own
+work is aarch64 code that the kernel emulates. Adding jq took 2.5 minutes
+on an Apple M4 Pro under load, and <code class="inline">exec</code> gives up after five minutes
+unless you pass <code class="inline">timeout</code>.</p><p>Most of that time is the package index, which <code class="inline">apk</code> reads whole for each
+operation: looking one package up offline takes about 21 s on an Apple M5
+Pro, and 19 s on <a href="performance.html#a-native-guest-memory">a native guest memory</a>.
+So pay it once. Install on a data disk as in <a href="#keep-them">Keep them</a>, or set
+a machine up, <a href="snapshots.html">save it</a>, and restore it for each job in under
+two seconds.</p><h2 id="install-python-in-beam-linux" class="section-heading"><a href="#install-python-in-beam-linux" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Install Python in beam-linux</span></h2><p><a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4"><img src="assets/beam-linux-python.gif" alt="Terminal recording of installing Python in beam-linux and printing 42 after an offline reboot"/></a></p><p>VHS recorded this guest terminal on an Apple Silicon MacBook Pro running
+erlang_wasm 0.18.1. The recording skips the package download and boot waits.
+<a rel="nofollow" href="https://github.com/charmbracelet/vhs">Charmbracelet VHS</a> · <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/releases/download/beam-linux-v0.1.0/beam-linux-python.mp4">Download the MP4</a></p><h3 id="create-a-reusable-data-image" class="section-heading"><a href="#create-a-reusable-data-image" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Create a reusable data image</span></h3><p>This recipe creates <code class="inline">python.img</code> on your host. Alpine boots from the read-only
+<code class="inline">alpine.erofs</code> base. The guest stores installed packages and other changes on
+the writable <code class="inline">.img</code> disk. To prepare another toolchain, choose a different
+disk name and change the packages you install.</p><ol><li><p><strong>Prepare the worker on the host.</strong> From the repository root, build the
+worker and fetch Alpine. If you already built the worker, run just
+<code class="inline">make alpine</code> and reuse its build directory.</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off make beam-linux-worker alpine
+</span></code></pre></li><li><p><strong>Choose where to keep the image.</strong> Change into the directory printed after
+<code class="inline">beam-linux worker build directory</code>, then run the following in your host
+shell. This keeps the data disk outside the disposable build directory.</p><pre><code class="makeup sh" translate="no"><span class="">cp ../../../priv/alpine.erofs priv/
+</span><span class="">mkdir -p &quot;$HOME/beam-linux-images&quot;
+</span><span class="">disk=&quot;$HOME/beam-linux-images/python.img&quot;
+</span><span class="">WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+</span><span class="">  -s unkernel_beam main distro=alpine net &quot;data=$disk&quot;
+</span></code></pre><p>On first boot, the runtime creates the file from its data disk template.
+Give it a new filename to start clean. An existing image at that path is
+reopened with its contents intact.</p></li><li><p><strong>Install Python inside Alpine.</strong> The first boot enables networking so
+<code class="inline">apk</code> can fetch packages. At the guest prompt run:</p><pre><code class="makeup sh" translate="no"><span class="">sudo apk add python3
+</span><span class="">python3 -c &#39;print(6 * 7)&#39;
+</span><span class="">sync
+</span></code></pre><p>After you see <code class="inline">42</code> and <code class="inline">sync</code> returns to the prompt, press <strong>Ctrl-]</strong> to
+stop the guest and return to the host shell.</p></li><li><p><strong>Verify the image offline.</strong> From the same host shell and worker directory,
+boot the same Alpine base and data disk. Omit <code class="inline">net</code> on this boot.</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off erl -noshell -pa _build/default/lib/*/ebin \
+</span><span class="">  -s unkernel_beam main distro=alpine &quot;data=$disk&quot;
+</span></code></pre><p>Run <code class="inline">python3 -c 'print(6 * 7)'</code> at the guest prompt. Seeing <code class="inline">42</code> again
+confirms Python persisted on disk. Press <strong>Ctrl-]</strong> to stop the guest.</p></li></ol><p>Keep <code class="inline">python.img</code> with its matching Alpine base for future boots. To use it
+as a template for concurrent jobs, stop the guest first, then make a separate
+writable copy per worker and pass each copy's path as <code class="inline">data</code>. The disk is
+sparse, so use a sparse-aware copy tool if allocated host space matters.</p><p>To record a fresh run, install VHS 2 and FFmpeg. Set <code class="inline">BEAM_LINUX_STAGE</code> to the
+absolute path of the worker stage containing <code class="inline">priv/alpine.erofs</code>. From the
+repository root, run <code class="inline">vhs scripts/beam-linux-python.tape</code>. It creates a new
+temporary data disk and writes <code class="inline">docs/assets/beam-linux-python.gif</code> and
+<code class="inline">_build/beam-linux-python.mp4</code>. <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/scripts/beam-linux-python.tape">VHS tape</a></p><h2 id="keep-them" class="section-heading"><a href="#keep-them" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Keep them</span></h2><p>With <code class="inline">data</code>, the packages go to <code class="inline">alpine.img</code> on the host. The next boot
+has them, and needs no network to run them:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="2408892110-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p">_</span><span class="p" data-group-id="2408892110-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="2408892110-2">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sync&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2408892110-3">[</span><span class="p" data-group-id="2408892110-3">]</span><span class="p" data-group-id="2408892110-2">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="2408892110-4">(</span><span class="n">Vm</span><span class="p" data-group-id="2408892110-4">)</span><span class="p">,</span><span class="w">
+
+</span><span class="p" data-group-id="2408892110-5">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm2</span><span class="p" data-group-id="2408892110-5">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="2408892110-6">(</span><span class="p" data-group-id="2408892110-7">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">data</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;alpine.img&quot;</span><span class="p" data-group-id="2408892110-7">}</span><span class="p" data-group-id="2408892110-6">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="2408892110-8">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2408892110-9">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="2408892110-10">&lt;&lt;</span><span class="s">&quot;jq-1.8.2</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="2408892110-10">&gt;&gt;</span><span class="p" data-group-id="2408892110-9">}</span><span class="p" data-group-id="2408892110-8">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="2408892110-11">(</span><span class="n">Vm2</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;jq&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2408892110-12">[</span><span class="s">&quot;--version&quot;</span><span class="p" data-group-id="2408892110-12">]</span><span class="p" data-group-id="2408892110-11">)</span><span class="p">.</span></code></pre><p>To set a machine up once and boot it many times, install only what is
+missing. On a disk that has jq, this runs in seconds:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="5062275315-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="5062275315-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="5062275315-2">(</span><span class="p" data-group-id="5062275315-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p">,</span><span class="w"> </span><span class="ss">data</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;alpine.img&quot;</span><span class="p" data-group-id="5062275315-3">}</span><span class="p" data-group-id="5062275315-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5062275315-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5062275315-5">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="5062275315-5">}</span><span class="p" data-group-id="5062275315-4">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="5062275315-6">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5062275315-7">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;apk info -e jq || apk add jq&quot;</span><span class="p" data-group-id="5062275315-7">]</span><span class="p">,</span><span class="w">
+                       </span><span class="p" data-group-id="5062275315-8">#{</span><span class="ss">user</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">timeout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nc">timer</span><span class="p">:</span><span class="nf">minutes</span><span class="p" data-group-id="5062275315-9">(</span><span class="mi">15</span><span class="p" data-group-id="5062275315-9">)</span><span class="p" data-group-id="5062275315-8">}</span><span class="p" data-group-id="5062275315-6">)</span><span class="p">.</span></code></pre><p><code class="inline">alpine.img</code> is a sparse file: 4 GiB for the guest, about 5 MB on the host
+with jq in it.</p><h2 id="run-them-on-host-files" class="section-heading"><a href="#run-them-on-host-files" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run them on host files</span></h2><p>Mount a host directory, here one holding <code class="inline">order.json</code>
+(<code class="inline">{&quot;id&quot;: 7, &quot;items&quot;: [&quot;a&quot;, &quot;b&quot;]}</code>), and point the program at it:</p><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="0921939401-1">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/host&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/srv/orders&quot;</span><span class="p" data-group-id="0921939401-1">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="0921939401-2">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0921939401-3">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="0921939401-3">}</span><span class="p" data-group-id="0921939401-2">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="0921939401-4">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0921939401-5">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;jq &#39;.items | length&#39; /mnt/host/order.json &gt; /mnt/host/count.txt&quot;</span><span class="p" data-group-id="0921939401-5">]</span><span class="p" data-group-id="0921939401-4">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="0921939401-6">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="0921939401-7">&lt;&lt;</span><span class="s">&quot;2</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="0921939401-7">&gt;&gt;</span><span class="p" data-group-id="0921939401-6">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">file</span><span class="p">:</span><span class="nf">read_file</span><span class="p" data-group-id="0921939401-8">(</span><span class="s">&quot;/srv/orders/count.txt&quot;</span><span class="p" data-group-id="0921939401-8">)</span><span class="p">.</span></code></pre><p><a href="sharing-files.html">Share files</a> says what the guest can reach there.</p><h2 id="notes" class="section-heading"><a href="#notes" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Notes</span></h2><ul><li>Packages are for aarch64, the machine the kernel emulates (<code class="inline">uname -m</code>).</li><li>Programs run as <code class="inline">user</code> (uid 1000). Pass <code class="inline">user =&gt; 0</code> to run one as root.</li><li>A machine with a distro gets 512 MiB of memory unless you set
+<code class="inline">memory_mib</code>. Without a data disk, what you install takes its room from
+that memory, and is gone when the machine stops.</li><li>One data disk serves Alpine and Debian: each keeps its changes in
+<code class="inline">/data/distros/NAME/</code>.</li><li><a href="distros.html">Boot a distro</a> covers images of your own and more disks,
+and <a href="network.html">Use the network</a> the network.</li></ul>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="distros.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Boot a distro
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="network.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Use the network
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

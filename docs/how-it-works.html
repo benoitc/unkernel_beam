@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>How it works — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/how-it-works.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>How it works</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/how-it-works.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page is for you if you want to change the host or understand why it
+is built the way it is. You do not need it to use the API. It explains how
+an Erlang host runs a kernel that was written for a JavaScript host, then
+names the module that does each part and the test that checks it.</p><h2 id="the-kernel-and-its-host" class="section-heading"><a href="#the-kernel-and-its-host" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The kernel and its host</span></h2><p><code class="inline">unkernel.wasm</code> is Linux 7.3 compiled to one WebAssembly module, with an
+emulator for aarch64 user programs inside it. It imports 83 functions: WASI
+for its console, clocks and initrd, and an <code class="inline">unkernel</code> interface for the
+context switch and the devices. Whoever provides those functions is the
+host. The SDK's host is JavaScript; this one is Erlang, running on either
+<code class="inline">wasm</code> (<code class="inline">erlang_wasm</code>, pure Erlang, default) or <code class="inline">wasmtime</code> (<code class="inline">erlang_wasmtime</code>,
+Wasmtime C API NIF).</p><h2 id="two-backends-wasm-and-wasmtime" class="section-heading"><a href="#two-backends-wasm-and-wasmtime" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Two backends: <code class="inline">wasm</code> and <code class="inline">wasmtime</code></span></h2><p>Both backends share the same Erlang device stack (<code class="inline">uk_console</code>, <code class="inline">uk_vsock</code>,
+<code class="inline">uk_tty</code>, <code class="inline">uk_9p</code>, <code class="inline">uk_block</code>, <code class="inline">uk_net</code>, <code class="inline">uk_snapshot</code>) and the same host
+import implementations (<code class="inline">uk_host</code>). <code class="inline">uk_backend</code> hides the small API
+differences for loading, inspecting custom sections and imports, allocating
+linear memory, and tearing down instances.</p><p>They differ in how guest code executes and how kernel tasks switch:</p><ul><li>On <strong><code class="inline">wasm</code> (<code class="inline">erlang_wasm</code>)</strong>, each kernel task is an Erlang process calling
+into the same shared instance, and <code class="inline">wasm_switch_to</code> hands control from one
+process to the next (see below). Everything stays in pure Erlang with BEAM
+reduction preemption, optional ahead-of-time compiled <code class="inline">.unit</code> files, and
+cross-instance table sharing for <code class="inline">uk_jit</code>.</li><li>On <strong><code class="inline">wasmtime</code> (<code class="inline">erlang_wasmtime</code>)</strong>, the kernel is compiled once per node
+with Cranelift and cached in <code class="inline">wasmtime_module_cache</code>. Each machine owns one
+Wasmtime instance (one OS thread and one store) and one Erlang runner
+process. Each kernel task is a cooperative Wasmtime <code class="inline">StoreFiber</code> stack on
+that instance: <code class="inline">wasm_switch_to</code> returns <code class="inline">{suspend, {switch, Prev, Next, IsNew, PrevDead}}</code> to the runner, which parks or drops the fiber
+(<a href="https://hexdocs.pm/erlang_wasmtime/wasmtime.html#drop_fiber/2"><code class="inline">wasmtime:drop_fiber/2</code></a>) and starts (<a href="https://hexdocs.pm/erlang_wasmtime/wasmtime.html#start_fiber/4"><code class="inline">wasmtime:start_fiber/4</code></a> on
+<code class="inline">ret_from_fork</code>) or resumes (<a href="https://hexdocs.pm/erlang_wasmtime/wasmtime.html#resume_fiber/4"><code class="inline">wasmtime:resume_fiber/4</code></a>) the next one without
+a gen_server round-trip or extra BEAM processes. Because Wasmtime keeps one
+store per instance and does not share tables across stores, <code class="inline">jit =&gt; true</code> is
+refused on <code class="inline">wasmtime</code>; the kernel and kwemu interpreter already run as
+Cranelift-compiled native code.</li></ul><p>Because snapshots only record guest linear memory and host device state (never
+Erlang processes or Wasmtime fiber stacks), a snapshot saved on one backend
+restores cleanly on the other.</p><h2 id="a-task-is-a-process-wasm-backend" class="section-heading"><a href="#a-task-is-a-process-wasm-backend" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">A task is a process (<code class="inline">wasm</code> backend)</span></h2><p>Under JavaScript, each kernel task runs on a stack of its own, and
+<code class="inline">wasm_switch_to</code> suspends one stack and resumes another, through JSPI.</p><p>Here each task is an Erlang process calling into the same instance. A
+switch hands control from one process to the next, so exactly one of them
+runs wasm at a time. A new task starts by calling the <code class="inline">ret_from_fork</code> export
+in a new process.</p><p>A task gets the instance in its closure when it starts. The kernel's code
+is loaded once for the node, in erlang_wasm's module cache (<a href="https://hexdocs.pm/wasm/wasm.html#load/1"><code class="inline">wasm:load/1</code></a>),
+which keeps it in <code class="inline">persistent_term</code>, and every machine running that kernel
+instantiates it from there. A spawn or a collection copies nothing that is
+in <code class="inline">persistent_term</code>, so a task copies only the instance's own part,
+about 1 MiB, in about 0.2 ms. The function bodies the tasks lower go there
+too, once for the node.</p><p>Compiled outside the cache, the function bodies were the instance's own.
+Copied into each task's heap (about 420 MiB a task), they made the
+collections three quarters of the boot. Put in <code class="inline">persistent_term</code> with each
+machine's instance instead, they took about 200 MB a machine of an area of
+1 GiB, and the node aborted at its fifth machine.</p><p>A task also starts with a 32 MiB heap: the interpreter allocates about
+1.2 GB a second, and a smaller heap is collected so often that the boot
+takes two and a half times as long.
+A kernel that runs its compiled unit interprets little, and its tasks
+start with 8 MiB: programs run about 1% slower than with 32 MiB, and each
+machine takes less of the node.</p><p>Each machine is a <code class="inline">uk_vm</code> process of its own, with its own tasks, so a
+node runs several side by side. A task keeps its machine's pid and the
+instance in its process dictionary.</p><p>erlang_wasm keeps an instance's globals and tables with the call that runs
+them and writes them back at its end. So the task that parks commits them
+(<a href="https://hexdocs.pm/wasm/wasm_instance.html#commit_inflight/0"><code class="inline">wasm_instance:commit_inflight/0</code></a>) and the one that resumes reads them
+back (<a href="https://hexdocs.pm/wasm/wasm_instance.html#refresh_inflight/0"><code class="inline">wasm_instance:refresh_inflight/0</code></a>). This is how erlang_wasm runs the
+Component Model's cooperative threads.</p><h2 id="idle-interrupts-and-input" class="section-heading"><a href="#idle-interrupts-and-input" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Idle, interrupts and input</span></h2><p>The kernel's idle loop calls <code class="inline">poll_oneoff</code> with a clock deadline. The host
+blocks the idle task in a <code class="inline">receive</code> until the deadline, or until something
+arrives: a key typed at the console, or a packet for the guest.</p><p>Interrupts are bits in a word of guest memory, the IRQ word. When input or
+a packet arrives, the machine records the bit and wakes the idle task. The
+running task writes the bits into the IRQ word inside one of its host
+calls, so nothing writes guest memory while wasm runs.</p><h2 id="vsock" class="section-heading"><a href="#vsock" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">vsock</span></h2><p>vsock is the device everything else uses. The guest's driver hands each
+packet it sends to the host's end, <code class="inline">uk_vsock</code>, which speaks the SDK's
+protocol: the host is CID 2, a connection is opened with a request and a
+response, and each side tells the other how much it may send (credit).
+Packets for the guest wait in a queue on the machine and raise the vsock
+bit of the IRQ word; the driver reads them one at a time.</p><h2 id="programs-run-through-kwtty" class="section-heading"><a href="#programs-run-through-kwtty" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Programs run through kwtty</span></h2><p>The base system's inittab starts <code class="inline">kwbox tty serve</code> on vsock port 1022.
+<code class="inline">uk_tty</code> is its client, as the SDK has one. One OPEN frame names the
+program, its arguments, environment and user, and asks for a pty or pipes.
+Then frames carry the bytes each way, window sizes, signals and, at the
+end, how the program exited. <code class="inline">connect/2</code> uses the same server: an OPEN
+frame with a TCP port makes kwtty connect to that port in the guest, and
+the vsock connection then carries the TCP stream.</p><h2 id="files-are-served-over-9p" class="section-heading"><a href="#files-are-served-over-9p" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Files are served over 9p</span></h2><p><code class="inline">uk_9p</code> serves 9P2000.L on vsock port 564. <code class="inline">mount/3</code> adds an export and
+runs <code class="inline">kwbox 9p NAME PATH</code> in the guest, through kwtty. kwbox connects to
+port 564 and gives the connection to the kernel's 9p file system, which
+then sends a request here for every file operation under <code class="inline">PATH</code>.</p><p>Each request walks its path from the shared directory one name at a time
+and checks that no directory on the way is a symbolic link. That keeps the
+guest inside the shared directory, even if it swaps a directory it already
+walked for a link to <code class="inline">/</code>. A request that changes a mode, a size or times
+also checks the file's own name, since the host calls behind them follow
+a link there, and a size goes through the open file when there is one.</p><h2 id="disks" class="section-heading"><a href="#disks" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Disks</span></h2><p>The kernel finds its disks once, at boot: it asks <code class="inline">block_info</code> for disk
+0, 1 and on until an answer is negative, and names them <code class="inline">/dev/wda</code>,
+<code class="inline">/dev/wdb</code> and so on. <code class="inline">uk_vm</code> opens them before <code class="inline">_start</code>, in the order
+the SDK attaches them: the distro, the caller's own, the data disk.</p><p>The guest does not go by those names. The base system's <code class="inline">/init</code> mounts the
+disk labelled <code class="inline">kwroot</code> read-only as the lower layer of an overlay root, and
+the one labelled <code class="inline">kwdata</code> on <code class="inline">/data</code>, which then holds the overlay's upper
+layer. The kernel command line stays as it is.</p><p>Each request reads its description and its pieces of guest memory inside
+the host call, and completes there, as the SDK's Node host does: the
+kernel then needs no interrupt for it. <code class="inline">uk_block</code> holds the files, since a
+raw file can only be used by the process that opened it and a request
+arrives in whichever task is running.</p><h2 id="the-network" class="section-heading"><a href="#the-network" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The network</span></h2><p>The guest's network device moves whole Ethernet frames. What the guest
+sends goes to <code class="inline">uk_net</code>, which is everything at the other end of the wire:
+it answers ARP for the subnet, DHCP with the guest's one address, DNS from
+the host's resolver, and pings to the gateway. Each TCP connection is a
+<code class="inline">uk_net_tcp</code> process: the guest's SYN becomes a host connect, and the
+SYN-ACK goes out only once it succeeds, so a refused host is a refused
+connect in the guest. Each UDP flow is a connected host socket. Frames for
+the guest queue on <code class="inline">uk_vm</code>, which raises the network's interrupt, as for
+vsock. The guest's checksums are left partial by its device and never
+checked; every frame the host builds has complete ones.</p><h2 id="snapshots" class="section-heading"><a href="#snapshots" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Snapshots</span></h2><p>A task's stack is an Erlang process stopped inside a host call, and no
+process can be saved. The kernel brings its tasks to where that does not
+matter: a park cycle (<code class="inline">/proc/kwpark</code>, or bit 8 of the IRQ word) stops each
+one at a point where all of its state is in guest memory, then starts it
+again on a fresh stack, which here is a new process at <code class="inline">ret_from_fork</code>.
+<code class="inline">uk_vm</code> then drops the old one.</p><p>A snapshot is a cycle that ends in <code class="inline">wasm_snapshot_point</code>. There, with every
+task parked and nothing running, <code class="inline">uk_vm</code> refuses if packets wait for the
+guest, saves the shares' 9p sessions (<a href="uk_9p.html#snapshot/1"><code class="inline">uk_9p:snapshot/1</code></a>: each export,
+its fids and the vsock connection's counters, <a href="uk_vsock.html#snapshot_state/1"><code class="inline">uk_vsock:snapshot_state/1</code></a>)
+and seals the disks (<a href="uk_block.html#seal/1"><code class="inline">uk_block:seal/1</code></a>). The task in the call copies the
+memory but for the pages the kernel lists as free, and <code class="inline">uk_snapshot</code>
+writes it with the few values the host held: the guest's clock, unread
+console input, what the vsock driver said at its start, the machine's
+options, each disk's identity and the shares. With <code class="inline">stop</code> the call never
+returns, and the machine stops once the file is written. A refusal that
+says to try again, packets in flight or a task that did not park, is
+tried again by <a href="uk_vm.html#snapshot/3"><code class="inline">uk_vm:snapshot/3</code></a> until its timeout.</p><p>A restore checks the kernel build and the disks, instantiates the kernel
+as for a boot, writes the pages over the fresh memory, clears the free
+pages the kernel image's data segments filled, offsets the monotonic clock
+so the guest's goes on, and starts the first task at <code class="inline">kw_resume</code> instead
+of <code class="inline">_start</code>. Before that, <a href="uk_9p.html#restore/2"><code class="inline">uk_9p:restore/2</code></a> serves the shares again: each
+session takes its connection over (<a href="uk_vsock.html#adopt/3"><code class="inline">uk_vsock:adopt/3</code></a>) and opens its open
+files again by path, and <code class="inline">wasm_driver_vsock_keep</code> tells the kernel to keep
+those connections. The kernel resumes every parked task on a fresh stack,
+steps its wall clock, reseeds its random numbers and resets every other
+vsock connection. Upstream's <code class="inline">.agents/kernel/parking.md</code> is the kernel's
+side.</p><p>Writing the pages takes 20 to 30 ms of a restore (base system and Alpine,
+on an M4 Pro), against 1.3 to 2 s for the whole of it. erlang_wasm can lay
+a memory over an image instead and copy a page on its first write, which
+would save those milliseconds and add a check to the guest's memory
+accesses after it: not worth it here.</p><h2 id="the-initrd-and-command-line" class="section-heading"><a href="#the-initrd-and-command-line" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The initrd and command line</span></h2><p>They come from the module's <code class="inline">unkernel.initrd</code> and <code class="inline">unkernel.cmdline</code> custom
+sections, as the SDK reads them.</p><h2 id="two-kernels" class="section-heading"><a href="#two-kernels" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Two kernels</span></h2><p>The host boots unkernel's Linux kernel, or with <code class="inline">kernel =&gt; freebsd</code> the
+FreeBSD kernel of <a rel="nofollow" href="https://github.com/stass/freebsd-unkernel">stass/freebsd-unkernel</a>,
+which runs FreeBSD/arm64 programs on the same aarch64 emulator. The FreeBSD
+kernel imports 28 functions, all of them among the Linux kernel's, so the
+host serves it as it is. What differs is in <code class="inline">uk_vm</code>'s kernel profile:</p><ul><li>It carries no custom sections: no initrd, command line or data-disk
+template. Its root is <code class="inline">freebsd-minimal.uzip</code>, a UFS image under
+geom_uzip, as the first disk, which its arguments name
+(<code class="inline">vfs.root.mountfrom=ufs:/dev/kwblk0.uzip</code>, kenv through the WASI
+arguments). Its data disk starts blank, and the image's <code class="inline">rc.d/kwdata</code>
+formats it on the first boot.</li><li>It exports no <code class="inline">linux_banner</code>, and prints its own banner.</li><li>It has no <code class="inline">kw_resume</code> yet, so a snapshot is refused
+(<code class="inline">kernel_cannot_resume</code>), and no 9p client over vsock, so <code class="inline">mount/3,4</code>
+answers <code class="inline">enotsup</code>. Both wait for upstream.</li></ul><p><code class="inline">make freebsd</code> fetches the kernel and the image from the project's page,
+using the upstream deployment commit, source commits and file hashes pinned
+in the Makefile.</p><h2 id="boot-and-execution-measurements" class="section-heading"><a href="#boot-and-execution-measurements" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Boot and execution measurements</span></h2><p>These host comparisons used an Apple M5 Pro Mac mini, OTP 29.1.3,
+erlang_wasm 0.18.0, and the bundled Linux kernel with its compiled unit.
+Each timing starts before the public API call. The boot measurements end
+when the guest returns the expected output from <code class="inline">uname -s</code>.</p><table><thead><tr><th style="text-align: left;">Comparison</th><th style="text-align: left;">Measurements</th></tr></thead><tbody><tr><td style="text-align: left;">First command from a ready snapshot, three fresh nodes per side</td><td style="text-align: left;">1.56 to 1.68 s cold, 174 to 187 ms with <code class="inline">prewarm(linux)</code> already complete. Preparing the holder took 1.37 to 1.39 s once.</td></tr><tr><td style="text-align: left;">Compiled task heap, three base-system boots per side</td><td style="text-align: left;">At the default 8 MiB floor the 28 task processes used 293 to 322 MiB combined. At 2 MiB they used 116 to 128 MiB. The per-boot median of seven subsequent commands went from 35 to 36 ms to 40 to 50 ms.</td></tr><tr><td style="text-align: left;">First kwtty connection, four interleaved runs per side</td><td style="text-align: left;">Retrying refused connections at 100 ms for the first 24 retries took 2.79 to 2.95 s to the first command, against 3.21 to 3.28 s with one-second retries. Attempts increased from 3 to 15 or 16. The one-second interval resumes on longer boots.</td></tr><tr><td style="text-align: left;">Guest JIT, eighteen separate SHA-256 commands over 64 KiB, two runs per side</td><td style="text-align: left;">The original host retained 111 block records for 73 to 75 live blocks. Releasing freed slots kept 74 to 75 records for 74 to 75 live blocks. Total command time was 18.7 to 19.6 s with reclamation and 19.2 to 19.5 s before. Cumulative compile bookkeeping increased from 71 to 79 ms to 140 to 162 ms.</td></tr></tbody></table><p>The task figures sum Erlang process memory. OS peak resident memory during
+a cold load measures a different cost.</p><p>For the compiled profile experiment, start from the 329-function Linux
+unit, run five short commands and SHA-256 over 256 KiB, and count calls
+into interpreted function bodies after boot. Adding the sixteen most
+frequently entered functions produced a 16,515,137-byte unit, up from
+16,325,501 bytes. Across three interleaved runs per side the short command
+took 35 to 36 ms with either unit. SHA-256 took 4.94 to 5.06 s with the
+larger unit and 4.97 to 5.00 s with the existing one. In two fresh nodes
+per unit, loading the candidate took 756 and 762 ms. Loading the shipped
+unit took 747 and 748 ms. Both profiles peaked at
+about 2 GiB OS RSS in these fresh-node runs. The profile stayed at 329
+functions then.</p><p>It is 347 since erlang_wasm 0.20.0. The 18 added are the emulator functions
+an offline <code class="inline">apk search</code> still ran interpreted: an add with an immediate, the
+stores of 128 bits and of pairs, the conditional store, four SIMD helpers
+and the eight slow paths of loads and stores. With that release's faster
+compiled code they make the lookup 5 to 7% faster, on either kind of guest
+memory, for a unit that is 3% larger and loads 4% slower.
+<a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted">Lookup benchmark</a></p><h3 id="guest-simd" class="section-heading"><a href="#guest-simd" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Guest SIMD</span></h3><p>On the same M5 Pro, erlang_wasm 0.18.1 ran the December 2 Linux kernel
+(<code class="inline">b033dc7</code>) with guest JIT enabled and a 367-function compiled unit.
+The comparison varied the host capability mask between 19 and 51
+(fixed-width SIMD). Each side used three fresh Erlang nodes in alternating
+order. Each guest loop executed 262,144 AArch64 vector additions and
+returned all four lanes for verification.</p><table><thead><tr><th style="text-align: left;">Workload, median wall time</th><th style="text-align: right;">Mask 19</th><th style="text-align: right;">Mask 51</th></tr></thead><tbody><tr><td style="text-align: left;">Four 32-bit integer lanes</td><td style="text-align: right;">2.476 s</td><td style="text-align: right;">1.008 s</td></tr><tr><td style="text-align: left;">Four 32-bit floating-point lanes</td><td style="text-align: right;">3.558 s</td><td style="text-align: right;">3.928 s</td></tr><tr><td style="text-align: left;">SHA-256 over 256 KiB</td><td style="text-align: right;">1.570 s</td><td style="text-align: right;">1.689 s</td></tr></tbody></table><p>Integer additions were faster in every pair. The direction varied across
+pairs for floating-point additions and SHA-256. All six guests returned
+the expected lanes and digest and reported zero JIT compilation failures.</p><h2 id="modules" class="section-heading"><a href="#modules" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Modules</span></h2><table><thead><tr><th style="text-align: left;">module</th><th style="text-align: left;">what it does</th><th style="text-align: left;">tested by</th></tr></thead><tbody><tr><td style="text-align: left;"><code class="inline">unkernel_beam</code></td><td style="text-align: left;">the API: boot, console, programs, vsock, mounts, disks</td><td style="text-align: left;"><code class="inline">uk_boot_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_vm</code></td><td style="text-align: left;">the machine: the instance, input, files, the vsock queue, parked tasks, snapshots and restores</td><td style="text-align: left;"><code class="inline">uk_boot_SUITE</code>, <code class="inline">uk_restore_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_host</code></td><td style="text-align: left;">the kernel's imports</td><td style="text-align: left;"><code class="inline">uk_boot_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_console</code></td><td style="text-align: left;">the console: stdio, a TCP port, a log, or none; its subscribers</td><td style="text-align: left;"><code class="inline">uk_boot_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_vsock</code></td><td style="text-align: left;">the host's end of vsock: connections and listeners</td><td style="text-align: left;"><code class="inline">uk_vsock_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_tty</code></td><td style="text-align: left;">the kwtty client: sessions, <code class="inline">exec</code>, <code class="inline">connect</code></td><td style="text-align: left;"><code class="inline">uk_vsock_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_9p</code></td><td style="text-align: left;">the 9p server for shared directories, and its sessions in snapshots</td><td style="text-align: left;"><code class="inline">uk_9p_SUITE</code>, <code class="inline">uk_restore_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_block</code></td><td style="text-align: left;">the disks' files, their write generations, and the data disk made from the kernel's template</td><td style="text-align: left;"><code class="inline">uk_block_SUITE</code>, <code class="inline">uk_distro_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_snapshot</code></td><td style="text-align: left;">the snapshot file: writing it, reading and checking it</td><td style="text-align: left;"><code class="inline">uk_snapshot_SUITE</code>, <code class="inline">uk_restore_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_net</code></td><td style="text-align: left;">the network: ARP, DHCP, DNS, ICMP, UDP flows, the TCP connections</td><td style="text-align: left;"><code class="inline">uk_net_SUITE</code>, <code class="inline">uk_boot_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_net_tcp</code></td><td style="text-align: left;">one TCP connection of the guest, over a host socket</td><td style="text-align: left;"><code class="inline">uk_net_SUITE</code></td></tr><tr><td style="text-align: left;"><code class="inline">uk_net_pkt</code></td><td style="text-align: left;">frames: parsing, building, checksums</td><td style="text-align: left;"><code class="inline">uk_net_SUITE</code></td></tr></tbody></table><p><code class="inline">uk_vsock_SUITE</code>, <code class="inline">uk_9p_SUITE</code> and <code class="inline">uk_net_SUITE</code> play the guest's side of
+the protocol in the test, so they run in seconds and need no kernel. <code class="inline">uk_boot_SUITE</code> boots
+the kernel and takes minutes; it runs when <code class="inline">UNKERNEL_BOOT=1</code> is set.
+<code class="inline">uk_restore_SUITE</code> saves a booted machine and restores it; it also runs
+when <code class="inline">UNKERNEL_BOOT=1</code> is set. <code class="inline">uk_distro_SUITE</code> boots Alpine on one data
+disk, again, and from a snapshot; it runs when <code class="inline">UNKERNEL_DISTRO=1</code> is set.</p><h2 id="if-you-want-to-change-something" class="section-heading"><a href="#if-you-want-to-change-something" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">If you want to change something</span></h2><ul><li><strong>A device the kernel asks for</strong>: its import is in <code class="inline">uk_host</code>; what the
+absent devices answer is <code class="inline">absent/1</code> there. The SDK's own host
+(<code class="inline">dist/_chunks/core.mjs</code> in the npm package) is the reference for what
+each one expects.</li><li><strong>The vsock protocol</strong>: <code class="inline">uk_vsock</code>, then run <code class="inline">uk_vsock_SUITE</code>.</li><li><strong>How a disk request is served</strong>: <code class="inline">block_submit/2</code> in <code class="inline">uk_host</code>, then
+run <code class="inline">uk_distro_SUITE</code>.</li><li><strong>What the network answers</strong>: <code class="inline">input/3</code> in <code class="inline">uk_net</code>, and <code class="inline">uk_net_tcp</code>
+for TCP; then run <code class="inline">uk_net_SUITE</code>.</li><li><strong>How programs start</strong>: the OPEN frame is built by <code class="inline">open_payload</code> in <code class="inline">uk_tty</code>.</li><li><strong>What a snapshot holds</strong>: the map <code class="inline">uk_vm</code> builds in its
+<code class="inline">snapshot_taken</code> call, and its checks in <code class="inline">uk_snapshot</code>; a host value the
+restored kernel will not tell again goes in both, and <code class="inline">uk_vm</code>'s
+<code class="inline">start/1</code> gives it back. Then run <code class="inline">uk_snapshot_SUITE</code> and
+<code class="inline">uk_restore_SUITE</code>.</li><li><strong>What the guest may do in a shared directory</strong>: <code class="inline">uk_9p</code>, the <code class="inline">op/3</code>
+clauses for each request and <code class="inline">host/2</code> for the path check; then run
+<code class="inline">uk_9p_SUITE</code>.</li></ul>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="snapshots.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Save and restore a machine
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="features.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Features to come
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Share files — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/sharing-files.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Share files</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/sharing-files.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page shows you how to share a host directory with the guest. Once it
+is mounted, the guest reads and writes the directory's files as its own,
+and you see its changes on the host as they happen. You need it to give
+the guest input files, collect what it produces, or work on the same files
+from both sides.</p><p>The files travel over 9p, the file protocol from Plan 9 that Linux speaks
+as 9P2000.L, on vsock. The guest needs no disk and no network.</p><h2 id="mount-a-directory" class="section-heading"><a href="#mount-a-directory" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Mount a directory</span></h2><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">file</span><span class="p">:</span><span class="nf">write_file</span><span class="p" data-group-id="4706757999-1">(</span><span class="s">&quot;/tmp/share/hello.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4706757999-2">&lt;&lt;</span><span class="s">&quot;hello from the host</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="4706757999-2">&gt;&gt;</span><span class="p" data-group-id="4706757999-1">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="4706757999-3">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/host&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/tmp/share&quot;</span><span class="p" data-group-id="4706757999-3">)</span><span class="p">.</span></code></pre><p><code class="inline">mount/3</code> returns once the guest has mounted it. Then:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="5141135517-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5141135517-2">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="5141135517-3">&lt;&lt;</span><span class="s">&quot;hello from the host</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="5141135517-3">&gt;&gt;</span><span class="p" data-group-id="5141135517-2">}</span><span class="p" data-group-id="5141135517-1">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="5141135517-4">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;cat&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5141135517-5">[</span><span class="s">&quot;/mnt/host/hello.txt&quot;</span><span class="p" data-group-id="5141135517-5">]</span><span class="p" data-group-id="5141135517-4">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5141135517-6">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p">_</span><span class="p" data-group-id="5141135517-6">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="5141135517-7">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5141135517-8">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;date &gt; /mnt/host/when.txt&quot;</span><span class="p" data-group-id="5141135517-8">]</span><span class="p" data-group-id="5141135517-7">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5141135517-9">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">When</span><span class="p" data-group-id="5141135517-9">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">file</span><span class="p">:</span><span class="nf">read_file</span><span class="p" data-group-id="5141135517-10">(</span><span class="s">&quot;/tmp/share/when.txt&quot;</span><span class="p" data-group-id="5141135517-10">)</span><span class="p">.</span></code></pre><p>The guest path must be absolute, not <code class="inline">/</code>, and without <code class="inline">..</code>. Each guest path
+holds one mount at a time; mounting another directory there answers
+<code class="inline">{error, ebusy}</code>.</p><h2 id="mount-it-read-only" class="section-heading"><a href="#mount-it-read-only" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Mount it read-only</span></h2><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="4048803945-1">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/ro&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/tmp/share&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4048803945-2">#{</span><span class="ss">read_only</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="4048803945-2">}</span><span class="p" data-group-id="4048803945-1">)</span><span class="p">.</span></code></pre><p>The guest can read everything and change nothing: every write, create,
+rename or delete answers <code class="inline">EROFS</code> (&quot;Read-only file system&quot;) in the guest.</p><h2 id="unmount" class="section-heading"><a href="#unmount" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Unmount</span></h2><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">unmount</span><span class="p" data-group-id="7935430942-1">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/host&quot;</span><span class="p" data-group-id="7935430942-1">)</span><span class="p">.</span></code></pre><p>The guest unmounts the path, and the host stops serving the directory.</p><h2 id="what-the-guest-can-reach" class="section-heading"><a href="#what-the-guest-can-reach" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What the guest can reach</span></h2><p>Only what is under the directory you shared.</p><ul><li>A symbolic link in the shared directory reaches the guest as a link, and
+the guest resolves it in its own file system. So a link to <code class="inline">/etc</code> in the
+share points at the guest's <code class="inline">/etc</code>, never the host's.</li><li>Every request checks that no directory on its path has become a link. A
+guest that swaps a directory for a link to <code class="inline">/</code> cannot reach the host's
+<code class="inline">/</code> either.</li><li>A mode, a size or times given to a link change nothing outside the
+share: a mode answers <code class="inline">EOPNOTSUPP</code>, a size <code class="inline">EINVAL</code>, and the times are
+left as they are. A size given to an open file goes to that file, even
+if its name has become a link since.</li><li>Files are read and written with the rights of the Erlang node. The guest
+sees them owned by uid 1000, the distro images' user; changing an owner
+is ignored.</li></ul><h2 id="notes" class="section-heading"><a href="#notes" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Notes</span></h2><ul><li><code class="inline">df</code> shows no sizes for a mount: the host does not report free space.</li><li>Hard links, device files and extended attributes are not supported; the
+guest gets <code class="inline">EPERM</code> or <code class="inline">EOPNOTSUPP</code>.</li><li>A change on the host shows in the guest within about a second: <code class="inline">kwbox</code>
+mounts with <code class="inline">cache=readahead</code> and a one-second metadata timeout.</li><li><code class="inline">mount</code> and <code class="inline">unmount</code> run <code class="inline">kwbox 9p</code> and <code class="inline">umount</code> as root through the
+guest's terminal server, so they wait for it after a boot, as <code class="inline">exec</code>
+does. Pass <code class="inline">timeout</code> to wait less.</li><li>A snapshot keeps the mount: the restored machine has it, served again
+from the same host directory, and a guest program's open files on it
+stay open (<a href="snapshots.html">Save and restore a machine</a>).</li></ul>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="vsock.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Talk over vsock
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="distros.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Boot a distro
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

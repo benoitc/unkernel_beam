@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>A small Linux worker on the BEAM — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/small-linux-worker.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>A small Linux worker on the BEAM</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/small-linux-worker.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>The goal is to give an Erlang application a disposable Linux workspace for
+running commands, compiling code and checking results. A coding agent benefits
+when it can restore a prepared workspace and get an answer quickly. A CI queue
+benefits when several independent builds can finish on the same host without
+delaying the Erlang application that dispatched them.</p><p>For the maintained headless kernel, see <a href="#use-beam-linux">Use beam-linux</a>.
+The sizing baseline below uses the upstream kernel.</p><h2 id="run-the-upstream-comparison" class="section-heading"><a href="#run-the-upstream-comparison" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run the upstream comparison</span></h2><p>The small worker uses the shipping single-CPU Linux kernel, the read-only
+AArch64 Alpine image and <strong>64 MiB of configured guest RAM</strong>. The kernel is
+the same upstream Wasm used by the default Linux guest. The standard distro
+boot defaults to 512 MiB, so pass the memory setting explicitly.</p><p>From the project directory:</p><pre><code class="makeup sh" translate="no"><span class="">make unit alpine
+</span><span class="">make shell
+</span></code></pre><p>In the Erlang shell:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="7665590266-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="7665590266-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="7665590266-2">(</span><span class="p" data-group-id="7665590266-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">memory_mib</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">64</span><span class="p" data-group-id="7665590266-3">}</span><span class="p" data-group-id="7665590266-2">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="7665590266-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7665590266-5">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="7665590266-6">&lt;&lt;</span><span class="s">&quot;Linux aarch64</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="7665590266-6">&gt;&gt;</span><span class="p" data-group-id="7665590266-5">}</span><span class="p" data-group-id="7665590266-4">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="7665590266-7">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7665590266-8">[</span><span class="s">&quot;-sm&quot;</span><span class="p" data-group-id="7665590266-8">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7665590266-9">#{</span><span class="ss">timeout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">90000</span><span class="p" data-group-id="7665590266-9">}</span><span class="p" data-group-id="7665590266-7">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="7665590266-10">(</span><span class="n">Vm</span><span class="p" data-group-id="7665590266-10">)</span><span class="p">.</span></code></pre><p>The example boots a clean Alpine image. The benchmark also staged TinyCC,
+headers and a pinned source archive into a writable guest workspace. It saved
+that provisioned guest once and restored a separate worker for each job.
+Keep the matching read-only Alpine disk with the snapshot. <a href="snapshots.html">Save and restore a machine</a></p><h2 id="what-gets-smaller" class="section-heading"><a href="#what-gets-smaller" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">What gets smaller</span></h2><p>On the 24 GiB M5 Pro Mac mini, the 64 MiB guest passed five consecutive zlib
+builds. In the single-build sweep the entire Erlang node peaked at <strong>718 MiB
+resident</strong> with a 64 MiB guest and <strong>1,696 MiB</strong> with a 1 GiB guest. During a
+32 MiB diagnostic run, Linux killed the compiler when it ran out of memory.
+For this workload, lowering the guest allocation saved host memory while
+keeping the job runnable.</p><p>Median time to the first successful command was <strong>6.37 s from cold boot</strong> and
+<strong>1.72 s from a prepared snapshot</strong>. With ten active workers, the same mini
+finished <strong>5.23 builds per minute</strong>. Use these as comparison points for this
+particular checkout and toolchain. Size a different repository using its actual
+build and test commands. <a href="performance.html">Performance and worker sizing</a></p><h2 id="package-the-upstream-kernel" class="section-heading"><a href="#package-the-upstream-kernel" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Package the upstream kernel</span></h2><p>The <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/Makefile">Makefile</a>
+records the upstream release and the SHA-256 of the extracted
+<code class="inline">package/dist/unkernel.wasm</code>. Running <code class="inline">make fetch</code> verifies an existing
+<code class="inline">priv/unkernel.wasm</code>. If it is missing or differs, the fetcher stages a fresh
+copy and installs it only after its digest matches. When changing releases,
+check the candidate against the upstream release artifact, update both pins,
+regenerate the function list with <code class="inline">make hot</code>, and run the boot and restore
+suites. <a rel="nofollow" href="https://github.com/pithings/unkernel/releases">Upstream kernel releases</a></p><p>Use <code class="inline">make kernel-artifact</code> to package the portable Wasm and the optimized
+unit for the deployment runtime. The application reads them from its
+<code class="inline">priv/</code> directory. Fetch the distro image separately with <code class="inline">make alpine</code>.
+<a href="getting-started.html#keep-a-linux-kernel-for-deployment">Deployment guide</a></p><h2 id="use-beam-linux" class="section-heading"><a href="#use-beam-linux" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Use beam-linux</span></h2><p>The project maintains a separate Linux configuration for headless workers.
+It builds Linux and kwemu from pinned source, removes desktop hardware drivers
+and bundles a release initramfs without an SMP conversion patch. The guest
+reports a kernel release containing <code class="inline">-beam-linux</code>. The measurements above
+were collected with the upstream comparison kernel.</p><p>Run <code class="inline">make beam-linux-worker</code> on the target OTP platform to package our
+checked-in beam-linux Wasm with a matching optimized unit. Use <code class="inline">CHECK_WORKER=1</code>
+to run the guest boot, restore and Alpine suites against that package. To
+rebuild Linux itself run <code class="inline">make beam-linux</code> on a Linux build host.
+<a href="beam-linux-build.html">Kernel build and maintenance instructions</a></p><h3 id="kernel-measurements" class="section-heading"><a href="#kernel-measurements" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Kernel measurements</span></h3><p>The beam-linux Wasm is 8,658,288 bytes, compared with 12,692,003 bytes for the
+upstream release. This is a <strong>31.8% reduction in the portable file</strong>. Its archive, including the resolved configuration and source metadata,
+is 3,228,887 bytes. The target-specific optimized unit is built separately.</p><p>The checked-in <code class="inline">7.3.4-beam-linux+</code> build passed 28 boot, restore and Alpine
+tests on the M5 Pro Mac mini with erlang_wasm 0.18.1 and the native extension
+disabled. A 64 MiB guest reached its first successful command in <strong>5.00 s</strong>
+cold and <strong>1.13 s</strong> after restore. Saving the prepared workspace took <strong>175 ms</strong>
+and wrote <strong>6.13 MiB</strong>. A cold zlib job took 79.94 s after setup. Three clean
+jobs after restore had a median of 82.03 s. All four produced the same
+executable digest. Peak whole-node RSS was 732 MiB in the cold build run and
+638 MiB in the restored run. Cold and restore readiness each have one timed
+observation for this binary.</p><h3 id="earlier-side-by-side-comparison" class="section-heading"><a href="#earlier-side-by-side-comparison" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Earlier side-by-side comparison</span></h3><p>The following timings were collected before the guest release suffix changed to <code class="inline">-beam-linux</code>.
+A matched run on the 24 GiB M5 Pro Mac mini used the same host Erlang
+modules, erlang_wasm 0.18.1, OTP 29, Alpine disk, 64 MiB per guest and
+offline zlib fixture for both kernels. Each kernel used its own full-quality
+unit and its own snapshot. Both units compiled the same 329 named functions
+at the corresponding indexes in that kernel.</p><table><thead><tr><th style="text-align: left;">Observation</th><th style="text-align: right;">Headless worker</th><th style="text-align: right;">Upstream</th></tr></thead><tbody><tr><td style="text-align: left;">Cold boot to first successful command</td><td style="text-align: right;">5.24 s</td><td style="text-align: right;">5.34 s</td></tr><tr><td style="text-align: left;">Restore to first successful command</td><td style="text-align: right;">1.18 s</td><td style="text-align: right;">1.23 s</td></tr><tr><td style="text-align: left;">First cold build, excluding setup</td><td style="text-align: right;">87.55 s</td><td style="text-align: right;">84.54 s</td></tr><tr><td style="text-align: left;">Median of three clean builds after restore</td><td style="text-align: right;">89.59 s</td><td style="text-align: right;">90.16 s</td></tr><tr><td style="text-align: left;">Peak whole-node RSS, cold build run</td><td style="text-align: right;">691 MiB</td><td style="text-align: right;">748 MiB</td></tr><tr><td style="text-align: left;">Peak whole-node RSS, restored run</td><td style="text-align: right;">636 MiB</td><td style="text-align: right;">659 MiB</td></tr></tbody></table><p>All eight builds produced the same executable digest. The beam-linux worker also
+passed all 28 boot, restore and Alpine integration tests on the Mac mini.
+These single-worker trials establish a smaller artifact and comparable build
+times on this host. The fleet measurements in the performance guide apply
+to the upstream kernel.</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="getting-started.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Getting started
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="embedded-linux-worker.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Use beam-linux as an embedded Linux worker
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

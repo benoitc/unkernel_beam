@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Use beam-linux as an embedded Linux worker — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/embedded-linux-worker.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Use beam-linux as an embedded Linux worker</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/embedded-linux-worker.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>An Erlang application can boot a beam-linux guest, give it a job, collect the
+result and stop it. <code class="inline">beam-linux</code> supplies the headless Linux kernel and a small
+boot filesystem with a shell. <code class="inline">unkernel_beam</code> runs the kernel on the BEAM and
+returns a handle for each machine. Guest programs use the AArch64 Linux ABI,
+including on an AMD64 host. A dynamically linked program also needs its loader
+and libraries in the guest.</p><h2 id="boot-a-worker-and-run-one-job" class="section-heading"><a href="#boot-a-worker-and-run-one-job" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Boot a worker and run one job</span></h2><p>From the repository root, build the worker once for your OTP platform.</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off make beam-linux-worker
+</span></code></pre><p>Change into the directory printed after <code class="inline">beam-linux worker build directory</code>.
+Start the Erlang shell <strong>from that directory</strong> to pick up the custom kernel and
+its compiled unit. Reuse this directory on subsequent runs.</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off erl -pa _build/default/lib/*/ebin
+</span></code></pre><p>In the Erlang shell, boot a guest and send it a script over stdin.</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="9811124212-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="9811124212-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="9811124212-2">(</span><span class="p" data-group-id="9811124212-3">#{</span><span class="ss">memory_mib</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">false</span><span class="p" data-group-id="9811124212-3">}</span><span class="p" data-group-id="9811124212-2">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="9811124212-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="9811124212-5">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Release</span><span class="p" data-group-id="9811124212-5">}</span><span class="p" data-group-id="9811124212-4">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="9811124212-6">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="9811124212-7">[</span><span class="s">&quot;-s&quot;</span><span class="p" data-group-id="9811124212-7">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="9811124212-8">#{</span><span class="ss">input</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="9811124212-9">&lt;&lt;</span><span class="s">&quot;uname -r</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="9811124212-9">&gt;&gt;</span><span class="p" data-group-id="9811124212-8">}</span><span class="p" data-group-id="9811124212-6">)</span><span class="p">.</span><span class="w">
+</span><span class="nc">binary</span><span class="p">:</span><span class="nf">match</span><span class="p" data-group-id="9811124212-10">(</span><span class="n">Release</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="9811124212-11">&lt;&lt;</span><span class="s">&quot;-beam-linux&quot;</span><span class="p" data-group-id="9811124212-11">&gt;&gt;</span><span class="p" data-group-id="9811124212-10">)</span><span class="p">.</span></code></pre><p>A match returns the offset and length of the kernel suffix. The first
+<code class="inline">exec</code> waits for the guest's built-in terminal service, <code class="inline">kwtty</code>, to become
+ready. A job runner can inspect <code class="inline">exit_code</code>, <code class="inline">stdout</code> and <code class="inline">stderr</code> after
+each command. Keep <code class="inline">Vm</code> for the next example, or call <code class="inline">unkernel_beam:stop(Vm)</code>.</p><h2 id="give-the-guest-an-agent-that-stays-running" class="section-heading"><a href="#give-the-guest-an-agent-that-stays-running" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Give the guest an agent that stays running</span></h2><p>For CI or a host-side coding agent, <code class="inline">exec</code> may be all you need. The host can
+keep the model connection and credentials and send build or test commands to
+the guest. If a program needs to keep state across requests, start it once
+with <code class="inline">spawn</code> and talk to it over pipes.</p><p>For a working example, create a directory named <code class="inline">agent-files</code> in the worker
+build directory on the <strong>host</strong>. Save the following as <code class="inline">agent-files/agent.sh</code>.
+It numbers each request so you can see that the same process handled both.</p><pre><code class="makeup sh" translate="no"><span class="">count=0
+</span><span class="">while IFS= read -r request; do
+</span><span class="">    count=$((count + 1))
+</span><span class="">    printf &#39;%s %s\n&#39; &quot;$count&quot; &quot;$request&quot;
+</span><span class="">done
+</span></code></pre><p>Back in the same Erlang shell, share just that directory read-only and start
+the script inside the guest.</p><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">mount</span><span class="p" data-group-id="3785341967-1">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;/mnt/agent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nc">filename</span><span class="p">:</span><span class="nf">absname</span><span class="p" data-group-id="3785341967-2">(</span><span class="s">&quot;agent-files&quot;</span><span class="p" data-group-id="3785341967-2">)</span><span class="p">,</span><span class="w">
+                         </span><span class="p" data-group-id="3785341967-3">#{</span><span class="ss">read_only</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="3785341967-3">}</span><span class="p" data-group-id="3785341967-1">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="3785341967-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Agent</span><span class="p" data-group-id="3785341967-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="3785341967-5">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="3785341967-6">[</span><span class="s">&quot;/mnt/agent/agent.sh&quot;</span><span class="p" data-group-id="3785341967-6">]</span><span class="p">,</span><span class="w">
+                                  </span><span class="p" data-group-id="3785341967-7">#{</span><span class="ss">pty</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">false</span><span class="p" data-group-id="3785341967-7">}</span><span class="p" data-group-id="3785341967-5">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="3785341967-8">(</span><span class="n">Agent</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="3785341967-9">&lt;&lt;</span><span class="s">&quot;first</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="3785341967-9">&gt;&gt;</span><span class="p" data-group-id="3785341967-8">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="3785341967-10">(</span><span class="n">Agent</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="3785341967-11">&lt;&lt;</span><span class="s">&quot;second</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="3785341967-11">&gt;&gt;</span><span class="p" data-group-id="3785341967-10">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">eof</span><span class="p" data-group-id="3785341967-12">(</span><span class="n">Agent</span><span class="p" data-group-id="3785341967-12">)</span><span class="p">.</span></code></pre><p>The calling Erlang process receives <code class="inline">{unkernel_tty, Agent, {stdout, Bytes}}</code>
+messages followed by <code class="inline">{unkernel_tty, Agent, {exit, 0}}</code>. Together the stdout
+chunks contain <code class="inline">1 first\n2 second\n</code>. Use <code class="inline">flush().</code> in the Erlang shell to
+inspect the messages once the script exits. In an application, receive the
+messages until exit and handle stderr, signals and session errors. Keep stdin
+open while the agent should accept more requests. When the job is done, stop
+the machine.</p><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="8023236211-1">(</span><span class="n">Vm</span><span class="p" data-group-id="8023236211-1">)</span><span class="p">.</span></code></pre><h2 id="run-a-worker-from-a-prepared-python-image" class="section-heading"><a href="#run-a-worker-from-a-prepared-python-image" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run a worker from a prepared Python image</span></h2><p>Follow <a href="alpine.html#create-a-reusable-data-image">Create a reusable data image</a>
+to create <code class="inline">$HOME/beam-linux-images/python.img</code>, install Python and verify it
+survives an offline reboot. Stop the console guest before attaching that disk
+again. Then, in an Erlang shell started from the worker directory containing
+<code class="inline">priv/alpine.erofs</code>, run Python with guest networking disabled.</p><pre><code class="makeup erlang" translate="no"><span class="n">Disk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">filename</span><span class="p">:</span><span class="nf">join</span><span class="p" data-group-id="4215347243-1">(</span><span class="p" data-group-id="4215347243-2">[</span><span class="nc">os</span><span class="p">:</span><span class="nf">getenv</span><span class="p" data-group-id="4215347243-3">(</span><span class="s">&quot;HOME&quot;</span><span class="p" data-group-id="4215347243-3">)</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;beam-linux-images&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;python.img&quot;</span><span class="p" data-group-id="4215347243-2">]</span><span class="p" data-group-id="4215347243-1">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="4215347243-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">PyVm</span><span class="p" data-group-id="4215347243-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="4215347243-5">(</span><span class="p" data-group-id="4215347243-6">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">data</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="n">Disk</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">false</span><span class="p" data-group-id="4215347243-6">}</span><span class="p" data-group-id="4215347243-5">)</span><span class="p">.</span><span class="w">
+</span><span class="p" data-group-id="4215347243-7">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4215347243-8">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="4215347243-9">&lt;&lt;</span><span class="s">&quot;42</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="4215347243-9">&gt;&gt;</span><span class="p" data-group-id="4215347243-8">}</span><span class="p" data-group-id="4215347243-7">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="4215347243-10">(</span><span class="n">PyVm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;python3&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="4215347243-11">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;print(6 * 7)&quot;</span><span class="p" data-group-id="4215347243-11">]</span><span class="p" data-group-id="4215347243-10">)</span><span class="p">.</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="4215347243-12">(</span><span class="n">PyVm</span><span class="p" data-group-id="4215347243-12">)</span><span class="p">.</span></code></pre><p>For a long-running Python agent, mount the script directory as in the
+previous example and spawn <code class="inline">&quot;python3&quot;</code> with <code class="inline">[&quot;-u&quot;, &quot;/mnt/agent/agent.py&quot;]</code>
+before stopping the guest. The current control socket boots the bundled base
+filesystem. Use the Erlang API or guest console to attach a prepared image.</p><h2 id="when-do-you-need-a-socket" class="section-heading"><a href="#when-do-you-need-a-socket" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">When do you need a socket?</span></h2><table><thead><tr><th style="text-align: left;">Caller and purpose</th><th style="text-align: left;">Interface</th></tr></thead><tbody><tr><td style="text-align: left;">Erlang application managing a machine</td><td style="text-align: left;">Call <code class="inline">boot/1</code>, <code class="inline">snapshot/2</code> and <code class="inline">stop/1</code> directly.</td></tr><tr><td style="text-align: left;">Host sending a guest program commands</td><td style="text-align: left;">Use <code class="inline">exec/4</code> or <a href="https://www.erlang.org/doc/apps/erts/erlang.html#spawn/4"><code class="inline">spawn/4</code></a>. Both already use virtio-vsock to reach <code class="inline">kwtty</code>.</td></tr><tr><td style="text-align: left;">Host talking to an existing guest HTTP or TCP service</td><td style="text-align: left;">Start the service on guest loopback and call <code class="inline">unkernel_beam:connect(Vm, Port)</code>. The proxy works with <code class="inline">net =&gt; false</code>.</td></tr><tr><td style="text-align: left;">External process managing machines by ID</td><td style="text-align: left;">Start <code class="inline">uk_control</code> and send JSON requests over its local Unix-domain socket, as shown below.</td></tr></tbody></table><p>Firecracker's API socket lets an external process configure and start the
+VMM. Its vsock device carries application traffic across the guest boundary.
+Here, an embedded caller already has both lifecycle calls and a channel to
+guest programs. Neither requires SSH or an IP address. This worker runs in
+the host Erlang runtime and shares its failure domain. Workloads requiring a
+hardware-enforced VM boundary need a virtualization backend.
+<a rel="nofollow" href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/getting-started.md#starting-firecracker">Firecracker API example</a> · <a rel="nofollow" href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/vsock.md">Firecracker vsock</a> · <a href="vsock.html">unkernel_beam vsock</a></p><h2 id="drive-a-worker-from-python-over-the-control-socket" class="section-heading"><a href="#drive-a-worker-from-python-over-the-control-socket" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Drive a worker from Python over the control socket</span></h2><p>Start the controller in an Erlang application or shell built from this checkout.
+If you are using an older beam-linux worker directory, build a fresh stage
+with <code class="inline">make beam-linux-worker</code> first. From the new stage, create a private
+socket directory on the host and start Erlang.</p><pre><code class="makeup sh" translate="no"><span class="">export UK_CONTROL_DIR=&quot;$(mktemp -d /tmp/uk-control.XXXXXXXX)&quot;
+</span><span class="">echo &quot;$UK_CONTROL_DIR/control.sock&quot;
+</span><span class="">WASM_NIF=off erl -pa _build/default/lib/*/ebin
+</span></code></pre><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="0465556172-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Controller</span><span class="p" data-group-id="0465556172-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_control</span><span class="p">:</span><span class="nf">start_link</span><span class="p" data-group-id="0465556172-2">(</span><span class="w">
+    </span><span class="nc">filename</span><span class="p">:</span><span class="nf">join</span><span class="p" data-group-id="0465556172-3">(</span><span class="nc">os</span><span class="p">:</span><span class="nf">getenv</span><span class="p" data-group-id="0465556172-4">(</span><span class="s">&quot;UK_CONTROL_DIR&quot;</span><span class="p" data-group-id="0465556172-4">)</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;control.sock&quot;</span><span class="p" data-group-id="0465556172-3">)</span><span class="p" data-group-id="0465556172-2">)</span><span class="p">.</span></code></pre><p>In a second terminal, save this as <code class="inline">worker.py</code> and run
+<code class="inline">python3 worker.py /path/printed/above/control.sock</code> with the actual socket
+path. It boots a 64 MiB Linux guest, sends a shell script over stdin, prints
+the kernel release and stops the guest.</p><pre><code class="python">import base64
+import json
+import socket
+import sys
+
+def request(op, **fields):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.connect(sys.argv[1])
+        conn.sendall(json.dumps({&quot;op&quot;: op, **fields}).encode() + b&quot;\n&quot;)
+        with conn.makefile(&quot;rb&quot;) as stream:
+            reply = json.loads(stream.readline())
+    if &quot;error&quot; in reply:
+        raise RuntimeError(reply[&quot;error&quot;])
+    return reply
+
+request(&quot;boot&quot;, id=&quot;ci-1&quot;, memory_mib=64)
+try:
+    job = request(&quot;exec&quot;, id=&quot;ci-1&quot;, file=&quot;sh&quot;, args=[&quot;-s&quot;], input=&quot;uname -r\n&quot;)
+    sys.stdout.buffer.write(base64.b64decode(job[&quot;stdout_b64&quot;]))
+    sys.stderr.buffer.write(base64.b64decode(job[&quot;stderr_b64&quot;]))
+    if job[&quot;exit_code&quot;] != 0:
+        raise SystemExit(job[&quot;exit_code&quot;] or 1)
+finally:
+    request(&quot;stop&quot;, id=&quot;ci-1&quot;)</code></pre><p>Open one connection per request. Send one UTF-8 JSON object followed by a
+newline, up to 64 KiB including the newline. Read one JSON line in reply.</p><table><thead><tr><th style="text-align: left;"><code class="inline">op</code></th><th style="text-align: left;">Request fields</th><th style="text-align: left;">Success reply</th></tr></thead><tbody><tr><td style="text-align: left;"><code class="inline">boot</code></td><td style="text-align: left;"><code class="inline">id</code>, optional <code class="inline">memory_mib</code> (32–2048, default 64)</td><td style="text-align: left;"><code class="inline">{&quot;id&quot;:&quot;ci-1&quot;}</code> once the kernel starts. The first command waits for kwtty.</td></tr><tr><td style="text-align: left;"><code class="inline">list</code></td><td style="text-align: left;">None</td><td style="text-align: left;"><code class="inline">{&quot;machines&quot;:[&quot;ci-1&quot;]}</code> lists machines owned by this controller.</td></tr><tr><td style="text-align: left;"><code class="inline">exec</code></td><td style="text-align: left;"><code class="inline">id</code>, guest executable <code class="inline">file</code>, optional string array <code class="inline">args</code> and UTF-8 string <code class="inline">input</code></td><td style="text-align: left;"><code class="inline">stdout_b64</code>, <code class="inline">stderr_b64</code>, <code class="inline">exit_code</code>, <code class="inline">signal</code>. Output is limited to 1 MiB per stream.</td></tr><tr><td style="text-align: left;"><code class="inline">stop</code></td><td style="text-align: left;"><code class="inline">id</code></td><td style="text-align: left;"><code class="inline">{&quot;id&quot;:&quot;ci-1&quot;}</code> after the guest stops. A separate connection can stop a guest with a running command.</td></tr></tbody></table><p>Failures carry an <code class="inline">error</code> field, for example <code class="inline">already_exists</code>, <code class="inline">not_found</code>
+or <code class="inline">output_limit</code>. A program's nonzero exit is a successful <code class="inline">exec</code> reply
+with its exit status. IDs are local to the controller and survive client
+disconnects. A client that loses a boot reply can use <code class="inline">list</code> to reconcile it.</p><p>Keep the socket in a directory you own with mode <code class="inline">0700</code>. Anyone with access
+can execute commands in every machine owned by that controller and allocate
+guest memory. Give the socket only to trusted host clients. Socket-created
+guests boot the bundled Linux filesystem with guest networking disabled.
+Mounts, distro images, snapshots and streaming sessions use the Erlang API.
+Calling <code class="inline">uk_control:stop(Controller)</code> closes the socket and stops its guests.
+After a host crash, use a fresh private directory when restarting.</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="small-linux-worker.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+A small Linux worker on the BEAM
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="performance.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Performance and worker sizing
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

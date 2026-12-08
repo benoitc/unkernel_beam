@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>unkernel_beam — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/unkernel_beam.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">unkernel_beam</span> 
+      <small class="app-vsn" translate="no">(unkernel_beam v0.1.0)</small>
+
+    </h1>
+
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>Boot unkernel, Linux compiled to WebAssembly, on erlang_wasm, and work with
+it from Erlang the way the JavaScript SDK does from JavaScript.</p><pre><code class="makeup erlang" translate="no"><span class="ss">make</span><span class="w"> </span><span class="ss">run</span><span class="w">      </span><span class="p">#</span><span class="w"> </span><span class="ss">the</span><span class="w"> </span><span class="ss">console</span><span class="w"> </span><span class="ss">is</span><span class="w"> </span><span class="ss">this</span><span class="w"> </span><span class="ss">terminal</span><span class="p">;</span><span class="w"> </span><span class="n">Ctrl</span><span class="o">-</span><span class="p">]</span><span class="w"> </span><span class="ss">quits</span><span class="w">
+</span><span class="ss">make</span><span class="w"> </span><span class="ss">tcp</span><span class="w">      </span><span class="p">#</span><span class="w"> </span><span class="ss">the</span><span class="w"> </span><span class="ss">console</span><span class="w"> </span><span class="ss">is</span><span class="w"> </span><span class="mf">127.0</span><span class="p">.</span><span class="mf">0.1</span><span class="p">:</span><span class="mi">2323</span></code></pre><p><a href="#start/1"><code class="inline">start/1</code></a> boots and blocks until the kernel stops or the console is closed.
+<a href="#boot/1"><code class="inline">boot/1</code></a> boots and returns the machine, which you then drive:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="5121371777-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="5121371777-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="5121371777-2">(</span><span class="p" data-group-id="5121371777-3">#{</span><span class="ss">output</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">self</span><span class="p" data-group-id="5121371777-4">(</span><span class="p" data-group-id="5121371777-4">)</span><span class="p" data-group-id="5121371777-3">}</span><span class="p" data-group-id="5121371777-2">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="5121371777-5">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5121371777-6">&lt;&lt;</span><span class="s">&quot;uname -a</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="5121371777-6">&gt;&gt;</span><span class="p" data-group-id="5121371777-5">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5121371777-7">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5121371777-8">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Out</span><span class="p" data-group-id="5121371777-8">}</span><span class="p" data-group-id="5121371777-7">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="5121371777-9">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5121371777-10">[</span><span class="s">&quot;-a&quot;</span><span class="p" data-group-id="5121371777-10">]</span><span class="p" data-group-id="5121371777-9">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5121371777-11">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Sh</span><span class="p" data-group-id="5121371777-11">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="5121371777-12">(</span><span class="n">Vm</span><span class="p" data-group-id="5121371777-12">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="5121371777-13">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Conn</span><span class="p" data-group-id="5121371777-13">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">connect</span><span class="p" data-group-id="5121371777-14">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p" data-group-id="5121371777-14">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">stop</span><span class="p" data-group-id="5121371777-15">(</span><span class="n">Vm</span><span class="p" data-group-id="5121371777-15">)</span><span class="p">.</span></code></pre><table><thead><tr><th style="text-align: left;">JavaScript SDK</th><th style="text-align: left;">here</th></tr></thead><tbody><tr><td style="text-align: left;"><code class="inline">createKernel(opts)</code></td><td style="text-align: left;"><a href="#boot/1"><code class="inline">boot/1</code></a></td></tr><tr><td style="text-align: left;"><code class="inline">vm.output</code>, <code class="inline">vm.onOutput</code></td><td style="text-align: left;"><a href="#subscribe/1"><code class="inline">subscribe/1</code></a>: <code class="inline">{unkernel_output, Vm, Bytes}</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.write</code>, <code class="inline">vm.resize</code></td><td style="text-align: left;"><a href="#write/2"><code class="inline">write/2</code></a>, <a href="#resize/3"><code class="inline">resize/3</code></a></td></tr><tr><td style="text-align: left;"><code class="inline">vm.exited</code></td><td style="text-align: left;"><code class="inline">{unkernel_exit, Vm, Code, Reason}</code> to the caller of <a href="#boot/1"><code class="inline">boot/1</code></a></td></tr><tr><td style="text-align: left;"><code class="inline">vm.exec(file, args, opts)</code></td><td style="text-align: left;"><code class="inline">exec/3,4</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.spawn(file, args, opts)</code></td><td style="text-align: left;"><code class="inline">spawn/1,4</code>, then <code class="inline">uk_tty</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.connect(port)</code></td><td style="text-align: left;"><code class="inline">connect/2,3</code>, then <code class="inline">uk_vsock</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.vsock.listen</code>, <code class="inline">vm.vsock.connect</code></td><td style="text-align: left;"><a href="#vsock_listen/2"><code class="inline">vsock_listen/2</code></a>, <code class="inline">vsock_connect/2,3</code></td></tr><tr><td style="text-align: left;"><code class="inline">vm.mount(path, nodeFs(dir))</code></td><td style="text-align: left;"><code class="inline">mount/3,4</code>, <a href="#unmount/2"><code class="inline">unmount/2</code></a></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ distro, disks })</code></td><td style="text-align: left;"><a href="#boot/1"><code class="inline">boot/1</code></a> with <code class="inline">distro</code>, <code class="inline">disks</code>, <code class="inline">data</code></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ net: directBackend() })</code></td><td style="text-align: left;"><a href="#boot/1"><code class="inline">boot/1</code></a> with <code class="inline">net</code></td></tr><tr><td style="text-align: left;"><code class="inline">kernel.snapshot()</code></td><td style="text-align: left;"><code class="inline">snapshot/2,3</code></td></tr><tr><td style="text-align: left;"><code class="inline">createKernel({ restore })</code></td><td style="text-align: left;"><a href="#boot/1"><code class="inline">boot/1</code></a> with <code class="inline">restore</code></td></tr></tbody></table><p>Programs run through the guest's terminal server, kwtty, which the base
+system starts on vsock once it has booted; <a href="#exec/4"><code class="inline">exec/4</code></a> and the others wait for
+it, five minutes unless you pass <code class="inline">timeout</code>. Each <a href="#boot/1"><code class="inline">boot/1</code></a> starts another
+machine, beside those the node already runs.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:boot_opts/0" data-no-tooltip="" translate="no">boot_opts()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What <a href="#boot/1"><code class="inline">boot/1</code></a> takes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:exec_opts/0" data-no-tooltip="" translate="no">exec_opts()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What <a href="#exec/4"><code class="inline">exec/4</code></a> takes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:exec_result/0" data-no-tooltip="" translate="no">exec_result()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>How a program ended: <code class="inline">exit_code</code> when it exited, <code class="inline">signal</code> (its number) when
+a signal ended it; the other one is <code class="inline">undefined</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:snapshot_opts/0" data-no-tooltip="" translate="no">snapshot_opts()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What <a href="#snapshot/3"><code class="inline">snapshot/3</code></a> takes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:spawn_opts/0" data-no-tooltip="" translate="no">spawn_opts()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What <a href="#spawn/4"><code class="inline">spawn/4</code></a> takes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:vm/0" data-no-tooltip="" translate="no">vm()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A running machine: the <code class="inline">uk_vm</code> process.</p></div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#boot/1" data-no-tooltip="" translate="no">boot(Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Boot a machine, linked to the caller, and return it once the kernel has
+started. The caller gets <code class="inline">{unkernel_exit, Vm, Code, Reason}</code> when the kernel
+stops. <code class="inline">Opts</code></p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#connect/2" data-no-tooltip="" translate="no">connect(Vm, Port)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#connect/3"><code class="inline">connect(Vm, Port, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#connect/3" data-no-tooltip="" translate="no">connect(Vm, Port, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Connect to TCP port <code class="inline">Port</code> on the guest's loopback, through kwtty, with no
+network: a <code class="inline">uk_vsock</code> connection owned by the caller. <code class="inline">{error, econnrefused}</code>
+when nothing listens there.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#exec/3" data-no-tooltip="" translate="no">exec(Vm, File, Args)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#exec/4"><code class="inline">exec(Vm, File, Args, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#exec/4" data-no-tooltip="" translate="no">exec(Vm, File, Args, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Run <code class="inline">File</code> with <code class="inline">Args</code> on pipes and wait for it:
+<code class="inline">{ok, #{stdout, stderr, exit_code, signal}}</code>, also for a non-zero exit.
+<code class="inline">Opts</code>: <code class="inline">input</code>, fed to its stdin; <code class="inline">env</code>, a map; <code class="inline">cwd</code>; <code class="inline">user</code>; <code class="inline">timeout</code>,
+how long to wait for the guest's kwtty; <code class="inline">max_buffer</code>. See <a href="uk_tty.html#exec/4"><code class="inline">uk_tty:exec/4</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#main/0" data-no-tooltip="" translate="no">main()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Boot with the console on this terminal, then halt the node.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#main/1" data-no-tooltip="" translate="no">main(Args)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><a href="#main/0"><code class="inline">main/0</code></a> with <a href="#boot/1"><code class="inline">boot/1</code></a> options from the command line, as <code class="inline">-s</code> passes them:
+<code class="inline">kernel=freebsd</code>, <code class="inline">distro=alpine</code>, <code class="inline">data=PATH</code>, <code class="inline">net</code>, <code class="inline">restore=PATH</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#main_tcp/0" data-no-tooltip="" translate="no">main_tcp()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Boot with the console on <code class="inline">127.0.0.1:2323</code>, then halt the node.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#mount/3" data-no-tooltip="" translate="no">mount(Vm, GuestPath, HostDir)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#mount/4"><code class="inline">mount(Vm, GuestPath, HostDir, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#mount/4" data-no-tooltip="" translate="no">mount(Vm, GuestPath, HostDir, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Share host directory <code class="inline">HostDir</code> with the guest at <code class="inline">GuestPath</code>, over 9p:
+what the guest writes there lands in <code class="inline">HostDir</code>, and what you change in
+<code class="inline">HostDir</code> the guest sees. It returns once the guest has mounted it.
+<code class="inline">Opts</code>: <code class="inline">read_only</code>, <code class="inline">true</code> to refuse every change from the guest;
+<code class="inline">timeout</code>, how long to wait for the guest's kwtty. See <code class="inline">uk_9p</code> for what
+the guest can and cannot reach. FreeBSD has no 9p client over vsock yet:
+<code class="inline">{error, enotsup}</code> there.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#prewarm/1" data-no-tooltip="" translate="no">prewarm(Os)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#prewarm/2"><code class="inline">prewarm(Os, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#prewarm/2" data-no-tooltip="" translate="no">prewarm/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>As <a href="#prewarm/1"><code class="inline">prewarm/1</code></a>, taking either a guest memory kind (<code class="inline">words64</code> or <code class="inline">native</code>, for
+<code class="inline">wasm</code>) or an options map (<code class="inline">#{backend =&gt; wasm | wasmtime, memory =&gt; words64 | native}</code>). Boots and restores of the same kernel on that backend share this
+work while the holder lives. The holder ends when its caller exits or calls
+<a href="#release_kernel/1"><code class="inline">release_kernel/1</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#release_kernel/1" data-no-tooltip="" translate="no">release_kernel(Holder)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Release the claims acquired by <a href="#prewarm/1"><code class="inline">prewarm/1</code></a> or <a href="#prewarm/2"><code class="inline">prewarm/2</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#resize/3" data-no-tooltip="" translate="no">resize(Vm, Cols, Rows)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Resize the console; the foreground program gets <code class="inline">SIGWINCH</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot/2" data-no-tooltip="" translate="no">snapshot(Vm, File)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#snapshot/3"><code class="inline">snapshot(Vm, File, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot/3" data-no-tooltip="" translate="no">snapshot(Vm, File, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Save the running machine to <code class="inline">File</code>, for <a href="#boot/1"><code class="inline">boot/1</code></a> with <code class="inline">restore</code> to start
+from: what runs in it, what it holds in memory, its clock. The kernel parks
+every task at a point where all of its state is in memory, the host copies
+that memory but for its free pages, and the machine goes on. <code class="inline">Opts</code></p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#spawn/1" data-no-tooltip="" translate="no">spawn(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A login shell on its own pty.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#spawn/4" data-no-tooltip="" translate="no">spawn(Vm, File, Args, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Start <code class="inline">File</code> with <code class="inline">Args</code>, on a pty unless <code class="inline">Opts</code> has <code class="inline">pty =&gt; false</code>, and
+return the session. The caller gets <code class="inline">{unkernel_tty, Session, Event}</code>;
+<code class="inline">uk_tty</code> has the events and <a href="#write/2"><code class="inline">write/2</code></a>, <a href="#resize/3"><code class="inline">resize/3</code></a>, <code class="inline">kill/1,2</code>, <code class="inline">eof/1</code> and
+<code class="inline">close/1</code>. <code class="inline">Opts</code> on a pty: <code class="inline">cols</code>, <code class="inline">rows</code>, <code class="inline">term</code>; and <code class="inline">env</code>, <code class="inline">cwd</code>,
+<code class="inline">user</code>, <code class="inline">timeout</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#start/0" data-no-tooltip="" translate="no">start()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#start/1"><code class="inline">start(#{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#start/1" data-no-tooltip="" translate="no">start(Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Boot and wait. <code class="inline">Opts</code> are <a href="#boot/1"><code class="inline">boot/1</code></a>'s, with <code class="inline">console</code> <code class="inline">stdio</code> unless set.
+Answers how it ended: <code class="inline">{exit, Code, Reason}</code>, or <code class="inline">quit</code> after Ctrl-] or a
+closed console connection.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#stop/1" data-no-tooltip="" translate="no">stop(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Stop the machine at once.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#subscribe/1" data-no-tooltip="" translate="no">subscribe(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Get the console's output as <code class="inline">{unkernel_output, Vm, Bytes}</code>: what is kept
+since boot (the last MiB), then everything as it comes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#unmount/2" data-no-tooltip="" translate="no">unmount(Vm, GuestPath)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Unmount <code class="inline">GuestPath</code> in the guest and stop serving it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#unsubscribe/1" data-no-tooltip="" translate="no">unsubscribe(Vm)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Stop getting the console's output.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_connect/2" data-no-tooltip="" translate="no">vsock_connect(Vm, Port)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#vsock_connect/3"><code class="inline">vsock_connect(Vm, Port, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_connect/3" data-no-tooltip="" translate="no">vsock_connect(Vm, Port, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Connect to a guest program listening on vsock port <code class="inline">Port</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#vsock_listen/2" data-no-tooltip="" translate="no">vsock_listen(Vm, Port)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Listen on vsock port <code class="inline">Port</code>: guest programs connect to CID 2 there, for
+example <code class="inline">kwbox vsock connect 5000</code>. The caller gets
+<code class="inline">{vsock_connection, Listener, Conn}</code> for each.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#write/2" data-no-tooltip="" translate="no">write(Vm, Bytes)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Type <code class="inline">Bytes</code> at the console.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:boot_opts/0">
+
+  <div class="detail-header">
+    <a href="#t:boot_opts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">boot_opts()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L58" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> boot_opts() ::
+          #{backend => <a href="uk_backend.html#t:backend/0">uk_backend:backend</a>(),
+            kernel => linux | freebsd,
+            console => none | stdio | log | {tcp, <a href="https://www.erlang.org/doc/apps/kernel/inet.html#t:port_number/0">inet:port_number</a>()},
+            output => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(),
+            memory_mib => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pos_integer/0">pos_integer</a>(),
+            cmdline => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>(),
+            vsock => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(),
+            compile => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(),
+            compiled_task_heap_mib => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pos_integer/0">pos_integer</a>(),
+            jit => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(),
+            memory => words64 | native,
+            distro => alpine | debian | <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>(),
+            disks => [<a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>() | #{path := <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>(), read_only => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}],
+            data => <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>(),
+            net => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>() | #{host_loopback => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()},
+            restore => <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>()}.</pre>
+
+      </div>
+
+<p>What <a href="#boot/1"><code class="inline">boot/1</code></a> takes.</p>
+  </section>
+</section>
+<section class="detail" id="t:exec_opts/0">
+
+  <div class="detail-header">
+    <a href="#t:exec_opts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">exec_opts()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L83" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> exec_opts() ::
+          #{input => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>(),
+            env => #{<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()},
+            cwd => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(),
+            user => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() | <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(),
+            timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>(),
+            max_buffer => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()}.</pre>
+
+      </div>
+
+<p>What <a href="#exec/4"><code class="inline">exec/4</code></a> takes.</p>
+  </section>
+</section>
+<section class="detail" id="t:exec_result/0">
+
+  <div class="detail-header">
+    <a href="#t:exec_result/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">exec_result()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L94" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> exec_result() ::
+          #{stdout := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(),
+            stderr := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(),
+            exit_code := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>() | undefined,
+            signal := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>() | undefined}.</pre>
+
+      </div>
+
+<p>How a program ended: <code class="inline">exit_code</code> when it exited, <code class="inline">signal</code> (its number) when
+a signal ended it; the other one is <code class="inline">undefined</code>.</p>
+  </section>
+</section>
+<section class="detail" id="t:snapshot_opts/0">
+
+  <div class="detail-header">
+    <a href="#t:snapshot_opts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot_opts()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L78" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> snapshot_opts() :: #{stop => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(), drop_caches => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(), timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>()}.</pre>
+
+      </div>
+
+<p>What <a href="#snapshot/3"><code class="inline">snapshot/3</code></a> takes.</p>
+  </section>
+</section>
+<section class="detail" id="t:spawn_opts/0">
+
+  <div class="detail-header">
+    <a href="#t:spawn_opts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn_opts()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L100" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> spawn_opts() ::
+          #{pty => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(),
+            cols => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(),
+            rows => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(),
+            term => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(),
+            env => #{<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()},
+            cwd => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(),
+            user => <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() | <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(),
+            timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>()}.</pre>
+
+      </div>
+
+<p>What <a href="#spawn/4"><code class="inline">spawn/4</code></a> takes.</p>
+  </section>
+</section>
+<section class="detail" id="t:vm/0">
+
+  <div class="detail-header">
+    <a href="#t:vm/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vm()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L55" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> vm() :: <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>().</pre>
+
+      </div>
+
+<p>A running machine: the <code class="inline">uk_vm</code> process.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="boot/1">
+
+  <div class="detail-header">
+    <a href="#boot/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">boot(Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L231" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> boot(<a href="#t:boot_opts/0">boot_opts</a>()) -> {ok, <a href="#t:vm/0">vm</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Boot a machine, linked to the caller, and return it once the kernel has
+started. The caller gets <code class="inline">{unkernel_exit, Vm, Code, Reason}</code> when the kernel
+stops. <code class="inline">Opts</code>:</p><ul><li><code class="inline">backend</code>: <code class="inline">wasm</code> (the default, or <code class="inline">UNKERNEL_BACKEND</code> / application env
+<code class="inline">backend</code>), pure-Erlang <a rel="nofollow" href="https://github.com/benoitc/erlang_wasm">erlang_wasm</a>,
+or <code class="inline">wasmtime</code>, <a rel="nofollow" href="https://github.com/benoitc/erlang-wasmtime">erlang_wasmtime</a>
+(Wasmtime C API NIF with Cranelift and cooperative fibers). Snapshots are
+portable across backends; <code class="inline">jit =&gt; true</code> is only supported on <code class="inline">wasm</code>;</li><li><code class="inline">kernel</code>: <code class="inline">linux</code>, the default, or <code class="inline">freebsd</code>, the FreeBSD kernel of
+stass/freebsd-unkernel that <code class="inline">make freebsd</code> fetched, which boots its
+minimal image (the <code class="inline">distro</code> unless set) with a blank data disk for
+<code class="inline">data</code>;</li><li><code class="inline">console</code>: <code class="inline">none</code> (the default), <code class="inline">stdio</code>, <code class="inline">{tcp, Port}</code> or <code class="inline">log</code>;</li><li><code class="inline">output</code>: a pid that gets the console's output from the first byte;</li><li><code class="inline">memory_mib</code>: guest memory, 128 unless set;</li><li><code class="inline">cmdline</code>: kernel arguments after the bundled ones;</li><li><code class="inline">vsock</code>: <code class="inline">false</code> to leave the device out, and with it <code class="inline">exec</code>, <code class="inline">spawn</code>
+and <code class="inline">connect</code>;</li><li><code class="inline">compile</code>: <code class="inline">false</code> to boot interpreted even when <code class="inline">make unit</code> has built
+the kernel's compiled code; <code class="inline">true</code>, the default, runs it;</li><li><code class="inline">compiled_task_heap_mib</code>: minimum heap per kernel task using a compiled
+unit, in MiB (default 8 on a 64-bit node). Smaller heaps save memory at the cost of
+more garbage collection. This host option may also be set on restore;</li><li><code class="inline">jit</code>: <code class="inline">true</code> to turn on the JIT of the kernel's aarch64 emulator, which
+turns blocks of a program that run often into wasm for the host to
+compile. Off unless set;</li><li><code class="inline">memory</code>: <code class="inline">native</code> to keep the guest's memory in erlang_wasm's optional
+memory library instead of <code class="inline">words64</code>, the default. Programs that run in
+the emulator are faster and the machine takes about half the host
+memory, and the bounds of that memory are then checked by C code: see
+<a href="performance.html#a-native-guest-memory">Performance</a>. It needs the
+library built and, to run compiled, the unit <code class="inline">make native-unit</code> builds.
+This host option may also be set on restore;</li><li><code class="inline">distro</code>: <code class="inline">alpine</code> or <code class="inline">debian</code>, an image <code class="inline">make alpine</code> or <code class="inline">make debian</code>
+fetched, or the path of a distro image; the guest boots it under an
+overlay root instead of the base shell, with 512 MiB unless
+<code class="inline">memory_mib</code> says otherwise;</li><li><code class="inline">disks</code>: more disks, each a path or <code class="inline">#{path, read_only}</code>;</li><li><code class="inline">data</code>: the path of the data disk, which keeps the distro's changes
+between boots; made from the kernel's template when it does not exist;</li><li><code class="inline">net</code>: <code class="inline">true</code> to give the guest a network, which reaches what this node
+reaches; <code class="inline">#{host_loopback =&gt; true}</code> also makes the gateway, <code class="inline">10.0.2.2</code>,
+the host's <code class="inline">127.0.0.1</code>. Off unless set;</li><li><code class="inline">restore</code>: a file <a href="#snapshot/3"><code class="inline">snapshot/3</code></a> wrote; the machine starts where that one
+was saved, with its options (<code class="inline">kernel</code>, <code class="inline">memory_mib</code>, <code class="inline">cmdline</code>, <code class="inline">vsock</code>,
+<code class="inline">distro</code>, <code class="inline">disks</code>, <code class="inline">data</code>, <code class="inline">net</code>). One given beside it must say the same.
+<code class="inline">{error, {restore, File, Why}}</code> when it cannot: another kernel build
+(<code class="inline">another_kernel</code>), a disk written since (<code class="inline">{disk_changed, Path}</code>), a
+shared directory that is gone (<code class="inline">{share_missing, Dir}</code>), an option that
+differs (<code class="inline">{differs, Keys}</code>), or a file that is not a snapshot.</li></ul>
+  </section>
+</section>
+<section class="detail" id="connect/2">
+
+  <div class="detail-header">
+    <a href="#connect/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">connect(Vm, Port)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L367" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> connect(<a href="#t:vm/0">vm</a>(), 1..65535) -> {ok, <a href="uk_vsock.html#t:conn/0">uk_vsock:conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#connect/3"><code class="inline">connect(Vm, Port, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="connect/3">
+
+  <div class="detail-header">
+    <a href="#connect/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">connect(Vm, Port, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L376" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> connect(<a href="#t:vm/0">vm</a>(), 1..65535, #{timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>(), active => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}) ->
+                 {ok, <a href="uk_vsock.html#t:conn/0">uk_vsock:conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Connect to TCP port <code class="inline">Port</code> on the guest's loopback, through kwtty, with no
+network: a <code class="inline">uk_vsock</code> connection owned by the caller. <code class="inline">{error, econnrefused}</code>
+when nothing listens there.</p>
+  </section>
+</section>
+<section class="detail" id="exec/3">
+
+  <div class="detail-header">
+    <a href="#exec/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">exec(Vm, File, Args)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L332" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> exec(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(), [<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()]) -> {ok, <a href="#t:exec_result/0">exec_result</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#exec/4"><code class="inline">exec(Vm, File, Args, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="exec/4">
+
+  <div class="detail-header">
+    <a href="#exec/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">exec(Vm, File, Args, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L342" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> exec(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(), [<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()], <a href="#t:exec_opts/0">exec_opts</a>()) ->
+              {ok, <a href="#t:exec_result/0">exec_result</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Run <code class="inline">File</code> with <code class="inline">Args</code> on pipes and wait for it:
+<code class="inline">{ok, #{stdout, stderr, exit_code, signal}}</code>, also for a non-zero exit.
+<code class="inline">Opts</code>: <code class="inline">input</code>, fed to its stdin; <code class="inline">env</code>, a map; <code class="inline">cwd</code>; <code class="inline">user</code>; <code class="inline">timeout</code>,
+how long to wait for the guest's kwtty; <code class="inline">max_buffer</code>. See <a href="uk_tty.html#exec/4"><code class="inline">uk_tty:exec/4</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="main/0">
+
+  <div class="detail-header">
+    <a href="#main/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">main()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L111" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> main() -> <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:no_return/0">no_return</a>().</pre>
+
+      </div>
+
+<p>Boot with the console on this terminal, then halt the node.</p>
+  </section>
+</section>
+<section class="detail" id="main/1">
+
+  <div class="detail-header">
+    <a href="#main/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">main(Args)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> main([<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:atom/0">atom</a>()]) -> <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:no_return/0">no_return</a>().</pre>
+
+      </div>
+
+<p><a href="#main/0"><code class="inline">main/0</code></a> with <a href="#boot/1"><code class="inline">boot/1</code></a> options from the command line, as <code class="inline">-s</code> passes them:
+<code class="inline">kernel=freebsd</code>, <code class="inline">distro=alpine</code>, <code class="inline">data=PATH</code>, <code class="inline">net</code>, <code class="inline">restore=PATH</code>.</p>
+  </section>
+</section>
+<section class="detail" id="main_tcp/0">
+
+  <div class="detail-header">
+    <a href="#main_tcp/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">main_tcp()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L122" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> main_tcp() -> <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:no_return/0">no_return</a>().</pre>
+
+      </div>
+
+<p>Boot with the console on <code class="inline">127.0.0.1:2323</code>, then halt the node.</p>
+  </section>
+</section>
+<section class="detail" id="mount/3">
+
+  <div class="detail-header">
+    <a href="#mount/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">mount(Vm, GuestPath, HostDir)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L403" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> mount(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(), <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>()) -> ok | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#mount/4"><code class="inline">mount(Vm, GuestPath, HostDir, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="mount/4">
+
+  <div class="detail-header">
+    <a href="#mount/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">mount(Vm, GuestPath, HostDir, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L416" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> mount(<a href="#t:vm/0">vm</a>(),
+            <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(),
+            <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>(),
+            #{read_only => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(), timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>()}) ->
+               ok | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Share host directory <code class="inline">HostDir</code> with the guest at <code class="inline">GuestPath</code>, over 9p:
+what the guest writes there lands in <code class="inline">HostDir</code>, and what you change in
+<code class="inline">HostDir</code> the guest sees. It returns once the guest has mounted it.
+<code class="inline">Opts</code>: <code class="inline">read_only</code>, <code class="inline">true</code> to refuse every change from the guest;
+<code class="inline">timeout</code>, how long to wait for the guest's kwtty. See <code class="inline">uk_9p</code> for what
+the guest can and cannot reach. FreeBSD has no 9p client over vsock yet:
+<code class="inline">{error, enotsup}</code> there.</p>
+  </section>
+</section>
+<section class="detail" id="prewarm/1">
+
+  <div class="detail-header">
+    <a href="#prewarm/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">prewarm(Os)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L242" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> prewarm(linux | freebsd) -> {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#prewarm/2"><code class="inline">prewarm(Os, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="prewarm/2">
+
+  <div class="detail-header">
+    <a href="#prewarm/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">prewarm/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L255" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> prewarm(linux | freebsd,
+              words64 | native | #{backend => <a href="uk_backend.html#t:backend/0">uk_backend:backend</a>(), memory => words64 | native}) ->
+                 {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>As <a href="#prewarm/1"><code class="inline">prewarm/1</code></a>, taking either a guest memory kind (<code class="inline">words64</code> or <code class="inline">native</code>, for
+<code class="inline">wasm</code>) or an options map (<code class="inline">#{backend =&gt; wasm | wasmtime, memory =&gt; words64 | native}</code>). Boots and restores of the same kernel on that backend share this
+work while the holder lives. The holder ends when its caller exits or calls
+<a href="#release_kernel/1"><code class="inline">release_kernel/1</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="release_kernel/1">
+
+  <div class="detail-header">
+    <a href="#release_kernel/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">release_kernel(Holder)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L271" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> release_kernel(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Release the claims acquired by <a href="#prewarm/1"><code class="inline">prewarm/1</code></a> or <a href="#prewarm/2"><code class="inline">prewarm/2</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="resize/3">
+
+  <div class="detail-header">
+    <a href="#resize/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">resize(Vm, Cols, Rows)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L324" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> resize(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Resize the console; the foreground program gets <code class="inline">SIGWINCH</code>.</p>
+  </section>
+</section>
+<section class="detail" id="snapshot/2">
+
+  <div class="detail-header">
+    <a href="#snapshot/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot(Vm, File)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L275" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> snapshot(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>()) -> ok | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#snapshot/3"><code class="inline">snapshot(Vm, File, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="snapshot/3">
+
+  <div class="detail-header">
+    <a href="#snapshot/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot(Vm, File, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L300" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> snapshot(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">file:filename_all</a>(), <a href="#t:snapshot_opts/0">snapshot_opts</a>()) -> ok | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Save the running machine to <code class="inline">File</code>, for <a href="#boot/1"><code class="inline">boot/1</code></a> with <code class="inline">restore</code> to start
+from: what runs in it, what it holds in memory, its clock. The kernel parks
+every task at a point where all of its state is in memory, the host copies
+that memory but for its free pages, and the machine goes on. <code class="inline">Opts</code>:</p><ul><li><code class="inline">stop</code>: <code class="inline">true</code> to stop the machine at the snapshot, so that nothing runs
+after it and its disks stay as the snapshot has them;</li><li><code class="inline">drop_caches</code>: sync and drop the guest's file cache first, for a smaller
+file; as <code class="inline">stop</code> unless set;</li><li><code class="inline">timeout</code>: how long to wait for every task to park, 60 s unless set.</li></ul><p>A restore needs the disks as they were: a data disk the machine writes
+after a snapshot without <code class="inline">stop</code> makes that snapshot one it refuses. Host
+directories mounted with <code class="inline">mount/3,4</code> stay mounted, and a restore serves
+them again from the same host directories; other connections do not
+survive it. A task that does not park in time (<code class="inline">{not_parked, Task}</code>) or
+packets still on their way to the guest (<code class="inline">{busy, What}</code>) make the kernel
+resume everything, and the snapshot is tried again every 100 ms until
+<code class="inline">timeout</code>; one of them is the error when it runs out. Other errors:
+<code class="inline">timeout</code>, <code class="inline">in_progress</code>.</p>
+  </section>
+</section>
+<section class="detail" id="spawn/1">
+
+  <div class="detail-header">
+    <a href="#spawn/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L347" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> spawn(<a href="#t:vm/0">vm</a>()) -> {ok, <a href="uk_tty.html#t:session/0">uk_tty:session</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>A login shell on its own pty.</p>
+  </section>
+</section>
+<section class="detail" id="spawn/4">
+
+  <div class="detail-header">
+    <a href="#spawn/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn(Vm, File, Args, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L358" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> spawn(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() | undefined, [<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()], <a href="#t:spawn_opts/0">spawn_opts</a>()) ->
+               {ok, <a href="uk_tty.html#t:session/0">uk_tty:session</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Start <code class="inline">File</code> with <code class="inline">Args</code>, on a pty unless <code class="inline">Opts</code> has <code class="inline">pty =&gt; false</code>, and
+return the session. The caller gets <code class="inline">{unkernel_tty, Session, Event}</code>;
+<code class="inline">uk_tty</code> has the events and <a href="#write/2"><code class="inline">write/2</code></a>, <a href="#resize/3"><code class="inline">resize/3</code></a>, <code class="inline">kill/1,2</code>, <code class="inline">eof/1</code> and
+<code class="inline">close/1</code>. <code class="inline">Opts</code> on a pty: <code class="inline">cols</code>, <code class="inline">rows</code>, <code class="inline">term</code>; and <code class="inline">env</code>, <code class="inline">cwd</code>,
+<code class="inline">user</code>, <code class="inline">timeout</code>.</p>
+  </section>
+</section>
+<section class="detail" id="start/0">
+
+  <div class="detail-header">
+    <a href="#start/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">start()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L126" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> start() -> {exit, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:integer/0">integer</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()} | quit.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#start/1"><code class="inline">start(#{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="start/1">
+
+  <div class="detail-header">
+    <a href="#start/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">start(Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> start(<a href="#t:boot_opts/0">boot_opts</a>()) -> {exit, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:integer/0">integer</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()} | quit.</pre>
+
+      </div>
+
+<p>Boot and wait. <code class="inline">Opts</code> are <a href="#boot/1"><code class="inline">boot/1</code></a>'s, with <code class="inline">console</code> <code class="inline">stdio</code> unless set.
+Answers how it ended: <code class="inline">{exit, Code, Reason}</code>, or <code class="inline">quit</code> after Ctrl-] or a
+closed console connection.</p>
+  </section>
+</section>
+<section class="detail" id="stop/1">
+
+  <div class="detail-header">
+    <a href="#stop/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">stop(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L304" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> stop(<a href="#t:vm/0">vm</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Stop the machine at once.</p>
+  </section>
+</section>
+<section class="detail" id="subscribe/1">
+
+  <div class="detail-header">
+    <a href="#subscribe/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">subscribe(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L312" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> subscribe(<a href="#t:vm/0">vm</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Get the console's output as <code class="inline">{unkernel_output, Vm, Bytes}</code>: what is kept
+since boot (the last MiB), then everything as it comes.</p>
+  </section>
+</section>
+<section class="detail" id="unmount/2">
+
+  <div class="detail-header">
+    <a href="#unmount/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unmount(Vm, GuestPath)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L441" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> unmount(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()) -> ok | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Unmount <code class="inline">GuestPath</code> in the guest and stop serving it.</p>
+  </section>
+</section>
+<section class="detail" id="unsubscribe/1">
+
+  <div class="detail-header">
+    <a href="#unsubscribe/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unsubscribe(Vm)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L316" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> unsubscribe(<a href="#t:vm/0">vm</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Stop getting the console's output.</p>
+  </section>
+</section>
+<section class="detail" id="vsock_connect/2">
+
+  <div class="detail-header">
+    <a href="#vsock_connect/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_connect(Vm, Port)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L391" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> vsock_connect(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> {ok, <a href="uk_vsock.html#t:conn/0">uk_vsock:conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#vsock_connect/3"><code class="inline">vsock_connect(Vm, Port, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="vsock_connect/3">
+
+  <div class="detail-header">
+    <a href="#vsock_connect/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_connect(Vm, Port, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L396" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> vsock_connect(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(), #{timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>(), active => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}) ->
+                       {ok, <a href="uk_vsock.html#t:conn/0">uk_vsock:conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Connect to a guest program listening on vsock port <code class="inline">Port</code>.</p>
+  </section>
+</section>
+<section class="detail" id="vsock_listen/2">
+
+  <div class="detail-header">
+    <a href="#vsock_listen/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">vsock_listen(Vm, Port)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L387" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> vsock_listen(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> {ok, <a href="uk_vsock.html#t:listener/0">uk_vsock:listener</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Listen on vsock port <code class="inline">Port</code>: guest programs connect to CID 2 there, for
+example <code class="inline">kwbox vsock connect 5000</code>. The caller gets
+<code class="inline">{vsock_connection, Listener, Conn}</code> for each.</p>
+  </section>
+</section>
+<section class="detail" id="write/2">
+
+  <div class="detail-header">
+    <a href="#write/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">write(Vm, Bytes)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/unkernel_beam.erl#L320" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> write(<a href="#t:vm/0">vm</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Type <code class="inline">Bytes</code> at the console.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

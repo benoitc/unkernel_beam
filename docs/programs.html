@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Run programs — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/programs.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Run programs</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/programs.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page shows you how to run programs in the guest from Erlang: one
+program whose output you want back (<code class="inline">exec</code>), or a program you talk to while
+it runs, on a pty or on pipes (<code class="inline">spawn</code>). You need it whenever you want the
+guest to do work for you without typing at its console.</p><p>Programs are started by the guest's terminal server, kwtty, which the base
+system starts once it has booted. The first call after <code class="inline">boot/1</code> waits for
+it, up to five minutes unless you pass <code class="inline">timeout</code> (in milliseconds).</p><h2 id="run-a-program-and-get-its-output" class="section-heading"><a href="#run-a-program-and-get-its-output" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run a program and get its output</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="2961068311-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">R</span><span class="p" data-group-id="2961068311-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="2961068311-2">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;uname&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2961068311-3">[</span><span class="s">&quot;-a&quot;</span><span class="p" data-group-id="2961068311-3">]</span><span class="p" data-group-id="2961068311-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="2961068311-4">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Out</span><span class="p">,</span><span class="w"> </span><span class="ss">stderr</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Err</span><span class="p">,</span><span class="w"> </span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">signal</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="ss">undefined</span><span class="p" data-group-id="2961068311-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">R</span><span class="p">.</span></code></pre><p><code class="inline">exec/3,4</code> runs the program on pipes and waits until it ends. It answers
+<code class="inline">{ok, Result}</code> also when the program fails: a non-zero <code class="inline">exit_code</code>, or the
+number of the <code class="inline">signal</code> that ended it.</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="1107512477-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1107512477-2">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="1107512477-3">&lt;&lt;</span><span class="s">&quot;out</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1107512477-3">&gt;&gt;</span><span class="p">,</span><span class="w"> </span><span class="ss">stderr</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="1107512477-4">&lt;&lt;</span><span class="s">&quot;err</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1107512477-4">&gt;&gt;</span><span class="p">,</span><span class="w"> </span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">7</span><span class="p" data-group-id="1107512477-2">}</span><span class="p" data-group-id="1107512477-1">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="1107512477-5">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1107512477-6">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;echo out; echo err &gt;&amp;2; exit 7&quot;</span><span class="p" data-group-id="1107512477-6">]</span><span class="p" data-group-id="1107512477-5">)</span><span class="p">.</span></code></pre><p>Give it input, environment variables, a working directory or a user:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="1349688933-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1349688933-2">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="n">Sum</span><span class="p" data-group-id="1349688933-2">}</span><span class="p" data-group-id="1349688933-1">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="1349688933-3">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sha256sum&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1349688933-4">[</span><span class="p" data-group-id="1349688933-4">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1349688933-5">#{</span><span class="ss">input</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="1349688933-6">&lt;&lt;</span><span class="s">&quot;hello&quot;</span><span class="p" data-group-id="1349688933-6">&gt;&gt;</span><span class="p" data-group-id="1349688933-5">}</span><span class="p" data-group-id="1349688933-3">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="1349688933-7">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1349688933-8">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="1349688933-9">&lt;&lt;</span><span class="s">&quot;hi</span><span class="se">\n</span><span class="s">/tmp</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="1349688933-9">&gt;&gt;</span><span class="p" data-group-id="1349688933-8">}</span><span class="p" data-group-id="1349688933-7">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="1349688933-10">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1349688933-11">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;echo $GREETING; pwd&quot;</span><span class="p" data-group-id="1349688933-11">]</span><span class="p">,</span><span class="w">
+                       </span><span class="p" data-group-id="1349688933-12">#{</span><span class="ss">env</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p" data-group-id="1349688933-13">#{</span><span class="s">&quot;GREETING&quot;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;hi&quot;</span><span class="p" data-group-id="1349688933-13">}</span><span class="p">,</span><span class="w"> </span><span class="ss">cwd</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;/tmp&quot;</span><span class="p" data-group-id="1349688933-12">}</span><span class="p" data-group-id="1349688933-10">)</span><span class="p">.</span></code></pre><p>Notes:</p><ul><li><code class="inline">input</code> is written to the program's stdin, then stdin is closed.</li><li>Each output keeps at most <code class="inline">max_buffer</code> bytes (64 MiB unless set). A
+program that writes more gets <code class="inline">SIGKILL</code>, and <code class="inline">exec</code> answers
+<code class="inline">{error, enobufs}</code>.</li><li>The base shell's programs run as root. <code class="inline">user</code> takes a name or a uid.</li></ul><h2 id="run-a-program-on-a-pty" class="section-heading"><a href="#run-a-program-on-a-pty" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run a program on a pty</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="5165393686-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Sh</span><span class="p" data-group-id="5165393686-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="5165393686-2">(</span><span class="n">Vm</span><span class="p" data-group-id="5165393686-2">)</span><span class="p">,</span><span class="w">          </span><span class="c1">% a login shell</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="5165393686-3">(</span><span class="n">Sh</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5165393686-4">&lt;&lt;</span><span class="s">&quot;echo hello; exit 3</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="5165393686-4">&gt;&gt;</span><span class="p" data-group-id="5165393686-3">)</span><span class="p">,</span><span class="w">
+</span><span class="nf">flush</span><span class="p" data-group-id="5165393686-5">(</span><span class="p" data-group-id="5165393686-5">)</span><span class="p">.</span><span class="w">
+</span><span class="c1">%% Shell got {unkernel_tty, Sh, {output, &lt;&lt;&quot;...hello\r\n&quot;&gt;&gt;}}</span><span class="w">
+</span><span class="c1">%% Shell got {unkernel_tty, Sh, {exit, 3}}</span></code></pre><p><a href="https://www.erlang.org/doc/apps/erts/erlang.html#spawn/1"><code class="inline">spawn/1</code></a> starts a login shell on a pty of its own. <a href="https://www.erlang.org/doc/apps/erts/erlang.html#spawn/4"><code class="inline">spawn/4</code></a> starts any
+program:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="1369456110-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Top</span><span class="p" data-group-id="1369456110-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="1369456110-2">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;top&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1369456110-3">[</span><span class="p" data-group-id="1369456110-3">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1369456110-4">#{</span><span class="ss">cols</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span><span class="w"> </span><span class="ss">rows</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">40</span><span class="p" data-group-id="1369456110-4">}</span><span class="p" data-group-id="1369456110-2">)</span><span class="p">.</span></code></pre><p>The process that calls <code class="inline">spawn</code> owns the session and gets its events:</p><table><thead><tr><th style="text-align: left;">message</th><th style="text-align: left;">when</th></tr></thead><tbody><tr><td style="text-align: left;"><code class="inline">{unkernel_tty, S, {output, Bytes}}</code></td><td style="text-align: left;">the program wrote to its pty</td></tr><tr><td style="text-align: left;"><code class="inline">{unkernel_tty, S, {exit, Code}}</code></td><td style="text-align: left;">it exited; the session is over</td></tr><tr><td style="text-align: left;"><code class="inline">{unkernel_tty, S, {signal, Number}}</code></td><td style="text-align: left;">a signal ended it; the session is over</td></tr><tr><td style="text-align: left;"><code class="inline">{unkernel_tty, S, {error, Reason}}</code></td><td style="text-align: left;">the session was lost</td></tr></tbody></table><p>Drive it with <code class="inline">uk_tty</code>:</p><pre><code class="makeup erlang" translate="no"><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="5256369849-1">(</span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="5256369849-2">&lt;&lt;</span><span class="s">&quot;q&quot;</span><span class="p" data-group-id="5256369849-2">&gt;&gt;</span><span class="p" data-group-id="5256369849-1">)</span><span class="p">,</span><span class="w">             </span><span class="c1">% what you type</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">resize</span><span class="p" data-group-id="5256369849-3">(</span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p" data-group-id="5256369849-3">)</span><span class="p">,</span><span class="w">             </span><span class="c1">% the program gets SIGWINCH</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">kill</span><span class="p" data-group-id="5256369849-4">(</span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;INT&quot;</span><span class="p" data-group-id="5256369849-4">)</span><span class="p">,</span><span class="w">                </span><span class="c1">% a signal, by name</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">close</span><span class="p" data-group-id="5256369849-5">(</span><span class="n">Top</span><span class="p" data-group-id="5256369849-5">)</span><span class="p">.</span><span class="w">                      </span><span class="c1">% hang up</span></code></pre><h2 id="run-a-program-on-pipes" class="section-heading"><a href="#run-a-program-on-pipes" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Run a program on pipes</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="2607334607-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Gz</span><span class="p" data-group-id="2607334607-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nb">spawn</span><span class="p" data-group-id="2607334607-2">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;gzip&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2607334607-3">[</span><span class="s">&quot;-c&quot;</span><span class="p" data-group-id="2607334607-3">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2607334607-4">#{</span><span class="ss">pty</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">false</span><span class="p" data-group-id="2607334607-4">}</span><span class="p" data-group-id="2607334607-2">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">write</span><span class="p" data-group-id="2607334607-5">(</span><span class="n">Gz</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="2607334607-6">&lt;&lt;</span><span class="s">&quot;hello</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="2607334607-6">&gt;&gt;</span><span class="p" data-group-id="2607334607-5">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_tty</span><span class="p">:</span><span class="nf">eof</span><span class="p" data-group-id="2607334607-7">(</span><span class="n">Gz</span><span class="p" data-group-id="2607334607-7">)</span><span class="p">.</span><span class="w">                         </span><span class="c1">% end of stdin</span><span class="w">
+</span><span class="c1">%% {unkernel_tty, Gz, {stdout, Bytes}} ..., then {unkernel_tty, Gz, {exit, 0}}</span></code></pre><p>With <code class="inline">pty =&gt; false</code> the program gets plain pipes: what you write is its
+stdin, byte for byte, and you get <code class="inline">{stdout, Bytes}</code> and <code class="inline">{stderr, Bytes}</code>
+apart. <a href="uk_tty.html#eof/1"><code class="inline">uk_tty:eof/1</code></a> closes its stdin; <a href="uk_tty.html#kill/1"><code class="inline">uk_tty:kill/1</code></a> sends <code class="inline">SIGTERM</code>.</p><h2 id="notes" class="section-heading"><a href="#notes" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Notes</span></h2><ul><li>Everything a program writes is sent to you as it comes. A program never
+waits for you to read.</li><li>Programs are aarch64 code emulated inside a kernel that runs on an
+interpreter, so each one takes seconds to start. See the timings in the
+README.</li><li><code class="inline">exec</code> and <code class="inline">spawn</code> answer <code class="inline">{error, enodev}</code> on a machine booted with
+<code class="inline">vsock =&gt; false</code>.</li></ul>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="performance.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Performance and worker sizing
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="vsock.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Talk over vsock
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

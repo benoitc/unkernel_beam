@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>uk_vsock — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/uk_vsock.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">uk_vsock</span> 
+      <small class="app-vsn" translate="no">(unkernel_beam v0.1.0)</small>
+
+    </h1>
+
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>The host's end of vsock: byte streams between Erlang processes and programs
+in the guest, over the kernel's virtio-vsock device, with no network in
+between.</p><p>You normally reach it through <code class="inline">unkernel_beam</code>: <code class="inline">vsock_connect/2,3</code>,
+<code class="inline">vsock_listen/2</code>, and <code class="inline">connect/2,3</code>, <code class="inline">exec/3,4</code> and <code class="inline">spawn/1,4</code>, which run
+over it. A connection works like a <code class="inline">gen_tcp</code> socket:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="3625014409-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Conn</span><span class="p" data-group-id="3625014409-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_vsock</span><span class="p">:</span><span class="nf">connect</span><span class="p" data-group-id="3625014409-2">(</span><span class="n">Vsock</span><span class="p">,</span><span class="w"> </span><span class="mi">6000</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="3625014409-3">#{</span><span class="p" data-group-id="3625014409-3">}</span><span class="p" data-group-id="3625014409-2">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_vsock</span><span class="p">:</span><span class="nf">send</span><span class="p" data-group-id="3625014409-4">(</span><span class="n">Conn</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="3625014409-5">&lt;&lt;</span><span class="s">&quot;ping&quot;</span><span class="p" data-group-id="3625014409-5">&gt;&gt;</span><span class="p" data-group-id="3625014409-4">)</span><span class="p">,</span><span class="w">
+</span><span class="k">receive</span><span class="w"> </span><span class="p" data-group-id="3625014409-6">{</span><span class="ss">vsock</span><span class="p">,</span><span class="w"> </span><span class="n">Conn</span><span class="p">,</span><span class="w"> </span><span class="n">Data</span><span class="p" data-group-id="3625014409-6">}</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="n">Data</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">uk_vsock</span><span class="p">:</span><span class="nf">close</span><span class="p" data-group-id="3625014409-7">(</span><span class="n">Conn</span><span class="p" data-group-id="3625014409-7">)</span><span class="p">.</span></code></pre><p>The process that connects, or that listens, owns the connection and gets
+its messages: <code class="inline">{vsock, Conn, Bytes}</code> for data, then <code class="inline">{vsock_closed, Conn}</code>
+once the guest sends nothing more, and <code class="inline">{vsock_connection, Listener, Conn}</code>
+for each guest program that connects to a port it listens on. With
+<code class="inline">active =&gt; false</code> nothing is sent; you read with <a href="#recv/2"><code class="inline">recv/2</code></a>, and the guest
+waits while you do not, because the host only gives it credit for what has
+been read.</p><p>The protocol is the one the JavaScript SDK's <code class="inline">VsockHost</code> speaks: the host is
+CID 2, every packet is a 44-byte header and up to the device's receive size
+of payload, and each side tells the other how much it may send (<code class="inline">bufAlloc</code>
+and <code class="inline">fwdCnt</code>, credit updates and requests). A send returns once the guest
+has room for all of it.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:conn/0" data-no-tooltip="" translate="no">conn()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A connection to a guest program.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:listener/0" data-no-tooltip="" translate="no">listener()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A port the host listens on.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:opts/0" data-no-tooltip="" translate="no">opts()</a>
+
+      </div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#adopt/3" data-no-tooltip="" translate="no">adopt(Vsock, State, Owner)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Go on with a connection a snapshot saved (<a href="#snapshot_state/1"><code class="inline">snapshot_state/1</code></a>), owned by
+<code class="inline">Owner</code> and active. The restored guest kept it, so nothing is sent: both
+sides take up where they were.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#close/1" data-no-tooltip="" translate="no">close/1</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Close: what is still being sent is sent, what arrives is dropped, and the
+connection ends when the guest has closed its side too.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#connect/2" data-no-tooltip="" translate="no">connect(Vsock, Port)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#connect/3"><code class="inline">connect(Vsock, Port, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#connect/3" data-no-tooltip="" translate="no">connect(Vsock, Port, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Connect to a guest program listening on vsock port <code class="inline">Port</code>. <code class="inline">Opts</code>:
+<code class="inline">timeout</code>, in milliseconds, 10000 unless set; <code class="inline">active</code>, <code class="inline">true</code> (the
+default) to get data as messages, <code class="inline">false</code> to read it with <a href="#recv/2"><code class="inline">recv/2</code></a>.
+Answers <code class="inline">{error, econnrefused}</code> when nothing listens there.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#controlling_process/2" data-no-tooltip="" translate="no">controlling_process/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Give the connection, and its messages, to <code class="inline">NewOwner</code>. Only the owner can.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#device_ready/3" data-no-tooltip="" translate="no">device_ready(Vsock, Cid, RxMax)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The guest's driver is up: its CID and the largest packet it receives.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#from_guest/2" data-no-tooltip="" translate="no">from_guest(Vsock, Packet)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A packet the guest sent: its header and payload.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_call/3" data-no-tooltip="" translate="no">handle_call/3</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_cast/2" data-no-tooltip="" translate="no">handle_cast/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_info/2" data-no-tooltip="" translate="no">handle_info/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#init/1" data-no-tooltip="" translate="no">init(Deliver)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#listen/2" data-no-tooltip="" translate="no">listen(Vsock, Port)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Equivalent to <a href="#listen/3"><code class="inline">listen(Vsock, Port, #{})</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#listen/3" data-no-tooltip="" translate="no">listen(Vsock, Port, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Listen on vsock port <code class="inline">Port</code>, where guest programs connect to CID 2. The
+caller gets <code class="inline">{vsock_connection, Listener, Conn}</code> for each, and owns <code class="inline">Conn</code>.
+<code class="inline">Opts</code>: <code class="inline">active</code>, as <a href="#connect/3"><code class="inline">connect/3</code></a> takes it, for the accepted connections;
+<code class="inline">false</code> when you hand them to another process before reading.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#recv/2" data-no-tooltip="" translate="no">recv/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>For a connection with <code class="inline">active =&gt; false</code>: what has arrived, waiting up to
+<code class="inline">Timeout</code> for something, or <code class="inline">{error, closed}</code> once the guest sends nothing
+more and everything has been read.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#send/2" data-no-tooltip="" translate="no">send/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Send <code class="inline">Data</code>. It returns once the guest has room for all of it, or
+<code class="inline">{error, closed}</code> when the connection is closed or the guest has shut down
+its receiving side.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#setopts/2" data-no-tooltip="" translate="no">setopts/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><code class="inline">[{active, true | false}]</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#shutdown/1" data-no-tooltip="" translate="no">shutdown/1</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Send nothing more (a half-close); the guest reads end of file.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#snapshot_state/1" data-no-tooltip="" translate="no">snapshot_state/1</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What a host restored from a snapshot needs to go on with this connection:
+its ports and the counters each side keeps of what it sent and read. Only
+for a connection with nothing in flight, established, nothing queued
+either way and no shutdown begun; <code class="inline">{error, busy}</code> otherwise.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#start_link/1" data-no-tooltip="" translate="no">start_link(Deliver)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Start the host's end. <code class="inline">Deliver</code> is called with each packet for the guest, in
+order; the machine queues it on the device and raises the vsock interrupt.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#unlisten/1" data-no-tooltip="" translate="no">unlisten/1</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Stop listening; guest programs that connect now are refused.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#unrecv/2" data-no-tooltip="" translate="no">unrecv/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Put <code class="inline">Bytes</code> back in front of what is still to be read, as if they had just
+arrived.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:conn/0">
+
+  <div class="detail-header">
+    <a href="#t:conn/0" class="detail-link" data-no-tooltip="" aria-label="Link to this opaque">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">conn()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L42" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-opaque</span> conn()</pre>
+
+      </div>
+
+<p>A connection to a guest program.</p>
+  </section>
+</section>
+<section class="detail" id="t:listener/0">
+
+  <div class="detail-header">
+    <a href="#t:listener/0" class="detail-link" data-no-tooltip="" aria-label="Link to this opaque">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">listener()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L44" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-opaque</span> listener()</pre>
+
+      </div>
+
+<p>A port the host listens on.</p>
+  </section>
+</section>
+<section class="detail" id="t:opts/0">
+
+  <div class="detail-header">
+    <a href="#t:opts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">opts()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L45" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> opts() :: #{timeout => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>(), active => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}.</pre>
+
+      </div>
+
+
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="adopt/3">
+
+  <div class="detail-header">
+    <a href="#adopt/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">adopt(Vsock, State, Owner)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L196" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> adopt(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()) -> {ok, <a href="#t:conn/0">conn</a>()} | {error, eaddrinuse | closed}.</pre>
+
+      </div>
+
+<p>Go on with a connection a snapshot saved (<a href="#snapshot_state/1"><code class="inline">snapshot_state/1</code></a>), owned by
+<code class="inline">Owner</code> and active. The restored guest kept it, so nothing is sent: both
+sides take up where they were.</p>
+  </section>
+</section>
+<section class="detail" id="close/1">
+
+  <div class="detail-header">
+    <a href="#close/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">close/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L154" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> close(<a href="#t:conn/0">conn</a>() | <a href="#t:listener/0">listener</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Close: what is still being sent is sent, what arrives is dropped, and the
+connection ends when the guest has closed its side too.</p>
+  </section>
+</section>
+<section class="detail" id="connect/2">
+
+  <div class="detail-header">
+    <a href="#connect/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">connect(Vsock, Port)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L95" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> connect(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> {ok, <a href="#t:conn/0">conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#connect/3"><code class="inline">connect(Vsock, Port, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="connect/3">
+
+  <div class="detail-header">
+    <a href="#connect/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">connect(Vsock, Port, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> connect(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(), <a href="#t:opts/0">opts</a>()) -> {ok, <a href="#t:conn/0">conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Connect to a guest program listening on vsock port <code class="inline">Port</code>. <code class="inline">Opts</code>:
+<code class="inline">timeout</code>, in milliseconds, 10000 unless set; <code class="inline">active</code>, <code class="inline">true</code> (the
+default) to get data as messages, <code class="inline">false</code> to read it with <a href="#recv/2"><code class="inline">recv/2</code></a>.
+Answers <code class="inline">{error, econnrefused}</code> when nothing listens there.</p>
+  </section>
+</section>
+<section class="detail" id="controlling_process/2">
+
+  <div class="detail-header">
+    <a href="#controlling_process/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">controlling_process/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L170" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> controlling_process(<a href="#t:conn/0">conn</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()) -> ok | {error, closed | not_owner}.</pre>
+
+      </div>
+
+<p>Give the connection, and its messages, to <code class="inline">NewOwner</code>. Only the owner can.</p>
+  </section>
+</section>
+<section class="detail" id="device_ready/3">
+
+  <div class="detail-header">
+    <a href="#device_ready/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">device_ready(Vsock, Cid, RxMax)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L179" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The guest's driver is up: its CID and the largest packet it receives.</p>
+  </section>
+</section>
+<section class="detail" id="from_guest/2">
+
+  <div class="detail-header">
+    <a href="#from_guest/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">from_guest(Vsock, Packet)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L176" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>A packet the guest sent: its header and payload.</p>
+  </section>
+</section>
+<section class="detail" id="handle_call/3">
+
+  <div class="detail-header">
+    <a href="#handle_call/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_call/3</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L209" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_cast/2">
+
+  <div class="detail-header">
+    <a href="#handle_cast/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_cast/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L259" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_info/2">
+
+  <div class="detail-header">
+    <a href="#handle_info/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_info/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L268" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="init/1">
+
+  <div class="detail-header">
+    <a href="#init/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">init(Deliver)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L207" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="listen/2">
+
+  <div class="detail-header">
+    <a href="#listen/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">listen(Vsock, Port)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L111" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> listen(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> {ok, <a href="#t:listener/0">listener</a>()} | {error, eaddrinuse}.</pre>
+
+      </div>
+
+<p>Equivalent to <a href="#listen/3"><code class="inline">listen(Vsock, Port, #{})</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="listen/3">
+
+  <div class="detail-header">
+    <a href="#listen/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">listen(Vsock, Port, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L121" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> listen(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(), #{active => <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}) -> {ok, <a href="#t:listener/0">listener</a>()} | {error, eaddrinuse}.</pre>
+
+      </div>
+
+<p>Listen on vsock port <code class="inline">Port</code>, where guest programs connect to CID 2. The
+caller gets <code class="inline">{vsock_connection, Listener, Conn}</code> for each, and owns <code class="inline">Conn</code>.
+<code class="inline">Opts</code>: <code class="inline">active</code>, as <a href="#connect/3"><code class="inline">connect/3</code></a> takes it, for the accepted connections;
+<code class="inline">false</code> when you hand them to another process before reading.</p>
+  </section>
+</section>
+<section class="detail" id="recv/2">
+
+  <div class="detail-header">
+    <a href="#recv/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">recv/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L143" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> recv(<a href="#t:conn/0">conn</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:timeout/0">timeout</a>()) -> {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>()} | {error, closed | timeout | einval}.</pre>
+
+      </div>
+
+<p>For a connection with <code class="inline">active =&gt; false</code>: what has arrived, waiting up to
+<code class="inline">Timeout</code> for something, or <code class="inline">{error, closed}</code> once the guest sends nothing
+more and everything has been read.</p>
+  </section>
+</section>
+<section class="detail" id="send/2">
+
+  <div class="detail-header">
+    <a href="#send/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">send/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> send(<a href="#t:conn/0">conn</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Send <code class="inline">Data</code>. It returns once the guest has room for all of it, or
+<code class="inline">{error, closed}</code> when the connection is closed or the guest has shut down
+its receiving side.</p>
+  </section>
+</section>
+<section class="detail" id="setopts/2">
+
+  <div class="detail-header">
+    <a href="#setopts/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">setopts/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L159" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> setopts(<a href="#t:conn/0">conn</a>(), [{active, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>()}]) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p><code class="inline">[{active, true | false}]</code>.</p>
+  </section>
+</section>
+<section class="detail" id="shutdown/1">
+
+  <div class="detail-header">
+    <a href="#shutdown/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">shutdown/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L147" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> shutdown(<a href="#t:conn/0">conn</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Send nothing more (a half-close); the guest reads end of file.</p>
+  </section>
+</section>
+<section class="detail" id="snapshot_state/1">
+
+  <div class="detail-header">
+    <a href="#snapshot_state/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snapshot_state/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L188" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> snapshot_state(<a href="#t:conn/0">conn</a>()) -> {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>()} | {error, busy | closed}.</pre>
+
+      </div>
+
+<p>What a host restored from a snapshot needs to go on with this connection:
+its ports and the counters each side keeps of what it sent and read. Only
+for a connection with nothing in flight, established, nothing queued
+either way and no shutdown begun; <code class="inline">{error, busy}</code> otherwise.</p>
+  </section>
+</section>
+<section class="detail" id="start_link/1">
+
+  <div class="detail-header">
+    <a href="#start_link/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">start_link(Deliver)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L91" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Start the host's end. <code class="inline">Deliver</code> is called with each packet for the guest, in
+order; the machine queues it on the device and raises the vsock interrupt.</p>
+  </section>
+</section>
+<section class="detail" id="unlisten/1">
+
+  <div class="detail-header">
+    <a href="#unlisten/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unlisten/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L126" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> unlisten(<a href="#t:listener/0">listener</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Stop listening; guest programs that connect now are refused.</p>
+  </section>
+</section>
+<section class="detail" id="unrecv/2">
+
+  <div class="detail-header">
+    <a href="#unrecv/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unrecv/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_vsock.erl#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> unrecv(<a href="#t:conn/0">conn</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Put <code class="inline">Bytes</code> back in front of what is still to be read, as if they had just
+arrived.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

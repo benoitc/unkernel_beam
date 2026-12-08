@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>uk_tty — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/uk_tty.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">uk_tty</span> 
+      <small class="app-vsn" translate="no">(unkernel_beam v0.1.0)</small>
+
+    </h1>
+
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>Programs in the guest, started by the guest's terminal server.</p><p>The base system runs <code class="inline">kwbox tty serve</code> from its inittab, and it listens on
+vsock port 1022. A client connects, sends one OPEN frame naming the program,
+its arguments, environment, user and whether it gets a pty or pipes, and
+gets an OPENED frame back once the program runs. From then on frames carry
+what you type, what the program writes, window sizes, signals and, at the
+end, how it exited. This is the JavaScript SDK's <code class="inline">kwtty</code> client.</p><p>A session is a process; the process that opens it owns it and gets
+<code class="inline">{unkernel_tty, Session, Event}</code>:</p><ul><li><code class="inline">{output, Bytes}</code>, what a program on a pty writes;</li><li><code class="inline">{stdout, Bytes}</code> and <code class="inline">{stderr, Bytes}</code>, from a program on pipes;</li><li>then one of <code class="inline">{exit, Code}</code>, <code class="inline">{signal, Number}</code> or <code class="inline">{error, Reason}</code>, and
+the session ends.</li></ul><p><a href="#exec/4"><code class="inline">exec/4</code></a> runs a program on pipes and collects all of it. <a href="#connect/3"><code class="inline">connect/3</code></a> asks
+kwtty to connect to a TCP port on the guest's loopback and hands you the
+vsock connection, which then carries that TCP stream byte for byte.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:session/0" data-no-tooltip="" translate="no">session()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A program running in the guest: its session process.</p></div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#close/1" data-no-tooltip="" translate="no">close(S)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Hang up and end the session.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#connect/3" data-no-tooltip="" translate="no">connect(Vsock, Port, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Connect to TCP port <code class="inline">Port</code> on the guest's loopback, through kwtty, so the
+guest needs no network. Answers the vsock connection, owned by the caller:
+<a href="uk_vsock.html#send/2"><code class="inline">uk_vsock:send/2</code></a>, <code class="inline">{vsock, Conn, Bytes}</code>, <a href="uk_vsock.html#shutdown/1"><code class="inline">uk_vsock:shutdown/1</code></a> for a
+half-close. <code class="inline">{error, econnrefused}</code> when nothing listens on <code class="inline">Port</code>.
+<code class="inline">Opts</code>: <code class="inline">timeout</code>, and <code class="inline">active</code> as <a href="uk_vsock.html#connect/3"><code class="inline">uk_vsock:connect/3</code></a> takes it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#eof/1" data-no-tooltip="" translate="no">eof(S)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>End of file on the program's stdin, for a program on pipes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#exec/4" data-no-tooltip="" translate="no">exec(Vsock, File, Args, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Run <code class="inline">File</code> with <code class="inline">Args</code> on pipes, feed it <code class="inline">input</code>, and wait for it to end:
+<code class="inline">{ok, #{stdout, stderr, exit_code, signal}}</code>, also for a non-zero exit.
+<code class="inline">exit_code</code> is <code class="inline">undefined</code> when a signal ended it, and <code class="inline">signal</code> is
+<code class="inline">undefined</code> when it exited. <code class="inline">Opts</code> are <a href="#open/5"><code class="inline">open/5</code></a>'s, plus <code class="inline">input</code> and
+<code class="inline">max_buffer</code>, the most bytes kept from each output (64 MiB unless set); a
+program that writes more gets <code class="inline">SIGKILL</code> and the call <code class="inline">{error, enobufs}</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_call/3" data-no-tooltip="" translate="no">handle_call/3</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_cast/2" data-no-tooltip="" translate="no">handle_cast/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#handle_info/2" data-no-tooltip="" translate="no">handle_info/2</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#init/1" data-no-tooltip="" translate="no">init/1</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#kill/1" data-no-tooltip="" translate="no">kill(S)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><code class="inline">SIGHUP</code> on a pty, <code class="inline">SIGTERM</code> on pipes.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#kill/2" data-no-tooltip="" translate="no">kill(S, Signal)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Send a signal by name: <code class="inline">&lt;&lt;&quot;KILL&quot;&gt;&gt;</code>, <code class="inline">&quot;SIGINT&quot;</code>, <code class="inline">'TERM'</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#open/5" data-no-tooltip="" translate="no">open(Vsock, Kind, File, Args, Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Start <code class="inline">File</code> with <code class="inline">Args</code> in the guest, on a pty (<code class="inline">Kind</code> <code class="inline">pty</code>) or on pipes
+(<code class="inline">pipes</code>). <code class="inline">File</code> <code class="inline">undefined</code> on a pty is the user's login shell. The caller
+owns the session. <code class="inline">Opts</code></p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#resize/3" data-no-tooltip="" translate="no">resize(S, Cols, Rows)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Resize the pty; the program gets <code class="inline">SIGWINCH</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#write/2" data-no-tooltip="" translate="no">write(S, Bytes)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Send <code class="inline">Bytes</code> to the program: what is typed on a pty, stdin on pipes.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:session/0">
+
+  <div class="detail-header">
+    <a href="#t:session/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">session()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L33" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> session() :: <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>().</pre>
+
+      </div>
+
+<p>A program running in the guest: its session process.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="close/1">
+
+  <div class="detail-header">
+    <a href="#close/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">close(S)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L179" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> close(<a href="#t:session/0">session</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Hang up and end the session.</p>
+  </section>
+</section>
+<section class="detail" id="connect/3">
+
+  <div class="detail-header">
+    <a href="#connect/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">connect(Vsock, Port, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L140" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> connect(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), 1..65535, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>()) -> {ok, <a href="uk_vsock.html#t:conn/0">uk_vsock:conn</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Connect to TCP port <code class="inline">Port</code> on the guest's loopback, through kwtty, so the
+guest needs no network. Answers the vsock connection, owned by the caller:
+<a href="uk_vsock.html#send/2"><code class="inline">uk_vsock:send/2</code></a>, <code class="inline">{vsock, Conn, Bytes}</code>, <a href="uk_vsock.html#shutdown/1"><code class="inline">uk_vsock:shutdown/1</code></a> for a
+half-close. <code class="inline">{error, econnrefused}</code> when nothing listens on <code class="inline">Port</code>.
+<code class="inline">Opts</code>: <code class="inline">timeout</code>, and <code class="inline">active</code> as <a href="uk_vsock.html#connect/3"><code class="inline">uk_vsock:connect/3</code></a> takes it.</p>
+  </section>
+</section>
+<section class="detail" id="eof/1">
+
+  <div class="detail-header">
+    <a href="#eof/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">eof(S)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L175" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> eof(<a href="#t:session/0">session</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>End of file on the program's stdin, for a program on pipes.</p>
+  </section>
+</section>
+<section class="detail" id="exec/4">
+
+  <div class="detail-header">
+    <a href="#exec/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">exec(Vsock, File, Args, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L115" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> exec(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>(), [<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()], <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>()) ->
+              {ok, <a href="unkernel_beam.html#t:exec_result/0">unkernel_beam:exec_result</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Run <code class="inline">File</code> with <code class="inline">Args</code> on pipes, feed it <code class="inline">input</code>, and wait for it to end:
+<code class="inline">{ok, #{stdout, stderr, exit_code, signal}}</code>, also for a non-zero exit.
+<code class="inline">exit_code</code> is <code class="inline">undefined</code> when a signal ended it, and <code class="inline">signal</code> is
+<code class="inline">undefined</code> when it exited. <code class="inline">Opts</code> are <a href="#open/5"><code class="inline">open/5</code></a>'s, plus <code class="inline">input</code> and
+<code class="inline">max_buffer</code>, the most bytes kept from each output (64 MiB unless set); a
+program that writes more gets <code class="inline">SIGKILL</code> and the call <code class="inline">{error, enobufs}</code>.</p>
+  </section>
+</section>
+<section class="detail" id="handle_call/3">
+
+  <div class="detail-header">
+    <a href="#handle_call/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_call/3</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L259" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_cast/2">
+
+  <div class="detail-header">
+    <a href="#handle_cast/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_cast/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L279" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="handle_info/2">
+
+  <div class="detail-header">
+    <a href="#handle_info/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">handle_info/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L282" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="init/1">
+
+  <div class="detail-header">
+    <a href="#init/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">init/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L255" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="kill/1">
+
+  <div class="detail-header">
+    <a href="#kill/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">kill(S)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L167" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> kill(<a href="#t:session/0">session</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p><code class="inline">SIGHUP</code> on a pty, <code class="inline">SIGTERM</code> on pipes.</p>
+  </section>
+</section>
+<section class="detail" id="kill/2">
+
+  <div class="detail-header">
+    <a href="#kill/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">kill(S, Signal)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L171" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> kill(<a href="#t:session/0">session</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:atom/0">atom</a>() | <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Send a signal by name: <code class="inline">&lt;&lt;&quot;KILL&quot;&gt;&gt;</code>, <code class="inline">&quot;SIGINT&quot;</code>, <code class="inline">'TERM'</code>.</p>
+  </section>
+</section>
+<section class="detail" id="open/5">
+
+  <div class="detail-header">
+    <a href="#open/5" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">open(Vsock, Kind, File, Args, Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L92" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> open(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>(), pty | pipes, <a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>() | undefined, [<a href="https://www.erlang.org/doc/apps/stdlib/unicode.html#t:chardata/0">unicode:chardata</a>()], <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>()) ->
+              {ok, <a href="#t:session/0">session</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Start <code class="inline">File</code> with <code class="inline">Args</code> in the guest, on a pty (<code class="inline">Kind</code> <code class="inline">pty</code>) or on pipes
+(<code class="inline">pipes</code>). <code class="inline">File</code> <code class="inline">undefined</code> on a pty is the user's login shell. The caller
+owns the session. <code class="inline">Opts</code>:</p><ul><li><code class="inline">cols</code> and <code class="inline">rows</code>, the pty's size, 80 by 24 unless set;</li><li><code class="inline">term</code>, <code class="inline">TERM</code> on a pty, <code class="inline">xterm-256color</code> unless set;</li><li><code class="inline">env</code>, a map of environment variables; <code class="inline">cwd</code>; <code class="inline">user</code>, a name or uid;</li><li><code class="inline">timeout</code>, how long to wait for the guest's kwtty, in milliseconds.</li></ul>
+  </section>
+</section>
+<section class="detail" id="resize/3">
+
+  <div class="detail-header">
+    <a href="#resize/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">resize(S, Cols, Rows)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L163" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> resize(<a href="#t:session/0">session</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Resize the pty; the program gets <code class="inline">SIGWINCH</code>.</p>
+  </section>
+</section>
+<section class="detail" id="write/2">
+
+  <div class="detail-header">
+    <a href="#write/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">write(S, Bytes)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_tty.erl#L159" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> write(<a href="#t:session/0">session</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:iodata/0">iodata</a>()) -> ok | {error, closed}.</pre>
+
+      </div>
+
+<p>Send <code class="inline">Bytes</code> to the program: what is typed on a pty, stdin on pipes.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

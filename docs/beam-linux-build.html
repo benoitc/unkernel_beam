@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Build the beam-linux kernel — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/beam-linux-build.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>beam-linux</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/README.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This directory maintains a headless Linux kernel for Erlang-hosted command-line
+workers. Linux runs as a Wasm module. Its kwemu engine runs AArch64 application
+binaries. The guest identifies its kernel with the <code class="inline">-beam-linux</code> release
+suffix.</p><p>We maintain the Linux configuration as <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/0001-headless-worker.patch">a patch</a>
+over the pinned port's <code class="inline">arch/wasm/configs/kw_defconfig</code>. The build appends our
+patch to the port's Linux patch series before running Kbuild. This gives
+reviewers a short list of the decisions we own, and produces a resolved
+<code class="inline">linux.config</code> for inspecting all the effective settings. <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/build.sh">Source pins and build recipe</a></p><p>The worker has one CPU and retains kwemu JIT capability, HVC console, PTYs,
+vsock, IPv4, 9P, EROFS and writable ext4 block storage. Its configuration
+disables Bluetooth, USB, framebuffer, DRM, audio, media devices and desktop
+input. The bundle includes a release initramfs and the data-disk template.
+It omits the SMP conversion patch and the Vulkan and VA-API guest libraries.</p><h2 id="use-the-checked-in-kernel" class="section-heading"><a href="#use-the-checked-in-kernel" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Use the checked-in kernel</span></h2><p><a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/beam-linux.tar.gz">beam-linux.tar.gz</a> contains our compiled portable
+Wasm, resolved Linux configuration, the applied patch, notices, build
+metadata and checksums. The Wasm is 8,658,288 bytes with SHA-256
+<code class="inline">0e9afae29621f11a0b1f1d060d70f659c6d5ab3b5a3f11e445325c9da98ca92f</code>.
+CI rebuilds it from source and compares the Wasm and configuration before
+qualifying a release. The compiled OTP unit is generated on each target.</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off make beam-linux-worker
+</span></code></pre><p>To run Python in the worker and keep it across reboots, follow the
+<a href="alpine.html#install-python-in-beam-linux">Alpine walkthrough and demo</a>.</p><h2 id="build-the-portable-kernel" class="section-heading"><a href="#build-the-portable-kernel" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Build the portable kernel</span></h2><p>The reference build uses Ubuntu 24.04 with clang/LLVM and lld 22.1.8, Zig 0.16.0, Node 26, Git, CMake, Ninja,
+a host C/C++ toolchain, make, flex, bison, bc, m4, e2fsprogs, Python 3 and
+the usual Unix archive and patch tools. CI records the runner setup. Allow
+space and time for a first build of the patched Wasm linker and Linux source.
+Set <code class="inline">JOBS</code> to limit parallel compiler jobs. The recipe uses the pinned
+port commit date for the linker patches so the embedded LLD revision also
+reproduces when the compiler cache is empty.</p><pre><code class="makeup sh" translate="no"><span class="">make beam-linux
+</span><span class="">cd _build/beam-linux/artifacts
+</span><span class="">sha256sum -c SHA256SUMS
+</span></code></pre><p>The output contains <code class="inline">unkernel.wasm</code>, the resolved Linux configuration, the
+applied patch, source revisions, notices and checksums. The source and object
+trees live under <code class="inline">_build/beam-linux/</code>. A repeat build reuses them. The
+<strong>beam-linux</strong> Actions workflow also builds the portable artifact when the
+recipe changes. Download the <code class="inline">beam-linux-&lt;commit&gt;</code> artifact to use it on
+another host without installing a Linux compiler there.</p><p>The initramfs uses the checked-in Alpine AArch64 <code class="inline">busybox-static-1.37.0-r31.apk</code>
+(GPL-2.0-only). Alpine mirrors retire old revisions. The build verifies our
+copy against the port's SHA-256 pin before staging it. When updating the port,
+update the APK alongside its pin. <a rel="nofollow" href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/c3ef5d10e6ef6528852c51f0564963e2f8c1be19/main/busybox">Alpine BusyBox source and packaging recipe</a></p><h2 id="prepare-a-worker-for-a-target-host" class="section-heading"><a href="#prepare-a-worker-for-a-target-host" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Prepare a worker for a target host</span></h2><p>Use OTP 29 and rebar3 on the deployment platform. To package a fresh source
+build or a downloaded CI candidate, pass its directory to the target:</p><pre><code class="makeup sh" translate="no"><span class="">WASM_NIF=off make beam-linux-worker BEAM_LINUX_DIR=/path/to/artifacts
+</span></code></pre><p>This verifies the files, builds a separate application stage and compiles the
+functions listed in <a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/kernel/beam-linux/worker-hot-names.txt">the worker profile</a>. It resolves
+their names to indexes in the selected kernel. A missing name fails the
+build so a kernel upgrade cannot silently discard workload coverage. It prints the
+stage directory and writes the deployment archive to
+<code class="inline">_build/beam-linux/beam-linux-worker.tar.gz</code>. Install the archive's <code class="inline">priv/</code> files into
+the application's <code class="inline">priv/</code> at release assembly time. In the printed stage the
+normal <a href="unkernel_beam.html#boot/1"><code class="inline">unkernel_beam:boot/1</code></a> and restore paths already use the beam-linux kernel.
+The upstream comparison build remains available through <code class="inline">make kernel-artifact</code>.</p><p>Set <code class="inline">CHECK_WORKER=1</code> on the same make command to fetch the pinned Alpine
+disk and run the project's real boot, restore and distro suites against the
+beam-linux stage. These exercise command execution, terminal access, vsock,
+networking, 9P, persistent storage and snapshots. Qualify each kernel revision
+with a fresh snapshot, since restore checks the kernel content hash.</p><p>A maintainer can tag a tested revision with <code class="inline">beam-linux-v*</code> for distribution.
+The workflow builds and qualifies that revision before publishing the Wasm,
+source metadata and Linux x64 OTP 29 worker on a named GitHub release. Ordinary
+branch builds produce CI artifacts.</p><h2 id="maintaining-the-profile" class="section-heading"><a href="#maintaining-the-profile" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Maintaining the profile</span></h2><p>The profile is 347 function names: the 329 of the measured upstream
+worker's hot list, and 18 emulator functions a package lookup ran
+interpreted, added once they were measured to pay
+(<a rel="nofollow" href="https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted">lookup benchmark</a>). A profile sampled solely during 20 boots of this
+headless kernel picked 69 functions on the Mac mini and took 23 minutes to
+build and test zlib. Resolving the workload profile by name brought that
+same job back below 90 seconds. When the port or compiler renames a function,
+inspect the new name section, update the profile and repeat a verified build.</p><p>Update the pinned port in <code class="inline">build.sh</code> and rebase our config patch when taking a
+new Linux version. Build and inspect the resolved config, then run the worker
+suites and a representative compile/test job. Compare the portable byte count,
+time to a first verified command, peak host RSS and concurrent build rate on
+the same host. The baseline uses the upstream kernel with 64 MiB of guest
+RAM. Its published measurements do not measure this build. <a href="performance.html">Worker sizing</a></p><p>To promote new portable bytes, download the source-build job's artifact,
+verify its <code class="inline">SHA256SUMS</code>, then tar its contents into <code class="inline">beam-linux.tar.gz</code>
+and update the digest and byte count above. The source-build job uploads the
+candidate before comparing it with the checked-in kernel, so a change can be
+qualified and reviewed in the same PR.</p>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="freebsd.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Boot FreeBSD
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="snapshots.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+Save and restore a machine
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

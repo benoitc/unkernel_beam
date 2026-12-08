@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>Save and restore a machine — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/snapshots.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>Save and restore a machine</h1>
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/docs/snapshots.md#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+<p>This page shows you how to save a running machine to a file and start new
+machines from it. You need it when a boot is too slow to pay for each
+time, or to start from a machine you prepared once: packages installed,
+files in place, programs running. A restored machine takes up where the
+saved one was, with its programs, its memory and its clock.</p><p><img src="assets/snapshots.gif" alt="A machine saved, then restored: its file, its clock and its host
+directory are still there"/></p><p><code class="inline">escript scripts/snapshot-demo.escript</code> runs those steps on your machine,
+and <code class="inline">vhs scripts/snapshot-demo.tape</code> records them.</p><h2 id="save-a-machine" class="section-heading"><a href="#save-a-machine" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Save a machine</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="6838696666-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="6838696666-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="6838696666-2">(</span><span class="p" data-group-id="6838696666-3">#{</span><span class="p" data-group-id="6838696666-3">}</span><span class="p" data-group-id="6838696666-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="6838696666-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p">_</span><span class="p" data-group-id="6838696666-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="6838696666-5">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sh&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="6838696666-6">[</span><span class="s">&quot;-c&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;echo ready &gt; /tmp/state&quot;</span><span class="p" data-group-id="6838696666-6">]</span><span class="p" data-group-id="6838696666-5">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">snapshot</span><span class="p" data-group-id="6838696666-7">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;base.snap&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="6838696666-8">#{</span><span class="ss">stop</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="6838696666-8">}</span><span class="p" data-group-id="6838696666-7">)</span><span class="p">.</span></code></pre><p>The kernel parks every task where all of its state is in memory. The host
+writes that memory to the file, except the free pages: 3.3 MB for the base
+system, 5 MB for Alpine. With <code class="inline">stop</code> the machine stops there; without it,
+the machine goes on.</p><h2 id="start-from-it" class="section-heading"><a href="#start-from-it" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Start from it</span></h2><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="7606854514-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="7606854514-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="7606854514-2">(</span><span class="p" data-group-id="7606854514-3">#{</span><span class="ss">restore</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;base.snap&quot;</span><span class="p" data-group-id="7606854514-3">}</span><span class="p" data-group-id="7606854514-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="7606854514-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7606854514-5">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="7606854514-6">&lt;&lt;</span><span class="s">&quot;ready</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="7606854514-6">&gt;&gt;</span><span class="p" data-group-id="7606854514-5">}</span><span class="p" data-group-id="7606854514-4">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="7606854514-7">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;cat&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="7606854514-8">[</span><span class="s">&quot;/tmp/state&quot;</span><span class="p" data-group-id="7606854514-8">]</span><span class="p" data-group-id="7606854514-7">)</span><span class="p">.</span></code></pre><p>The machine takes its options from the file: memory, distro, disks and
+network. Give the host's own options, such as <code class="inline">output</code> or <code class="inline">console</code>, as
+usual. From a shell, <code class="inline">make run RESTORE=base.snap</code> restores it on the
+console.</p><p>A restore skips the kernel's start and the distro's. On an Apple M4 Pro,
+a restored machine answered its first program 1.9 s after <code class="inline">boot/1</code> for
+the base system and 2.4 s for Alpine, where a boot took 5.2 s and 10.2 s.
+Those are medians of four interleaved runs each, every one in a fresh
+node, at a load of 6 to 13.</p><h2 id="keep-the-kernel-warm-between-restores" class="section-heading"><a href="#keep-the-kernel-warm-between-restores" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Keep the kernel warm between restores</span></h2><p>A long-lived service can load the bundled kernel once before accepting
+requests. The holder keeps the parsed module and any compatible compiled unit
+in memory between guests. Each restore still has its own guest memory and
+its own claims on the code.</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="6373840896-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Holder</span><span class="p" data-group-id="6373840896-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">prewarm</span><span class="p" data-group-id="6373840896-2">(</span><span class="ss">linux</span><span class="p" data-group-id="6373840896-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="6373840896-3">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="6373840896-3">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="6373840896-4">(</span><span class="p" data-group-id="6373840896-5">#{</span><span class="ss">restore</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;base.snap&quot;</span><span class="p" data-group-id="6373840896-5">}</span><span class="p" data-group-id="6373840896-4">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">release_kernel</span><span class="p" data-group-id="6373840896-6">(</span><span class="n">Holder</span><span class="p" data-group-id="6373840896-6">)</span><span class="p">.</span></code></pre><p>The holder also ends when its caller exits. A service can keep it alive
+across many boots. For more guests per node, try <code class="inline">compiled_task_heap_mib =&gt; 2</code>
+on boot or restore and measure command latency for your workload. The
+default floor on a 64-bit node is 8 MiB per compiled guest task.</p><h2 id="prepare-a-machine-once" class="section-heading"><a href="#prepare-a-machine-once" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Prepare a machine once</span></h2><p>Install what you need, then save the machine. Without a data disk, what
+the guest installs lives in its memory, so it is in the snapshot:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="8591804819-1">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm</span><span class="p" data-group-id="8591804819-1">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="8591804819-2">(</span><span class="p" data-group-id="8591804819-3">#{</span><span class="ss">distro</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">alpine</span><span class="p">,</span><span class="w"> </span><span class="ss">net</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="8591804819-3">}</span><span class="p" data-group-id="8591804819-2">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="8591804819-4">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-5">#{</span><span class="ss">exit_code</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="mi">0</span><span class="p" data-group-id="8591804819-5">}</span><span class="p" data-group-id="8591804819-4">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="8591804819-6">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;apk&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-7">[</span><span class="s">&quot;add&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;jq&quot;</span><span class="p" data-group-id="8591804819-7">]</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-8">#{</span><span class="ss">user</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">timeout</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nc">timer</span><span class="p">:</span><span class="nf">minutes</span><span class="p" data-group-id="8591804819-9">(</span><span class="mi">15</span><span class="p" data-group-id="8591804819-9">)</span><span class="p" data-group-id="8591804819-8">}</span><span class="p" data-group-id="8591804819-6">)</span><span class="p">,</span><span class="w">
+</span><span class="ss">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">snapshot</span><span class="p" data-group-id="8591804819-10">(</span><span class="n">Vm</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;alpine-jq.snap&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-11">#{</span><span class="ss">stop</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ss">true</span><span class="p" data-group-id="8591804819-11">}</span><span class="p" data-group-id="8591804819-10">)</span><span class="p">,</span><span class="w">
+
+</span><span class="p" data-group-id="8591804819-12">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="n">Vm2</span><span class="p" data-group-id="8591804819-12">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="8591804819-13">(</span><span class="p" data-group-id="8591804819-14">#{</span><span class="ss">restore</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;alpine-jq.snap&quot;</span><span class="p" data-group-id="8591804819-14">}</span><span class="p" data-group-id="8591804819-13">)</span><span class="p">,</span><span class="w">
+</span><span class="p" data-group-id="8591804819-15">{</span><span class="ss">ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-16">#{</span><span class="ss">stdout</span><span class="w"> </span><span class="p">:=</span><span class="w"> </span><span class="p" data-group-id="8591804819-17">&lt;&lt;</span><span class="s">&quot;jq-1.8.2</span><span class="se">\n</span><span class="s">&quot;</span><span class="p" data-group-id="8591804819-17">&gt;&gt;</span><span class="p" data-group-id="8591804819-16">}</span><span class="p" data-group-id="8591804819-15">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">exec</span><span class="p" data-group-id="8591804819-18">(</span><span class="n">Vm2</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;jq&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="8591804819-19">[</span><span class="s">&quot;--version&quot;</span><span class="p" data-group-id="8591804819-19">]</span><span class="p" data-group-id="8591804819-18">)</span><span class="p">.</span></code></pre><p>Every restore of the file starts the same machine, and the kernel reseeds
+its random numbers each time, so two restored machines do not draw the
+same ones. Restore the file once for each machine you want, in one node
+or in several.</p><h2 id="with-a-data-disk" class="section-heading"><a href="#with-a-data-disk" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">With a data disk</span></h2><p>A snapshot does not copy the disks: it records what each one was. A
+restore needs them as they were, and refuses a disk that anything has
+written since, including the machine restored from it:</p><pre><code class="makeup erlang" translate="no"><span class="p" data-group-id="1818425922-1">{</span><span class="nb">error</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1818425922-2">{</span><span class="ss">restore</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;work.snap&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="1818425922-3">{</span><span class="ss">disk_changed</span><span class="p">,</span><span class="w"> </span><span class="n">Path</span><span class="p" data-group-id="1818425922-3">}</span><span class="p" data-group-id="1818425922-2">}</span><span class="p" data-group-id="1818425922-1">}</span><span class="w"> </span><span class="o">=</span><span class="w">
+    </span><span class="nc">unkernel_beam</span><span class="p">:</span><span class="nf">boot</span><span class="p" data-group-id="1818425922-4">(</span><span class="p" data-group-id="1818425922-5">#{</span><span class="ss">restore</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s">&quot;work.snap&quot;</span><span class="p" data-group-id="1818425922-5">}</span><span class="p" data-group-id="1818425922-4">)</span><span class="p">.</span></code></pre><p>So save a machine that has a data disk with <code class="inline">stop</code>. Once a restored
+machine has written its disk, save it again to keep a point you can come
+back to. To start several machines from one file, prepare it without a
+data disk.</p><h2 id="notes" class="section-heading"><a href="#notes" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Notes</span></h2><ul><li>A snapshot restores only on the kernel build that took it, and answers
+<code class="inline">{error, {restore, File, another_kernel}}</code> on any other. Take new ones
+after <code class="inline">make</code> fetches a new kernel.</li><li>Host directories you mounted stay mounted. A restore serves each one
+again from the same host directory, and a guest program that had one of
+its files open goes on reading it. A file that is gone or was replaced
+meanwhile answers &quot;Stale file handle&quot; in the guest. The restore answers
+<code class="inline">{error, {restore, File, {share_missing, Dir}}}</code> when the directory
+itself is gone.</li><li>Other connections do not survive. The guest's TCP connections are
+reset, and so are its other vsock connections and any <code class="inline">exec</code> that was
+running. Programs that listen go on listening.</li><li>A snapshot waits for a moment when nothing is on its way to the guest
+and every task parks, trying again every 100 ms until <code class="inline">timeout</code>, 60 s
+unless you set it. <code class="inline">{error, {busy, What}}</code> or <code class="inline">{error, {not_parked, Task}}</code> say what kept it from one.</li><li><code class="inline">drop_caches</code> syncs and drops the guest's file cache first, for a
+smaller file. It is on with <code class="inline">stop</code>, unless you set it.</li><li>The file holds the guest's memory, with everything the guest kept in
+it. Whoever can write the file decides what a restored machine
+believes, so keep it as you keep the kernel.</li></ul>
+
+</div>
+
+<div class="bottom-actions" id="bottom-actions">
+  <div class="bottom-actions-item">
+
+      <a href="beam-linux-build.html" class="bottom-actions-button" rel="prev">
+        <span class="subheader">
+          ← Previous Page
+        </span>
+        <span class="title">
+Build the beam-linux kernel
+        </span>
+      </a>
+
+  </div>
+  <div class="bottom-actions-item">
+
+      <a href="how-it-works.html" class="bottom-actions-button" rel="next">
+        <span class="subheader">
+          Next Page →
+        </span>
+        <span class="title">
+How it works
+        </span>
+      </a>
+
+  </div>
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

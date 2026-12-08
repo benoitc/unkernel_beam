@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>uk_backend — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/uk_backend.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">uk_backend</span> 
+      <small class="app-vsn" translate="no">(unkernel_beam v0.1.0)</small>
+
+    </h1>
+
+
+
+
+      <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>WebAssembly runtime backend selection and shared operations.</p><p><code class="inline">unkernel_beam</code> supports two backends:</p><ul><li><code class="inline">wasm</code> (<a rel="nofollow" href="https://github.com/benoitc/erlang_wasm">erlang_wasm</a>, default):
+pure Erlang, no NIFs in the BEAM address space, per-reduction preemption,
+optional ahead-of-time compiled units (<code class="inline">make unit</code>), and cross-instance table
+sharing for kwemu's dynamic guest JIT (<code class="inline">jit =&gt; true</code>).</li><li><code class="inline">wasmtime</code> (<a rel="nofollow" href="https://github.com/benoitc/erlang-wasmtime">erlang_wasmtime</a>):
+Wasmtime C API NIF with Cranelift native compilation and OS-level cooperative
+fibers (<code class="inline">StoreFiber</code>). Much faster boot and execution with lower per-machine
+BEAM memory, without needing <code class="inline">.unit</code> files; runs native code inside the VM's
+address space and does not support kwemu's cross-instance table JIT.</li></ul><p>Snapshots (<code class="inline">uk_snapshot</code>) hold guest memory and host device state only, so a
+snapshot taken on one backend can be restored on the other.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:backend/0" data-no-tooltip="" translate="no">backend()</a>
+
+      </div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#claims/2" data-no-tooltip="" translate="no">claims/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Number of module-cache claims held by <code class="inline">Pid</code> on <code class="inline">Backend</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#default/0" data-no-tooltip="" translate="no">default()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The default backend: the <code class="inline">backend</code> application env, <code class="inline">UNKERNEL_BACKEND</code>, or <code class="inline">wasm</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#destroy/2" data-no-tooltip="" translate="no">destroy/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Tear down <code class="inline">Inst</code> when the backend needs explicit teardown.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#ensure_started/1" data-no-tooltip="" translate="no">ensure_started/1</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Ensure the OTP application behind <code class="inline">Backend</code> is started.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#inspect/2" data-no-tooltip="" translate="no">inspect/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Metadata <code class="inline">uk_vm</code> and <code class="inline">uk_host</code> need from a cached kernel handle: its SHA-256
+identity, top-level custom sections, whether <code class="inline">kw_resume</code> is exported, and its
+function imports as <code class="inline">{Module, Name, ResultCount}</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#load/2" data-no-tooltip="" translate="no">load/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Compile/parse and cache <code class="inline">Bin</code> in <code class="inline">Backend</code>'s module cache.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#new_memory/2" data-no-tooltip="" translate="no">new_memory/2</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Allocate a fixed-size linear memory of <code class="inline">MiB</code> MiB for <code class="inline">env.memory</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#resolve/1" data-no-tooltip="" translate="no">resolve(Opts)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Resolve <code class="inline">backend</code> from an options map or fall back to <a href="#default/0"><code class="inline">default/0</code></a>.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:backend/0">
+
+  <div class="detail-header">
+    <a href="#t:backend/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">backend()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L27" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-type</span> backend() :: wasm | wasmtime.</pre>
+
+      </div>
+
+
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="claims/2">
+
+  <div class="detail-header">
+    <a href="#claims/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">claims/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L108" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> claims(<a href="#t:backend/0">backend</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pid/0">pid</a>()) -> <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>().</pre>
+
+      </div>
+
+<p>Number of module-cache claims held by <code class="inline">Pid</code> on <code class="inline">Backend</code>.</p>
+  </section>
+</section>
+<section class="detail" id="default/0">
+
+  <div class="detail-header">
+    <a href="#default/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">default()</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L31" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> default() -> <a href="#t:backend/0">backend</a>().</pre>
+
+      </div>
+
+<p>The default backend: the <code class="inline">backend</code> application env, <code class="inline">UNKERNEL_BACKEND</code>, or <code class="inline">wasm</code>.</p>
+  </section>
+</section>
+<section class="detail" id="destroy/2">
+
+  <div class="detail-header">
+    <a href="#destroy/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">destroy/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L123" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> destroy(<a href="#t:backend/0">backend</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Tear down <code class="inline">Inst</code> when the backend needs explicit teardown.</p>
+  </section>
+</section>
+<section class="detail" id="ensure_started/1">
+
+  <div class="detail-header">
+    <a href="#ensure_started/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">ensure_started/1</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L63" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> ensure_started(<a href="#t:backend/0">backend</a>()) -> ok.</pre>
+
+      </div>
+
+<p>Ensure the OTP application behind <code class="inline">Backend</code> is started.</p>
+  </section>
+</section>
+<section class="detail" id="inspect/2">
+
+  <div class="detail-header">
+    <a href="#inspect/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">inspect/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> inspect(<a href="#t:backend/0">backend</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()) ->
+                 #{kernel := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(),
+                   customs := [{<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>()}],
+                   resumable := <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:boolean/0">boolean</a>(),
+                   imports := [{<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:non_neg_integer/0">non_neg_integer</a>()}]}.</pre>
+
+      </div>
+
+<p>Metadata <code class="inline">uk_vm</code> and <code class="inline">uk_host</code> need from a cached kernel handle: its SHA-256
+identity, top-level custom sections, whether <code class="inline">kw_resume</code> is exported, and its
+function imports as <code class="inline">{Module, Name, ResultCount}</code>.</p>
+  </section>
+</section>
+<section class="detail" id="load/2">
+
+  <div class="detail-header">
+    <a href="#load/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">load/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L72" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> load(<a href="#t:backend/0">backend</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>()) -> {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Compile/parse and cache <code class="inline">Bin</code> in <code class="inline">Backend</code>'s module cache.</p>
+  </section>
+</section>
+<section class="detail" id="new_memory/2">
+
+  <div class="detail-header">
+    <a href="#new_memory/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">new_memory/2</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> new_memory(<a href="#t:backend/0">backend</a>(), <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:pos_integer/0">pos_integer</a>()) -> {ok, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()} | {error, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}.</pre>
+
+      </div>
+
+<p>Allocate a fixed-size linear memory of <code class="inline">MiB</code> MiB for <code class="inline">env.memory</code>.</p>
+  </section>
+</section>
+<section class="detail" id="resolve/1">
+
+  <div class="detail-header">
+    <a href="#resolve/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">resolve(Opts)</h1>
+
+
+        <a href="https://github.com/benoitc/unkernel_beam/blob/main/src/uk_backend.erl#L50" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">-spec</span> resolve(<a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:map/0">map</a>()) -> {ok, <a href="#t:backend/0">backend</a>()} | {error, {backend, <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:term/0">term</a>()}}.</pre>
+
+      </div>
+
+<p>Resolve <code class="inline">backend</code> from an options map or fall back to <a href="#default/0"><code class="inline">default/0</code></a>.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

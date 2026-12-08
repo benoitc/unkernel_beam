@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="unkernel_beam v0.1.0">
+
+
+    <title>API Reference — unkernel_beam v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-erlang-KCHZLXSC.css" />
+
+      <link rel="canonical" href="https://benoitc.github.io/unkernel_beam/docs/api-reference.html" />
+
+    <script defer src="dist/sidebar_items-CBCFE585.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://benoitc.github.io/unkernel_beam/" class="sidebar-projectName" translate="no">
+unkernel_beam
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-extra" id="main" data-type="extras">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of unkernel_beam</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>API Reference <small class="app-vsn">unkernel_beam v#0.1.0</small></h1>
+
+
+      <a href="https://github.com/benoitc/unkernel_beam" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+    <section class="details-list">
+      <h2 id="modules" class="section-heading">Modules</h2>
+      <div class="summary">
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_9p.html" translate="no">uk_9p</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Host directories shared with the guest over 9p.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_backend.html" translate="no">uk_backend</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>WebAssembly runtime backend selection and shared operations.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_block.html" translate="no">uk_block</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The machine's disks: the files behind the kernel's block devices.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_console.html" translate="no">uk_console</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The guest's console: where its output goes, and what you type into it.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_control.html" translate="no">uk_control</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Local machine management over a Unix-domain stream socket. Each connection
+carries one newline-terminated JSON request and response. See the embedded
+Linux worker guide for the wire format.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_host.html" translate="no">uk_host</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The kernel's imports: the WASI calls it makes and the <code class="inline">unkernel</code> host
+interface, as the JavaScript SDK implements them, for a machine with a
+console and a vsock device.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_jit.html" translate="no">uk_jit</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The host side of kwemu's JIT tier. kwemu, the aarch64 emulator inside the
+kernel, turns a block of guest code that runs often into a small wasm
+module and hands it over (<code class="inline">kw_host_jit_compile</code>). The host compiles it,
+instantiates it against the kernel's memory and function table, and puts
+its function <code class="inline">f</code> in the table slot kwemu names: kwemu then calls the block
+instead of interpreting it. <code class="inline">kw_host_jit_free</code> puts back what the slot held
+before. The slots are a pool of stubs kwemu keeps in the kernel's table, so
+the table never grows. The contract is unkernel's (<code class="inline">js/core/jit.ts</code>).</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_kernel.html" translate="no">uk_kernel</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Keep a kernel resident between machines. The holder owns the chosen backend's
+claim on the module in its module cache (and, on <code class="inline">wasm</code>, its compiled unit).
+Each boot still obtains its own claims, so releasing the holder leaves running
+guests independent.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_net.html" translate="no">uk_net</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The guest's network, as the SDK's stack gives it in Node: the guest runs
+Linux's TCP/IP over an Ethernet device, and this process is everything at
+the other end of the wire.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_net_pkt.html" translate="no">uk_net_pkt</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The frames the guest's network device carries: Ethernet II with ARP or
+IPv4 in it, and in IPv4 TCP, UDP or ICMP. Parsing what the guest sends and
+building what the host answers, with the Internet checksum.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_net_tcp.html" translate="no">uk_net_tcp</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>One TCP connection of the guest, carried over a host socket.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_snapshot.html" translate="no">uk_snapshot</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>A saved machine as a file: the guest's memory, and the few values the host
+held for it that a restore needs to take it up where it stopped.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_tty.html" translate="no">uk_tty</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Programs in the guest, started by the guest's terminal server.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_vm.html" translate="no">uk_vm</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>One unkernel machine: the kernel's instance, and everything the host keeps
+for it between calls.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="uk_vsock.html" translate="no">uk_vsock</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The host's end of vsock: byte streams between Erlang processes and programs
+in the guest, over the kernel's virtio-vsock device, with no network in
+between.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="unkernel_beam.html" translate="no">unkernel_beam</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Boot unkernel, Linux compiled to WebAssembly, on erlang_wasm, and work with
+it from Erlang the way the JavaScript SDK does from JavaScript.</p></div>
+
+</div>
+
+      </div>
+    </section>
+
+
+</div>
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>
