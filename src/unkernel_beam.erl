@@ -55,7 +55,8 @@ machine, beside those the node already runs.
 -type vm() :: pid().
 
 -doc "What `boot/1` takes.".
--type boot_opts() :: #{kernel => linux | freebsd,
+-type boot_opts() :: #{backend => uk_backend:backend(),
+                       kernel => linux | freebsd,
                        console => none | stdio | log | {tcp, inet:port_number()},
                        output => pid(),
                        memory_mib => pos_integer(),
@@ -143,6 +144,8 @@ start(Opts) ->
 cli_opts(Args) ->
     maps:from_list([cli_opt(string:split(atom_to_list(A), "=")) || A <- Args]).
 
+cli_opt(["backend", "wasm"]) -> {backend, wasm};
+cli_opt(["backend", "wasmtime"]) -> {backend, wasmtime};
 cli_opt(["kernel", "linux"]) -> {kernel, linux};
 cli_opt(["kernel", "freebsd"]) -> {kernel, freebsd};
 cli_opt(["distro", Name]) ->
@@ -176,6 +179,11 @@ Boot a machine, linked to the caller, and return it once the kernel has
 started. The caller gets `{unkernel_exit, Vm, Code, Reason}` when the kernel
 stops. `Opts`:
 
+- `backend`: `wasm` (the default, or `UNKERNEL_BACKEND` / application env
+  `backend`), pure-Erlang [erlang_wasm](https://github.com/benoitc/erlang_wasm),
+  or `wasmtime`, [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime)
+  (Wasmtime C API NIF with Cranelift and cooperative fibers). Snapshots are
+  portable across backends; `jit => true` is only supported on `wasm`;
 - `kernel`: `linux`, the default, or `freebsd`, the FreeBSD kernel of
   stass/freebsd-unkernel that `make freebsd` fetched, which boots its
   minimal image (the `distro` unless set) with a blank data disk for
@@ -221,25 +229,42 @@ stops. `Opts`:
 """.
 -spec boot(boot_opts()) -> {ok, vm()} | {error, term()}.
 boot(Opts) ->
-    {ok, _} = application:ensure_all_started(wasm),
-    uk_vm:start_link(Opts#{owner => self()}).
+    case uk_backend:resolve(Opts) of
+        {ok, Backend} ->
+            ok = uk_backend:ensure_started(Backend),
+            uk_vm:start_link(Opts#{backend => Backend, owner => self()});
+        {error, _} = E ->
+            E
+    end.
 
--doc """
-Load a bundled kernel and, when available, its compatible compiled unit.
-Boots and restores of the same kernel share this work while the holder
-lives. The holder ends when its caller exits or calls `release_kernel/1`.
-""".
+-doc #{equiv => prewarm(Os, #{})}.
 -spec prewarm(linux | freebsd) -> {ok, pid()} | {error, term()}.
-prewarm(Os) -> prewarm(Os, words64).
+prewarm(Os) -> prewarm(Os, #{}).
 
 -doc """
-As `prewarm/1`, loading the compiled unit built for one kind of guest
-memory: `native` for machines booted with `memory => native`.
+As `prewarm/1`, taking either a guest memory kind (`words64` or `native`, for
+`wasm`) or an options map (`#{backend => wasm | wasmtime, memory => words64 |
+native}`). Boots and restores of the same kernel on that backend share this
+work while the holder lives. The holder ends when its caller exits or calls
+`release_kernel/1`.
 """.
--spec prewarm(linux | freebsd, words64 | native) -> {ok, pid()} | {error, term()}.
-prewarm(Os, Kind) ->
-    {ok, _} = application:ensure_all_started(wasm),
-    uk_kernel:prewarm(Os, Kind).
+-spec prewarm(linux | freebsd,
+              words64 | native | #{backend => uk_backend:backend(),
+                                   memory => words64 | native}) ->
+          {ok, pid()} | {error, term()}.
+prewarm(Os, Kind) when Kind =:= words64; Kind =:= native ->
+    ok = uk_backend:ensure_started(wasm),
+    uk_kernel:prewarm(Os, Kind);
+prewarm(Os, Opts) when is_map(Opts) ->
+    case uk_backend:resolve(Opts) of
+        {ok, Backend} ->
+            ok = uk_backend:ensure_started(Backend),
+            uk_kernel:prewarm(Os, Opts#{backend => Backend});
+        {error, _} = E ->
+            E
+    end;
+prewarm(Os, Other) ->
+    uk_kernel:prewarm(Os, Other).
 
 -doc "Release the claims acquired by `prewarm/1` or `prewarm/2`.".
 -spec release_kernel(pid()) -> ok.
