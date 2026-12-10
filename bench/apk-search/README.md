@@ -160,8 +160,8 @@ stage 2.8% slower, and the other five between 3.3% and 7.9% faster. The 18
 functions now give what the first experiment did not, because the code
 around them got faster and a unit is 13% smaller than it was.
 
-The profile is 347 functions since: `kernel/beam-linux/worker-hot-names.txt`
-has the 18 names, and `priv/unkernel.hot` was written again from it.
+The 347-function profile appears in `kernel/beam-linux/worker-hot-names.txt`
+and was used to generate `priv/unkernel.hot` for unkernel `3ef745b`.
 
 To run it again, build one stage from each list of names with
 `ERLANG_WASM_DIR` and `UK_MEMORY=native`, then:

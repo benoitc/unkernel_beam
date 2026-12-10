@@ -31,10 +31,10 @@ background. The machine is linked to your shell.
 ```erlang
 2> {ok, #{stdout := Uname}} = unkernel_beam:exec(Vm, "uname", ["-a"]).
 {ok,#{stdout =>
-          <<"Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux\n">>,
+          <<"Linux unkernel 7.3.8+ #3c60c9d1b216 Tue Dec  8 00:03:03 UTC 2026 aarch64 Linux\n">>,
       stderr => <<>>,signal => undefined,exit_code => 0}}
 3> io:put_chars(Uname).
-Linux unkernel 7.3.4+ #61333373f687 Tue Nov 24 17:43:08 UTC 2026 aarch64 Linux
+Linux unkernel 7.3.8+ #3c60c9d1b216 Tue Dec  8 00:03:03 UTC 2026 aarch64 Linux
 ok
 ```
 
