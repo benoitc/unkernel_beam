@@ -61,14 +61,24 @@ was compiled from the same bytes.
 """.
 -spec load(file:filename_all()) -> {ok, handle()} | {error, term()}.
 load(Path) ->
-    case file:read_file(Path) of
-        {ok, Bin} ->
-            case os_of(Path) of
-                {ok, Os} -> verify(Os, module_of(Os), Path, Bin);
-                error -> load_binary(Bin)
+    case os_of(Path) of
+        {ok, Os} ->
+            Mod = module_of(Os),
+            %% Whether the NIF is built comes first: without it, the kernel's
+            %% bytes are of no use.
+            case ensure_loaded(Mod) of
+                ok -> with_bytes(Path, fun(Bin) -> verify(Mod, Path, Bin) end);
+                {error, not_built} -> {error, {nif_not_built, Os}};
+                {error, Why} -> {error, {nif_load_failed, Mod, Why}}
             end;
-        {error, _} = E ->
-            E
+        error ->
+            with_bytes(Path, fun load_binary/1)
+    end.
+
+with_bytes(Path, Fun) ->
+    case file:read_file(Path) of
+        {ok, Bin} -> Fun(Bin);
+        {error, _} = E -> E
     end.
 
 -doc "Find the built module compiled from the kernel `Bin`.".
@@ -84,22 +94,15 @@ load_binary(Bin) ->
                                                          || M <- Built]}}}
     end.
 
-verify(Os, Mod, Path, Bin) ->
-    case ensure_loaded(Mod) of
-        ok ->
-            Sha = crypto:hash(sha256, Bin),
-            case module_sha(Mod) of
-                Sha ->
-                    {ok, handle(Mod, Sha, Bin)};
-                Built ->
-                    {error, {nif_kernel_mismatch,
-                             #{module => Mod, kernel => unicode:characters_to_binary(Path),
-                               kernel_sha256 => hex(Sha), built_from => hex(Built)}}}
-            end;
-        {error, not_built} ->
-            {error, {nif_not_built, Os}};
-        {error, Why} ->
-            {error, {nif_load_failed, Mod, Why}}
+verify(Mod, Path, Bin) ->
+    Sha = crypto:hash(sha256, Bin),
+    case module_sha(Mod) of
+        Sha ->
+            {ok, handle(Mod, Sha, Bin)};
+        Built ->
+            {error, {nif_kernel_mismatch,
+                     #{module => Mod, kernel => unicode:characters_to_binary(Path),
+                       kernel_sha256 => hex(Sha), built_from => hex(Built)}}}
     end.
 
 handle(Mod, Sha, Bin) ->

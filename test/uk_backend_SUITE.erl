@@ -118,16 +118,23 @@ nif_refuses_other_kernels(Config) ->
     Other = <<"\0asm", 1:32/little>>,
     Path = filename:join(?config(priv_dir, Config), "other.wasm"),
     ok = file:write_file(Path, Other),
-    case nif_built(linux) of
+    %% Bytes no built module came from: refused, or nothing to compare with.
+    case lists:any(fun nif_built/1, [linux, freebsd]) of
         true ->
             {error, {nif_kernel_mismatch, #{kernel_sha256 := _, built := [_ | _]}}} =
                 uk_backend:load(nif, Other),
             {error, {kernel, Path, {nif_kernel_mismatch, _}}} =
-                unkernel_beam:boot(#{backend => nif, module => Path}),
+                unkernel_beam:boot(#{backend => nif, module => Path});
+        false ->
+            {error, nif_not_built} = uk_backend:load(nif, Other)
+    end,
+    %% Linux's own kernel: its module, or the answer that it is not built,
+    %% whether or not the kernel itself was fetched.
+    case nif_built(linux) of
+        true ->
             {ok, #{module := uk_linux_nif}} =
                 uk_wasm2nif:load(filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"));
         false ->
-            {error, nif_not_built} = uk_backend:load(nif, Other),
             {error, {kernel, _, {nif_not_built, linux}}} = unkernel_beam:boot(#{backend => nif})
     end.
 
