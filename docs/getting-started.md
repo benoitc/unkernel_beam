@@ -114,6 +114,44 @@ system.
 ok
 ```
 
+## Boot on the compiled kernel
+
+The `nif` backend runs the kernel compiled ahead of time to C by
+[wasm2nif](https://github.com/benoitc/wasm2nif) and loaded as a NIF. Use
+it when boot and restore time matter, or when your host forbids a JIT: a
+machine reaches its first command in about 0.15 s, and nothing is compiled
+while the node runs. It needs a C compiler once, to build the NIF:
+
+```sh
+make nif            # priv/uk_linux_nif.{beam,so}, about a minute
+make nif-freebsd    # priv/uk_freebsd_nif.{beam,so}, for kernel => freebsd
+```
+
+Then ask for it per machine, or for the whole node:
+
+```erlang
+19> {ok, Vm3} = unkernel_beam:boot(#{backend => nif}).
+20> unkernel_beam:exec(Vm3, "uname", ["-s"]).
+{ok,#{stdout => <<"Linux\n">>,stderr => <<>>,signal => undefined,
+      exit_code => 0}}
+```
+
+```sh
+make run BACKEND=nif                  # builds the NIF first if needed
+UNKERNEL_BACKEND=nif make shell       # every boot/1 without backend uses nif
+```
+
+- Without `make nif`, `boot/1` answers
+  `{error, {kernel, Path, {nif_not_built, linux}}}`.
+- The NIF knows the SHA-256 of the kernel it was built from. After a kernel
+  upgrade without `make nif` again, `boot/1` answers
+  `{error, {kernel, Path, {nif_kernel_mismatch, Details}}}`. A node keeps
+  the module it loaded: restart it after rebuilding.
+- `jit => true` is refused on `nif`. Snapshots move between `nif`, `wasm`
+  and `wasmtime` in every direction.
+- `make kernel-artifact` packs the NIF with the kernel when it was built,
+  for hosts of the same architecture without a C compiler.
+
 ## The console as a terminal
 
 To use the guest's shell directly instead, boot with the console on your
@@ -143,7 +181,9 @@ uploads this archive after its boot and restore tests pass.
 Extract the archive into a staging directory and verify it there with
 `shasum -a 256 -c SHA256SUMS`. Install the files under its `priv/` into
 the application's `priv/` at release assembly time. The runtime reads
-`unkernel.wasm` and `unkernel.wasm.unit` there. The kernel Wasm is portable.
+`unkernel.wasm` and `unkernel.wasm.unit` there, and `uk_linux_nif.so` and
+`uk_linux_nif.beam` for `backend => nif` when the archive has them. The
+kernel Wasm is portable; the NIF is built for one architecture and OS.
 Generate the compiled unit for each target runtime, OTP and architecture.
 For an Alpine worker, `make alpine` also fetches the pinned Alpine disk.
 Prepared snapshots need that same disk available when restored.
