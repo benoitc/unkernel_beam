@@ -32,7 +32,7 @@ has room for all of it.
 -export([start_link/1]).
 -export([connect/2, connect/3, listen/2, listen/3, unlisten/1, send/2, recv/2,
          shutdown/1, close/1, setopts/2, unrecv/2, controlling_process/2]).
--export([from_guest/2, device_ready/3]).
+-export([from_guest/2, from_guest_sync/2, device_ready/3, owns/3]).
 -export([snapshot_state/1, adopt/3]).
 -export([init/1, handle_call/3, handle_cast/2, handle_info/2]).
 
@@ -175,6 +175,22 @@ controlling_process({uk_vsock, Pid, Ref}, NewOwner) ->
 -doc "A packet the guest sent: its header and payload.".
 from_guest(Vsock, Packet) -> gen_server:cast(Vsock, {from_guest, Packet}).
 
+-doc """
+As `from_guest/2`, but returns once the packet is handled: a REQUEST or a
+RESPONSE the guest sent has made or refused its connection by then, so
+`owns/3` answers for it from any process that asks afterwards.
+""".
+-spec from_guest_sync(pid(), binary()) -> ok | {error, closed}.
+from_guest_sync(Vsock, Packet) -> call(Vsock, {from_guest, Packet}).
+
+-doc """
+Whether this end has the connection from host port `HostPort` to guest
+port `GuestPort` past its setup: established, or closing after it. A
+connection still connecting, closed or unknown is not this end's.
+""".
+-spec owns(pid(), non_neg_integer(), non_neg_integer()) -> boolean().
+owns(Vsock, HostPort, GuestPort) -> call(Vsock, {owns, {HostPort, GuestPort}}) =:= true.
+
 -doc "The guest's driver is up: its CID and the largest packet it receives.".
 device_ready(Vsock, Cid, RxMax) -> gen_server:cast(Vsock, {ready, Cid, RxMax}).
 
@@ -206,6 +222,14 @@ call(Pid, Msg) ->
 
 init(Deliver) -> {ok, #st{deliver = Deliver}}.
 
+handle_call({from_guest, Pkt}, _From, St) ->
+    {reply, ok, from_guest_pkt(Pkt, St)};
+handle_call({owns, Key}, _From, #st{ports = Ps, conns = Cs} = St) ->
+    Owns = case maps:find(Key, Ps) of
+               {ok, Ref} -> lists:member((maps:get(Ref, Cs))#c.state, [established, closing]);
+               error -> false
+           end,
+    {reply, Owns, St};
 handle_call({connect, Port, Timeout, Active}, {Owner, _} = From, St0) ->
     {Local, St1} = free_port(Port, St0),
     Ref = make_ref(),

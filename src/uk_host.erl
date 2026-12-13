@@ -43,6 +43,10 @@ not answer the wrong number of values.
 %% The page the kernel's free map counts in.
 -define(PAGE, 4096).
 
+%% The vsock packets that set a connection up.
+-define(VSOCK_OP_REQUEST, 1).
+-define(VSOCK_OP_RESPONSE, 2).
+
 -define(EVENTTYPE_CLOCK, 0).
 -define(EVENTTYPE_FD_READ, 1).
 -define(EVENTTYPE_FD_WRITE, 2).
@@ -76,22 +80,42 @@ host(<<"unkernel">>, <<"wasm_driver_console_size">>, _, _) ->
 host(<<"unkernel">>, <<"wasm_driver_vsock_init">>, _, _) ->
     fun(_Ctx, [Cid, RxMax]) -> {ok, [uk_vm:vsock_init(u32(Cid), u32(RxMax))]} end;
 host(<<"unkernel">>, <<"wasm_driver_vsock_send">>, _, _) ->
+    %% On a restored machine, a packet that sets a connection up is handled
+    %% before the guest goes on: the kernel asks `wasm_driver_vsock_keep'
+    %% about its connections once after the restore, at a moment the host
+    %% does not choose, and the host must know by then every connection the
+    %% guest accepted or opened since. Every other packet goes on its way.
     fun(Ctx, [HdrP, DataP, Len]) ->
         {ok, Hdr} = read_mem(Ctx, HdrP, 44),
         Data = case u32(Len) of
                    0 -> <<>>;
                    N -> {ok, D} = read_mem(Ctx, DataP, N), D
                end,
-        uk_vsock:from_guest(maps:get(vsock, context()), <<Hdr/binary, Data/binary>>),
+        C = context(),
+        Vsock = maps:get(vsock, C),
+        <<_:30/binary, Op:16/little, _/binary>> = Hdr,
+        _ = case (Op =:= ?VSOCK_OP_REQUEST orelse Op =:= ?VSOCK_OP_RESPONSE)
+                 andalso maps:get(restored, C, false) of
+                true -> uk_vsock:from_guest_sync(Vsock, <<Hdr/binary, Data/binary>>);
+                false -> uk_vsock:from_guest(Vsock, <<Hdr/binary, Data/binary>>)
+            end,
         {ok, [0]}
     end;
 host(<<"unkernel">>, <<"wasm_driver_vsock_keep">>, _, _) ->
     %% After a restore the kernel resets every vsock connection the host does
-    %% not keep: it keeps the shares' 9p sessions, which `uk_9p:restore/2'
-    %% serves again.
+    %% not keep. It keeps the shares' 9p sessions, which `uk_9p:restore/2'
+    %% serves again, and every connection set up since the restore, which
+    %% the kernel may already hold when it asks.
     fun(_Ctx, [GuestPort, HostPort]) ->
-        Keep = maps:get(vsock_keep, context(), []),
-        {ok, [case lists:member({u32(HostPort), u32(GuestPort)}, Keep) of
+        G = u32(GuestPort),
+        H = u32(HostPort),
+        C = context(),
+        Keep = lists:member({H, G}, maps:get(vsock_keep, C, []))
+            orelse case maps:get(vsock, C, undefined) of
+                       undefined -> false;
+                       Vsock -> uk_vsock:owns(Vsock, H, G)
+                   end,
+        {ok, [case Keep of
                   true -> 1;
                   false -> 0
               end]}
