@@ -194,7 +194,12 @@ session takes its connection over (`uk_vsock:adopt/3`) and opens its open
 files again by path, and `wasm_driver_vsock_keep` tells the kernel to keep
 those connections. The kernel resumes every parked task on a fresh stack,
 steps its wall clock, reseeds its random numbers and resets every other
-vsock connection. Upstream's `.agents/kernel/parking.md` is the kernel's
+vsock connection. It asks about its connections once, on a thread of its
+own, so a connection the host opens right after the restore may already be
+one of them: `wasm_driver_vsock_keep` keeps it too. On a restored machine
+the guest's packets that set a connection up (REQUEST and RESPONSE) are
+handled before its send returns, so `uk_vsock` knows every such
+connection by the time the kernel asks (`uk_vsock:owns/3`). Upstream's `.agents/kernel/parking.md` is the kernel's
 side.
 
 Writing the pages takes 20 to 30 ms of a restore (base system and Alpine,

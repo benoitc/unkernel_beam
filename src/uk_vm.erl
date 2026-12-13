@@ -387,7 +387,7 @@ start(Opts) ->
     ok = forget_with(self(), Jit),
     Ctx0 = #{irq_addr => IrqAddr, console => Console, t0 => T0,
              vsock => Vsock, disks => Disks, net => Net, mac => ?MAC,
-             vsock_keep => Keep, jit => JitConf},
+             vsock_keep => Keep, restored => Restore =/= none, jit => JitConf},
     Ctx = case Backend of
               wasm -> Ctx0#{inst_id => wasm_instance:id(Inst)};
               wasmtime -> Ctx0
