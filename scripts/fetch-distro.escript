@@ -12,7 +12,7 @@
 main([Version, Name]) ->
     {ok, _} = application:ensure_all_started([inets, ssl]),
     Base = "https://github.com/pithings/unkernel/releases/download/v" ++ Version ++ "/",
-    Index = json:decode(get(Base ++ "distros.json")),
+    Index = json:decode(download(Base ++ "distros.json")),
     Entry = case [E || #{<<"name">> := N} = E <- maps:get(<<"distros">>, Index),
                        N =:= list_to_binary(Name)] of
                 [E] -> E;
@@ -20,7 +20,7 @@ main([Version, Name]) ->
             end,
     #{<<"file">> := File, <<"size">> := Size, <<"sha256">> := Sha} = Entry,
     io:format("fetching ~s (~b MiB) of release ~s~n", [File, Size bsr 20, Version]),
-    Bytes = get(Base ++ binary_to_list(File)),
+    Bytes = download(Base ++ binary_to_list(File)),
     byte_size(Bytes) =:= Size orelse fail("~s: ~b bytes, expected ~b", [File, byte_size(Bytes), Size]),
     Hex = binary:encode_hex(crypto:hash(sha256, Bytes), lowercase),
     Hex =:= Sha orelse fail("~s: SHA-256 ~s, expected ~s", [File, Hex, Sha]),
@@ -33,7 +33,7 @@ main([Version, Name]) ->
 main(_) ->
     fail("usage: fetch-distro.escript VERSION NAME", []).
 
-get(Url) ->
+download(Url) ->
     Ssl = [{verify, verify_peer}, {cacerts, public_key:cacerts_get()},
            {customize_hostname_check,
             [{match_fun, public_key:pkix_verify_hostname_match_fun(https)}]}],
