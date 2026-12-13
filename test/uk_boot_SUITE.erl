@@ -261,6 +261,10 @@ jit_compiles_blocks_of_its_own_machine(Config) ->
             process_flag(trap_exit, true),
             {error, {jit, unsupported_on_wasmtime}} = unkernel_beam:boot(#{jit => true}),
             ok;
+        nif ->
+            process_flag(trap_exit, true),
+            {error, {jit, unsupported_on_nif}} = unkernel_beam:boot(#{jit => true}),
+            ok;
         wasm ->
             Vm = vm(Config),
             {ok, Jit} = unkernel_beam:boot(#{jit => true}),
@@ -355,7 +359,8 @@ an_unknown_kind_of_memory_is_refused(_) ->
 interpreted_boot_reports_its_tier(_) ->
     Want = case uk_backend:default() of
                wasm -> <<"erlang_wasm, interpreted">>;
-               wasmtime -> <<"erlang_wasmtime, cranelift">>
+               wasmtime -> <<"erlang_wasmtime, cranelift">>;
+               nif -> <<"wasm2nif, native C">>
            end,
     {ok, Vm} = unkernel_beam:boot(#{compile => false, output => self()}),
     try

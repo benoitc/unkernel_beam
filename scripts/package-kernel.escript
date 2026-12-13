@@ -26,10 +26,12 @@ package(SourceInfo, Extras, Output) ->
     {ok, #{hash := Hash, request := Request, quality := full, functions := [_|_],
            architecture := Arch, otp := OTP, version := Runtime}} = wasm_unit_file:decode(Unit),
     ok = wasm_jit:preload_unit(Unit, self()),
+    {NifInfo, Nif} = nif(Hash),
     Info = iolist_to_binary([SourceInfo,"erlang_wasm=",Runtime,
-                             "\notp=",OTP,"\narchitecture=",Arch,"\n"]),
+                             "\notp=",OTP,"\narchitecture=",Arch,"\n",NifInfo]),
     Files = [{"priv/unkernel.wasm",Kernel}, {"priv/unkernel.wasm.unit",Unit},
-             {"priv/unkernel.hot",Hot}, {"BUILDINFO",Info}, {"NOTICE",read("NOTICE")}] ++ Extras,
+             {"priv/unkernel.hot",Hot}, {"BUILDINFO",Info}, {"NOTICE",read("NOTICE")}]
+            ++ Nif ++ Extras,
     Checks = iolist_to_binary([[binary:encode_hex(crypto:hash(sha256,B),lowercase),
                                 "  ",Name,"\n"] || {Name,B} <- Files]),
     ok = filelib:ensure_dir(Output),
@@ -41,6 +43,29 @@ package(SourceInfo, Extras, Output) ->
         file:delete(Tmp)
     end,
     io:format("~ts~s~n", [Info,Output]).
+
+%% The kernel compiled to C (`make nif'), for hosts without a C compiler,
+%% when it was built here and built from these bytes. A stale one stops
+%% the packaging rather than ship code that is not this kernel's.
+nif(Hash) ->
+    Base = "priv/uk_linux_nif",
+    case filelib:is_regular(Base ++ ".so") andalso filelib:is_regular(Base ++ ".beam") of
+        false ->
+            io:format("no compiled kernel (make nif): packaged without it~n"),
+            {[], []};
+        true ->
+            true = code:add_pathz("priv"),
+            {module, uk_linux_nif} = code:ensure_loaded(uk_linux_nif),
+            case uk_linux_nif:sha256() of
+                Hash ->
+                    {["nif=", erlang:system_info(system_architecture), "\n"],
+                     [{Base ++ ".so", read(Base ++ ".so")}, {Base ++ ".beam", read(Base ++ ".beam")}]};
+                _ ->
+                    io:format(standard_error, "~s was built from another kernel: run make nif~n",
+                              [Base ++ ".so"]),
+                    halt(1)
+            end
+    end.
 
 read(Path) ->
     {ok, Bytes} = file:read_file(Path),

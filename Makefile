@@ -17,7 +17,7 @@ FREEBSD_IMAGE_SHA256 = 7e0c48364a4edbc4a3fa70087f677f6ee47b37d907b5643e0985f6b45
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256) $(FREEBSD_DEPLOYMENT)
 
-.PHONY: all fetch unit native-unit kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs pages clean distclean FORCE
+.PHONY: all fetch unit native-unit nif nif-linux nif-freebsd nif-tool kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs pages clean distclean FORCE
 
 all: priv/unkernel.wasm
 	rebar3 compile
@@ -53,6 +53,21 @@ native-unit: all priv/unkernel.wasm.native.unit
 priv/unkernel.wasm.native.unit: priv/unkernel.wasm priv/unkernel.hot rebar.lock scripts/native-unit.escript
 	escript scripts/native-unit.escript
 
+# The kernel compiled to C by wasm2nif and built as a NIF, for
+# `backend => nif' (BACKEND=nif): `priv/uk_linux_nif.{beam,so}', or with
+# nif-freebsd `priv/uk_freebsd_nif.{beam,so}'. Needs a C compiler and about
+# a minute; a stamp skips the build when nothing it depends on changed. Only
+# built when asked for: `rebar3 compile' never needs it. wasm2nif is built
+# in a project of its own, as it runs at build time only.
+nif nif-linux: all nif-tool
+	escript scripts/build-nif.escript linux
+
+nif-freebsd: all priv/freebsd.wasm nif-tool
+	escript scripts/build-nif.escript freebsd
+
+nif-tool:
+	cd scripts/nif && REBAR_BASE_DIR="$(CURDIR)/_build/nif-tool" rebar3 compile
+
 # Hand off a verified kernel and a compiled unit for this host and OTP.
 KERNEL_ARTIFACT ?= _build/kernel-artifacts/linux.tar.gz
 kernel-artifact: all
@@ -85,12 +100,14 @@ priv/%.erofs: priv/unkernel.version
 	escript scripts/fetch-distro.escript $(UNKERNEL_VERSION) $*
 
 # Boots the kernel with its console on this terminal. Ctrl-] quits.
-# BACKEND=wasm (default) or wasmtime picks the WebAssembly runtime,
+# BACKEND=wasm (default), wasmtime or nif picks the WebAssembly runtime (nif
+# builds the compiled kernel first when it is missing or out of date),
 # KERNEL=freebsd boots FreeBSD instead of Linux, DISTRO=alpine or debian
 # boots that distro instead of the base shell, DATA=PATH keeps its changes
 # on a data disk there, NET=1 gives the guest a network, and RESTORE=FILE
 # starts from a snapshot instead.
-run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),priv/freebsd-minimal.uzip)
+run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),priv/freebsd-minimal.uzip) \
+     $(if $(filter nif,$(BACKEND)),nif-$(or $(KERNEL),linux))
 	erl -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
 	    $(if $(BACKEND),backend=$(BACKEND)) $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
@@ -134,7 +151,8 @@ clean:
 
 distclean: clean
 	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs \
-	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip
+	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip \
+	    priv/uk_*_nif.beam priv/uk_*_nif.so priv/uk_*_nif.w2n.stamp
 
 # Source build of the maintained headless kernel. See kernel/beam-linux/README.md.
 .PHONY: beam-linux
