@@ -7,6 +7,11 @@ people a shell on a machine without installing anything on their side, or
 as a starting point for your own web interface. Each browser tab gets a
 shell of its own, as separate SSH logins would.
 
+<video controls muted playsinline preload="none" width="100%" poster="assets/web-shell-poster.jpg" src="assets/unkernel-web-shell.mp4" aria-label="An Erlang shell starts the web shell on the nif backend; the browser beside it installs Python in Alpine and runs it"></video>
+
+The recording plays at real speed: `rebar3 as examples shell` on the left,
+the page at <http://127.0.0.1:8722/> on the right.
+
 ## Start it
 
 The quickest way is the make target, which fetches what it needs and
