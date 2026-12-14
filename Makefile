@@ -1,19 +1,19 @@
 # The kernel is GPL-2.0 and somebody else's build, so it is fetched, not
 # committed. This is the npm package the unkernel CLI ships; only its
 # `dist/unkernel.wasm' is kept.
-UNKERNEL_VERSION = 0.3.0-261208-e33fa0c
-UNKERNEL_SHA256 = d22b3b9da315ac1ac3f4553eb3df3b9f3387d5ca4d62182189722f44e3f1085e
+UNKERNEL_VERSION = 0.3.0-261211-8c60aa6
+UNKERNEL_SHA256 = 462be42ae29e3b0797dbb49fd55bf1a092d8b7f31c4dcd781c42038edd52d61b
 
 # The FreeBSD kernel and its minimal image, from the boot page of
 # stass/freebsd-unkernel: a build of stass/freebsd-src-wasm at
 # FREEBSD_KERNEL_COMMIT, linking unkernel at FREEBSD_UNKERNEL_COMMIT. The
 # deployment commit identifies the published files. Both files are checked
 # against their SHA-256. GPL too: fetched, not committed.
-FREEBSD_DEPLOYMENT = 7d7fcf3b994f00281bb1008805eeb6db398e1058
-FREEBSD_KERNEL_COMMIT = 005767e422da91a0f05ef0bd3cf4f3a42d36e99c
-FREEBSD_UNKERNEL_COMMIT = b1f375d7a173a2a6d2bbc1903a6c8cfa72b914f4
-FREEBSD_KERNEL_SHA256 = 9c1e64d7ec7cb2bfc111bee38108bc0d9b84c0622b9a37dbba4e5d666374b5d8
-FREEBSD_IMAGE_SHA256 = 7e0c48364a4edbc4a3fa70087f677f6ee47b37d907b5643e0985f6b451b32d18
+FREEBSD_DEPLOYMENT = aeefa9a91f3fbfe03987f5c9c4a066e1ed254bdf
+FREEBSD_KERNEL_COMMIT = 6fb6d50001b9277b0c624280dc450146793fcc90
+FREEBSD_UNKERNEL_COMMIT = a9cca32ff088987c996c231603108bc7d6dbad4d
+FREEBSD_KERNEL_SHA256 = 47269b8784341b764df49efb7e4571ecfd7abcd63d2b7f7afd45688e90ae32d7
+FREEBSD_IMAGE_SHA256 = 960d15ddef7d8a6637e75de40ab3aff6d24527a6fbd2f98d8d62046ce5b033f3
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256) $(FREEBSD_DEPLOYMENT)
 
