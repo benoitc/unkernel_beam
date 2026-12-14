@@ -1,0 +1,110 @@
+name: Release builds
+
+# The kernel's prebuilt unit and NIF for each release, one file per
+# platform, attached to the release `v<vsn>'. `make fetch' installs the one
+# that fits the host, so you skip `make unit' and `make nif'. Runs on a
+# release tag; run it by hand to build for an existing release again.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build for, as v0.2.0'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  OTP: '29'
+  REBAR3: '3.27'
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: x86_64-linux-gnu
+          - runner: ubuntu-24.04-arm
+            platform: aarch64-linux-gnu
+          - runner: macos-15
+            platform: aarch64-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      # The fetch script names the file: this workflow's copy, as an older
+      # tag may predate it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _tools
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: ${{ env.OTP }}
+          rebar3-version: ${{ env.REBAR3 }}
+      # `make fetch' takes the kernel from npm.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Name the file
+        run: |
+          name=$(escript _tools/scripts/fetch-build.escript --name)
+          case "$name" in
+            *-${{ matrix.platform }}-otp${{ env.OTP }}.tar.gz) ;;
+            *) echo "this runner builds $name, not ${{ matrix.platform }}"; exit 1 ;;
+          esac
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - run: make fetch PREBUILT=0
+      - run: make nif
+      - run: make unit
+      - run: make kernel-artifact KERNEL_ARTIFACT="_build/kernel-artifacts/$NAME"
+      # The build boots before it is published: on its NIF, then on its unit.
+      - run: rebar3 ct --suite uk_boot_SUITE
+        env:
+          UNKERNEL_BOOT: '1'
+          UNKERNEL_BACKEND: nif
+      - run: rebar3 ct --suite uk_boot_SUITE
+        env:
+          UNKERNEL_BOOT: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.NAME }}
+          path: _build/kernel-artifacts/${{ env.NAME }}
+          if-no-files-found: error
+      - name: The guest's console
+        if: failure()
+        run: find _build/test/logs -name 'console*.log' -exec tail -n 200 {} \;
+
+  publish:
+    name: Attach to the release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: builds
+          merge-multiple: true
+      # A release made by hand keeps its notes; a missing one gets the
+      # version's CHANGELOG section.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            vsn="${TAG#v}"
+            awk -v h="## $vsn " 'index($0, h) == 1 { p = 1; next } /^## / { p = 0 } p' CHANGELOG.md > notes.md
+            gh release create "$TAG" --verify-tag --title "unkernel_beam $TAG" --notes-file notes.md
+          fi
+          gh release upload "$TAG" builds/*.tar.gz --clobber

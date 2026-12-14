@@ -23,7 +23,11 @@ FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
 all: priv/unkernel.wasm
 	rebar3 compile
 
+# Also the prebuilt unit and NIF of this release, when one was built for
+# this host, this OTP and the pinned kernel: then neither `make unit' nor
+# `make nif' has anything to do. PREBUILT=0 fetches the kernel only.
 fetch: priv/unkernel.wasm
+	escript scripts/fetch-build.escript "$(UNKERNEL_SHA256)"
 
 # Verify cached and downloaded bytes before any build uses the kernel.
 priv/unkernel.wasm: priv/unkernel.version FORCE
@@ -164,7 +168,8 @@ clean:
 distclean: clean
 	rm -f priv/unkernel.wasm priv/unkernel.version priv/*.erofs \
 	    priv/freebsd.wasm priv/freebsd.version priv/freebsd-minimal.uzip \
-	    priv/uk_*_nif.beam priv/uk_*_nif.so priv/uk_*_nif.w2n.stamp
+	    priv/uk_*_nif.beam priv/uk_*_nif.so priv/uk_*_nif.w2n.stamp \
+	    priv/unkernel.prebuilt
 
 # Source build of the maintained headless kernel. See kernel/beam-linux/README.md.
 .PHONY: beam-linux

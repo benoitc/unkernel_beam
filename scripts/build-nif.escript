@@ -44,10 +44,13 @@ build(Wasm, Mod, Shards) ->
              shards => Shards, fibers => true, erlang_imports => all, wasi => false,
              cc_timeout => 1800000, build_beam => true},
     Key = key(Bin, Opts),
-    case up_to_date(Stamp, Key, So, Beam) of
-        true ->
+    case {up_to_date(Stamp, Key, So, Beam), prebuilt(Bin, So, Beam)} of
+        {true, _} ->
             io:format("~s: up to date~n", [Name]);
-        false ->
+        {false, {true, Tag}} ->
+            io:format("~s: up to date, from the ~s release (PREBUILT=0 builds it here)~n",
+                      [Name, Tag]);
+        {false, false} ->
             io:format("~s: compiling ~s (~b MB) to C in ~b shards~n",
                       [Name, Wasm, byte_size(Bin) bsr 20, Shards]),
             T0 = erlang:monotonic_time(millisecond),
@@ -77,6 +80,24 @@ up_to_date(Stamp, Key, So, Beam) ->
     case file:consult(Stamp) of
         {ok, [{Key, SoSha, BeamSha}]} -> file_sha(So) =:= SoSha andalso file_sha(Beam) =:= BeamSha;
         _ -> false
+    end.
+
+%% A NIF that `make fetch' installed from a release (`priv/unkernel.prebuilt'),
+%% of this kernel and not changed since.
+prebuilt(Bin, So, Beam) ->
+    Kernel = list_to_binary(hex(crypto:hash(sha256, Bin))),
+    Ours = fun(Files, P) -> lists:keyfind(P, 1, Files) =:= {P, sha_bin(P)} end,
+    case {os:getenv("PREBUILT"), file:consult("priv/unkernel.prebuilt")} of
+        {"0", _} -> false;
+        {_, {ok, [{Tag, _, Kernel}, Files]}} ->
+            Ours(Files, So) andalso Ours(Files, Beam) andalso {true, Tag};
+        _ -> false
+    end.
+
+sha_bin(Path) ->
+    case file_sha(Path) of
+        missing -> missing;
+        Hex -> list_to_binary(Hex)
     end.
 
 write_stamp(Stamp, Key, So, Beam) ->

@@ -18,3 +18,4 @@ priv/unkernel.wasm.native.unit
 priv/uk_*_nif.so
 priv/uk_*_nif.w2n.stamp
 priv/*.tmp
+priv/unkernel.prebuilt
