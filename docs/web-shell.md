@@ -21,7 +21,14 @@ rebar3 as examples shell
 ```
 
 Open <http://127.0.0.1:8722/>. The first shell waits for the machine to
-boot. Type as in any terminal; `exit` ends the shell and closes the page's
+boot. Before its prompt, the page shows what you are connected to:
+
+```text
+unkernel_beam 0.2.0, nif backend
+Linux unkernel 7.3.8+ #bdb9ff8723eb Tue Dec  8 09:12:39 UTC 2026 aarch64 Linux
+```
+
+Type as in any terminal; `exit` ends the shell and closes the page's
 connection.
 
 ## Choose the machine
@@ -76,6 +83,9 @@ This stops the server, and the machine too when `start/1` booted it.
   prints comes back the same way. When the window changes size, the page
   sends `{"resize": [Cols, Rows]}` as a text message, and the guest's
   terminal follows.
+- Before the shell starts, the server asks the guest for `uname -a` and
+  sends it, with unkernel_beam's version and the backend, as the first
+  lines of the terminal.
 - Closing the tab ends its shell. A shell that ends (`exit`) closes its
   connection.
 

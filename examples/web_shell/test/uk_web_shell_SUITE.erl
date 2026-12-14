@@ -14,7 +14,7 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
 -include_lib("common_test/include/ct.hrl").
 
 -export([all/0, suite/0, init_per_suite/1, end_per_suite/1]).
--export([the_page_is_served/1, a_command_runs/1, each_tab_has_its_own_shell/1,
+-export([the_page_is_served/1, a_banner_says_what_runs/1, a_command_runs/1, each_tab_has_its_own_shell/1,
          a_resize_reaches_the_shell/1, exit_closes_the_connection/1,
          a_token_is_required_when_set/1]).
 %% The test's own WebSocket client.
@@ -25,7 +25,7 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
 suite() -> [{timetrap, {minutes, 15}}].
 
 all() ->
-    [the_page_is_served, a_command_runs, each_tab_has_its_own_shell,
+    [the_page_is_served, a_banner_says_what_runs, a_command_runs, each_tab_has_its_own_shell,
      a_resize_reaches_the_shell, exit_closes_the_connection,
      a_token_is_required_when_set].
 
@@ -60,6 +60,17 @@ the_page_is_served(Config) ->
     "text/html" ++ _ = proplists:get_value("content-type", Headers),
     {_, _} = binary:match(Body, <<"xterm">>),
     {ok, {{_, 404, _}, _, _}} = httpc:request(url(Config, "/nothing")).
+
+%% Before the prompt: the version, the backend and the guest's uname.
+a_banner_says_what_runs(Config) ->
+    C = connect(Config, "/shell"),
+    #{vm := Vm} = ?config(shell, Config),
+    Backend = atom_to_binary(uk_vm:backend(Vm)),
+    Out = read_until(C, <<"\r\n\r\n">>),
+    <<"unkernel_beam ", _/binary>> = Out,
+    {_, _} = binary:match(Out, <<Backend/binary, " backend">>),
+    {_, _} = binary:match(Out, <<"Linux unkernel ">>),
+    ok = ws:close(C, 1000, <<>>).
 
 a_command_runs(Config) ->
     C = connect(Config, "/shell"),

@@ -100,9 +100,12 @@ allowed(Req, Token) ->
 %%% ----------------------------------------------------- one browser tab ---
 
 %% One shell per connection, opened by the connection's own process, which
-%% then gets the shell's output and is told when it ends.
+%% then gets the shell's output and is told when it ends. A banner saying
+%% what runs goes first: queued before the shell exists, it is sent before
+%% anything the shell writes.
 -doc false.
 init(_Req, #{vm := Vm}) ->
+    self() ! {banner, banner(Vm)},
     case unkernel_beam:spawn(Vm, undefined, [], #{cols => ?COLS, rows => ?ROWS,
                                                   term => <<"xterm-256color">>}) of
         {ok, Tty} -> {ok, #{tty => Tty}};
@@ -128,6 +131,8 @@ handle_in(_Frame, St) ->
     {ok, St}.
 
 -doc false.
+handle_info({banner, Banner}, St) ->
+    {reply, [{binary, Banner}], St};
 handle_info({unkernel_tty, Tty, {output, Bytes}}, #{tty := Tty} = St) ->
     {reply, [{binary, Bytes}], St};
 handle_info({unkernel_tty, Tty, _Exit}, #{tty := Tty} = St) ->
@@ -142,6 +147,17 @@ terminate(_Why, #{tty := Tty}) ->
     ok;
 terminate(_Why, _St) ->
     ok.
+
+%% unkernel_beam's version and the machine's backend, then the guest's own
+%% `uname -a'.
+banner(Vm) ->
+    {ok, Vsn} = application:get_key(unkernel_beam, vsn),
+    Uname = case unkernel_beam:exec(Vm, "uname", ["-a"]) of
+                {ok, #{exit_code := 0, stdout := Out}} -> string:trim(Out);
+                _ -> <<"(uname did not answer)">>
+            end,
+    iolist_to_binary(io_lib:format("unkernel_beam ~s, ~s backend\r\n~ts\r\n\r\n",
+                                   [Vsn, uk_vm:backend(Vm), Uname])).
 
 decode(Msg) ->
     try json:decode(Msg)
