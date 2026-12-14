@@ -15,8 +15,9 @@
 - Each release now carries a prebuilt build of the Linux kernel for Linux
   x86-64, Linux arm64 and macOS on Apple silicon, with OTP 29: its
   compiled code and its NIF. On those hosts `make fetch` installs it, so
-  you no longer wait minutes for `make unit` or need a C compiler for the
-  `nif` backend. It is used only when it matches your kernel, erlang_wasm
+  you no longer wait minutes for `make unit` (Linux only: on macOS the
+  unit only loads on the macOS release it was built on) or need a C
+  compiler for the `nif` backend. It is used only when it matches your kernel, erlang_wasm
   and OTP, and never replaces what you built yourself. `make fetch
   PREBUILT=0` fetches the kernel only.
 

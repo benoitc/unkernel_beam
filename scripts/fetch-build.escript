@@ -36,7 +36,11 @@ main([KernelSha]) ->
     {Was, Ours} = installed(),
     %% A file is ours to write when it is missing, or came from a release
     %% and was not rebuilt here since; the NIF's two files only together.
-    Unchanged = fun(P) -> all_match([lists:keyfind(P, 1, Ours)]) end,
+    Unchanged = fun(P) -> case lists:keyfind(P, 1, Ours) of
+                              {P, skipped} -> not filelib:is_regular(P);
+                              Found -> all_match([Found])
+                          end
+                end,
     Free = fun(P) -> not filelib:is_regular(P) orelse Unchanged(P) end,
     Writable = lists:append([G || G <- ?GROUPS, lists:all(Free, G)]),
     Writable =:= [] andalso skip("the unit and the NIF were built here: kept", []),
@@ -51,9 +55,25 @@ main([KernelSha]) ->
           end,
     {ok, Members} = erl_tar:extract({binary, Tar}, [compressed, memory]),
     check(Members, KernelSha, Otp, Name),
-    Installed = [{P, sha(B)} || {P, B} <- Members, lists:member(P, Writable)],
+    %% erlang_wasm loads a unit only on the system architecture it was
+    %% built on, which on macOS names the Darwin release: skip a unit that
+    %% would not load here, and keep the NIF.
+    Arch = erlang:system_info(system_architecture),
+    Fits = fun("priv/unkernel.wasm.unit") ->
+                   info(Members, "architecture") =:= Arch
+                       orelse begin
+                                  io:format("the unit was built for ~s, not ~s: "
+                                            "make unit builds it here~n",
+                                            [info(Members, "architecture"), Arch]),
+                                  false
+                              end;
+              (_) -> true
+           end,
+    Wanted = [{P, B} || {P, B} <- Members, lists:member(P, Writable)],
+    Installed = [{P, sha(B)} || {P, B} <- Wanted, Fits(P)],
+    Skipped = [{P, skipped} || {P, _} <- Wanted, not lists:keymember(P, 1, Installed)],
     [ok = install(P, proplists:get_value(P, Members)) || {P, _} <- Installed],
-    ok = file:write_file(?MARKER, io_lib:format("~p.~n~p.~n", [Want, Installed])),
+    ok = file:write_file(?MARKER, io_lib:format("~p.~n~p.~n", [Want, Installed ++ Skipped])),
     io:format("installed ~s from ~s~n", [lists:join(", ", [P || {P, _} <- Installed]), Tag]),
     halt(0);
 main(_) ->
@@ -77,13 +97,16 @@ check(Members, KernelSha, Otp, Name) ->
     {ok, Hot} = file:read_file("priv/unkernel.hot"),
     Get("priv/unkernel.hot") =:= Hot
         orelse skip("~s was built for another priv/unkernel.hot", [Name]),
-    Info = [list_to_tuple(string:split(L, "=")) ||
-               L <- string:lexemes(binary_to_list(Get("BUILDINFO")), "\n")],
     Wasm = locked("wasm"),
-    {proplists:get_value("erlang_wasm", Info), proplists:get_value("otp", Info)} =:= {Wasm, Otp}
+    {info(Members, "erlang_wasm"), info(Members, "otp")} =:= {Wasm, Otp}
         orelse skip("~s was built for erlang_wasm ~s on OTP ~s, not ~s on OTP ~s",
-                    [Name, proplists:get_value("erlang_wasm", Info, "?"),
-                     proplists:get_value("otp", Info, "?"), Wasm, Otp]).
+                    [Name, info(Members, "erlang_wasm"), info(Members, "otp"), Wasm, Otp]).
+
+%% A line of the build's BUILDINFO, as `key=value'.
+info(Members, Key) ->
+    {_, Bin} = lists:keyfind("BUILDINFO", 1, Members),
+    Info = [list_to_tuple(string:split(L, "=")) || L <- string:lexemes(binary_to_list(Bin), "\n")],
+    proplists:get_value(Key, Info, "?").
 
 %% x86_64-linux-gnu, aarch64-linux-gnu or aarch64-darwin: the hosts the
 %% release workflow builds on.

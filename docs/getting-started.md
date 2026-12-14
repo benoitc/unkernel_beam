@@ -19,8 +19,9 @@ make shell    # compiles, then an Erlang shell with everything loaded
 
 On Linux x86-64, Linux arm64 and macOS on Apple silicon, `make fetch` also
 downloads the release's prebuilt build: the kernel's compiled code and its
-NIF. `make unit` and `make nif` then finish at once. Anywhere else, or when
-the build does not fit your kernel, erlang_wasm or OTP, they build here.
+NIF. `make unit` and `make nif` then finish at once (on macOS, only `make
+nif`). Anywhere else, or when the build does not fit your kernel,
+erlang_wasm or OTP, they build here.
 
 ## Boot a machine
 

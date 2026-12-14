@@ -49,7 +49,9 @@ Each release carries a prebuilt unit and NIF for Linux x86-64, Linux arm64
 and macOS on Apple silicon, with OTP 29. On those hosts `make fetch`
 downloads the one that fits, and `make unit` and `make nif` then have
 nothing to do. It is used only when it was built from the pinned kernel,
-for your erlang_wasm and OTP; otherwise you build here as before. A unit or
+for your erlang_wasm and OTP; otherwise you build here as before. On macOS
+only the NIF is used: erlang_wasm loads a unit only on the exact system it
+was built for, which there includes the macOS release. A unit or
 NIF you built yourself is never replaced. `make fetch PREBUILT=0` fetches
 the kernel only.
 
