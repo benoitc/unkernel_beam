@@ -30,7 +30,7 @@ You need Erlang/OTP 29, rebar3, and `npm` to fetch the kernel once. No C or
 WebAssembly toolchain.
 
 ```sh
-make fetch                   # downloads unkernel.wasm (13 MB) from npm, once
+make fetch                   # downloads unkernel.wasm (13 MB) from npm, and the release's prebuilt build
 make unit                    # compiles the kernel's boot code for erlang_wasm, once
 make run                     # boots on erlang_wasm (default); Ctrl-] quits
 make run BACKEND=wasmtime    # boots on erlang_wasmtime (no make unit needed)
@@ -44,6 +44,14 @@ the kernel or erlang_wasm. A unit is built for a specific kernel and runtime.
 On `wasmtime`, Cranelift compiles the kernel once per node in under a second
 and shares it across machines. On `nif`, `make nif` compiles the kernel to C
 once per kernel and host, and nothing is compiled when a machine boots.
+
+Each release carries a prebuilt unit and NIF for Linux x86-64, Linux arm64
+and macOS on Apple silicon, with OTP 29. On those hosts `make fetch`
+downloads the one that fits, and `make unit` and `make nif` then have
+nothing to do. It is used only when it was built from the pinned kernel,
+for your erlang_wasm and OTP; otherwise you build here as before. A unit or
+NIF you built yourself is never replaced. `make fetch PREBUILT=0` fetches
+the kernel only.
 
 The unit builder reports cache hits, BEAM compiler pass timings, and elapsed
 time every 15 seconds during a long run. Set `ERL_COMPILER_OPTIONS='[]'` to

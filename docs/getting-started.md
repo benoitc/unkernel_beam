@@ -17,6 +17,11 @@ make unit     # optional: compiles the kernel's boot code, a few minutes, once
 make shell    # compiles, then an Erlang shell with everything loaded
 ```
 
+On Linux x86-64, Linux arm64 and macOS on Apple silicon, `make fetch` also
+downloads the release's prebuilt build: the kernel's compiled code and its
+NIF. `make unit` and `make nif` then finish at once. Anywhere else, or when
+the build does not fit your kernel, erlang_wasm or OTP, they build here.
+
 ## Boot a machine
 
 ```erlang
@@ -158,8 +163,9 @@ With the `nif` backend, [wasm2nif](https://github.com/benoitc/wasm2nif)
 turns the Linux kernel into native machine code once, when you build it.
 Use it when start and restore times matter, or on a host that forbids
 generating code while a program runs: a machine answers its first command
-in about 0.15 s, and nothing is generated while it runs. The one-time
-build needs a C compiler:
+in about 0.15 s, and nothing is generated while it runs. If `make fetch`
+installed the release's prebuilt NIF, you have it already. Otherwise the
+one-time build needs a C compiler:
 
 ```sh
 make nif            # priv/uk_linux_nif.{beam,so}, about a minute

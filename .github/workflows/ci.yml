@@ -6,10 +6,12 @@ on:
   pull_request:
     branches: [main]
 
-# erlang_wasm needs OTP 29.
+# erlang_wasm needs OTP 29. CI builds the unit and the NIF from source
+# rather than take a release's prebuilt build.
 env:
   OTP: '29'
   REBAR3: '3.27'
+  PREBUILT: '0'
 
 jobs:
   test:
