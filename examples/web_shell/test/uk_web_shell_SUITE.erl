@@ -16,7 +16,8 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
 -export([all/0, suite/0, init_per_suite/1, end_per_suite/1]).
 -export([the_page_is_served/1, a_banner_says_what_runs/1, a_command_runs/1, each_tab_has_its_own_shell/1,
          a_resize_reaches_the_shell/1, exit_closes_the_connection/1,
-         a_token_is_required_when_set/1]).
+         a_token_is_required_when_set/1, a_quiet_connection_is_kept_alive/1,
+         the_port_can_come_from_the_environment/1]).
 %% The test's own WebSocket client.
 -export([init/2, handle_in/2, handle_info/2, terminate/2]).
 
@@ -27,7 +28,8 @@ suite() -> [{timetrap, {minutes, 15}}].
 all() ->
     [the_page_is_served, a_banner_says_what_runs, a_command_runs, each_tab_has_its_own_shell,
      a_resize_reaches_the_shell, exit_closes_the_connection,
-     a_token_is_required_when_set].
+     a_token_is_required_when_set, a_quiet_connection_is_kept_alive,
+     the_port_can_come_from_the_environment].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -122,6 +124,43 @@ a_token_is_required_when_set(Config) ->
         ok = uk_web_shell:stop(Shell)
     end,
     true = is_process_alive(Vm).
+
+%% The server pings every 200 ms and closes a connection silent for 1 s:
+%% the client's automatic pongs keep a tab where nobody types open, well
+%% past that second.
+a_quiet_connection_is_kept_alive(Config) ->
+    Port = free_port(),
+    #{vm := Vm} = ?config(shell, Config),
+    {ok, Shell} = uk_web_shell:start(#{port => Port, vm => Vm,
+                                       ping_interval => 200, idle_timeout => 1000}),
+    try
+        {ok, C} = ws:connect(ws_url(Port, "/shell"), client_opts()),
+        _ = [receive {ws_frame, C, {ping, _}} -> ok
+             after 2000 -> ct:fail(no_ping)
+             end || _ <- lists:seq(1, 8)],
+        receive {ws_closed, C, Why} -> ct:fail({closed, Why}) after 0 -> ok end,
+        ok = type(C, <<"echo alive-$((2+3))\r">>),
+        _ = read_until(C, <<"alive-5">>),
+        ok = ws:close(C, 1000, <<>>)
+    after
+        ok = uk_web_shell:stop(Shell)
+    end.
+
+the_port_can_come_from_the_environment(Config) ->
+    Port = free_port(),
+    #{vm := Vm} = ?config(shell, Config),
+    true = os:putenv("UK_WEB_SHELL_PORT", integer_to_list(Port)),
+    try
+        {ok, Shell} = uk_web_shell:start(#{vm => Vm}),
+        try
+            {ok, {{_, 200, _}, _, _}} =
+                httpc:request("http://127.0.0.1:" ++ integer_to_list(Port) ++ "/")
+        after
+            ok = uk_web_shell:stop(Shell)
+        end
+    after
+        true = os:unsetenv("UK_WEB_SHELL_PORT")
+    end.
 
 %%% ------------------------------------------------------------- helpers ---
 

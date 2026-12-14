@@ -26,10 +26,15 @@ guide's notes before letting another computer reach it.
 """.
 -behaviour(ws_handler).
 
--export([start/0, start/1, stop/1, handler/2]).
+-export([start/0, start/1, stop/1, main/1, handler/2]).
 -export([init/2, handle_in/2, handle_info/2, terminate/2]).
 
 -define(PORT, 8722).
+%% A page cannot send pings itself: the server pings, the browser answers
+%% each with a pong, and a connection that answers nothing for the idle
+%% timeout is closed.
+-define(PING_INTERVAL, 20000).
+-define(IDLE_TIMEOUT, 60000).
 -define(COLS, 80).
 -define(ROWS, 24).
 
@@ -39,14 +44,20 @@ start() -> start(#{}).
 -doc """
 Boot a machine and serve its shell. `Opts`:
 
-- `port`: the port to listen on, 8722 unless set;
+- `port`: the port to listen on; unless set, the `UK_WEB_SHELL_PORT`
+  environment variable, or 8722;
 - `ip`: the address to listen on, `{127, 0, 0, 1}` unless set, so only
   this computer can connect;
 - `token`: a binary; when set, the page and the WebSocket answer only
   requests that carry it as `?token=...`;
 - `machine`: the options `unkernel_beam:boot/1` takes, `#{}` unless set;
 - `vm`: a machine already running, to serve instead of booting one. It is
-  left running by `stop/1`.
+  left running by `stop/1`;
+- `ping_interval`: how often, in milliseconds, the server pings each
+  browser to keep its connection alive, 20000 unless set;
+- `idle_timeout`: how long, in milliseconds, a connection may stay silent,
+  pongs included, before it is closed, 60000 unless set. It must be longer
+  than `ping_interval`.
 
 Returns a handle for `stop/1`.
 """.
@@ -59,8 +70,12 @@ start(Opts) ->
                           {ok, V} = unkernel_beam:boot(maps:get(machine, Opts, #{})),
                           {V, true}
                   end,
-    Conf = #{vm => Vm, token => maps:get(token, Opts, undefined)},
-    Http = #{port => maps:get(port, Opts, ?PORT), ip => maps:get(ip, Opts, {127, 0, 0, 1})},
+    Ping = maps:get(ping_interval, Opts, ?PING_INTERVAL),
+    Idle = maps:get(idle_timeout, Opts, ?IDLE_TIMEOUT),
+    true = is_integer(Ping) andalso Ping > 0 andalso is_integer(Idle) andalso Idle > Ping,
+    Conf = #{vm => Vm, token => maps:get(token, Opts, undefined),
+             ping_interval => Ping, idle_timeout => Idle},
+    Http = #{port => port(Opts), ip => maps:get(ip, Opts, {127, 0, 0, 1})},
     case livery:start_service(#{http => Http,
                                 handler => fun(Req) -> ?MODULE:handler(Req, Conf) end}) of
         {ok, Service} ->
@@ -69,6 +84,34 @@ start(Opts) ->
             _ = Owned andalso unkernel_beam:stop(Vm),
             E
     end.
+
+port(Opts) ->
+    case maps:find(port, Opts) of
+        {ok, Port} -> Port;
+        error ->
+            case os:getenv("UK_WEB_SHELL_PORT") of
+                false -> ?PORT;
+                "" -> ?PORT;
+                Env -> list_to_integer(Env)
+            end
+    end.
+
+-doc """
+Serve until the node stops: what `make web-shell` runs. `Args`, as the
+command line gives them: `port=N`, `backend=nif|wasmtime|wasm`,
+`distro=alpine|debian` and `net`.
+""".
+main(Args) ->
+    Opts = lists:foldl(fun arg/2, #{machine => #{}}, [atom_to_list(A) || A <- Args]),
+    {ok, _} = start(Opts),
+    io:format("[uk_web_shell] serving on http://127.0.0.1:~b/; Ctrl-C quits~n", [port(Opts)]),
+    receive after infinity -> ok end.
+
+arg("port=" ++ N, Opts) -> Opts#{port => list_to_integer(N)};
+arg("backend=" ++ B, #{machine := M} = Opts) -> Opts#{machine := M#{backend => list_to_atom(B)}};
+arg("distro=" ++ D, #{machine := M} = Opts) -> Opts#{machine := M#{distro => list_to_atom(D)}};
+arg("net", #{machine := M} = Opts) -> Opts#{machine := M#{net => true}};
+arg(Other, _Opts) -> error({bad_argument, Other}).
 
 -doc "Stop serving, and stop the machine if `start/1` booted it.".
 stop(#{service := Service, vm := Vm, owned := Owned}) ->
@@ -81,6 +124,7 @@ handler(Req, #{token := Token} = Conf) ->
     case {allowed(Req, Token), livery_req:path(Req)} of
         {false, _} -> livery_resp:text(403, <<"forbidden\n">>);
         {true, <<"/">>} -> livery_resp:html(200, page());
+        %% `idle_timeout' in Conf is also the session's own option.
         {true, <<"/shell">>} -> livery_ws:upgrade(Req, ?MODULE, Conf);
         {true, _} -> livery_resp:text(404, <<"not found\n">>)
     end.
@@ -104,11 +148,12 @@ allowed(Req, Token) ->
 %% what runs goes first: queued before the shell exists, it is sent before
 %% anything the shell writes.
 -doc false.
-init(_Req, #{vm := Vm}) ->
+init(_Req, #{vm := Vm, ping_interval := Ping}) ->
     self() ! {banner, banner(Vm)},
+    _ = erlang:send_after(Ping, self(), ping),
     case unkernel_beam:spawn(Vm, undefined, [], #{cols => ?COLS, rows => ?ROWS,
                                                   term => <<"xterm-256color">>}) of
-        {ok, Tty} -> {ok, #{tty => Tty}};
+        {ok, Tty} -> {ok, #{tty => Tty, ping_interval => Ping}};
         {error, Why} -> {stop, {no_shell, Why}, #{}}
     end.
 
@@ -133,6 +178,9 @@ handle_in(_Frame, St) ->
 -doc false.
 handle_info({banner, Banner}, St) ->
     {reply, [{binary, Banner}], St};
+handle_info(ping, #{ping_interval := Ping} = St) ->
+    _ = erlang:send_after(Ping, self(), ping),
+    {reply, [{ping, <<>>}], St};
 handle_info({unkernel_tty, Tty, {output, Bytes}}, #{tty := Tty} = St) ->
     {reply, [{binary, Bytes}], St};
 handle_info({unkernel_tty, Tty, _Exit}, #{tty := Tty} = St) ->

@@ -9,8 +9,17 @@ shell of its own, as separate SSH logins would.
 
 ## Start it
 
-You need the kernel (`make fetch`). The example lives in its own rebar3
-profile, `examples`, so Livery is only fetched when you use it:
+The quickest way is the make target, which fetches what it needs and
+serves until you press Ctrl-C:
+
+```sh
+make web-shell                              # http://127.0.0.1:8722/
+make web-shell PORT=9000 BACKEND=nif        # another port, another backend
+make web-shell DISTRO=alpine NET=1          # Alpine, with a network
+```
+
+From an Erlang shell instead: the example lives in its own rebar3 profile,
+`examples`, so Livery is only fetched when you use it:
 
 ```sh
 rebar3 as examples shell
@@ -48,6 +57,19 @@ then leaves it running:
 {ok, Vm} = unkernel_beam:boot(#{backend => nif}),
 {ok, Shell} = uk_web_shell:start(#{vm => Vm, port => 9000}).
 ```
+
+## Choose the port
+
+The server listens on port 8722 unless you say otherwise. In order, it
+takes:
+
+1. the `port` option: `uk_web_shell:start(#{port => 9000})`;
+2. the `UK_WEB_SHELL_PORT` environment variable:
+   `UK_WEB_SHELL_PORT=9000 rebar3 as examples shell`;
+3. 8722.
+
+`make web-shell PORT=9000` sets the first. If the port is taken, `start/1`
+answers `{error, ...}` with `eaddrinuse` in it: pick another.
 
 ## Let another computer connect
 
@@ -88,6 +110,12 @@ This stops the server, and the machine too when `start/1` booted it.
   lines of the terminal.
 - Closing the tab ends its shell. A shell that ends (`exit`) closes its
   connection.
+- A web page cannot send pings itself, so the server sends one to each
+  tab every 20 seconds and the browser answers it. That keeps a tab where
+  nobody types connected, through proxies too. A tab that answers nothing
+  for a minute, because the computer slept or the network went away, is
+  disconnected. `ping_interval` and `idle_timeout`, in milliseconds,
+  change both.
 
 The code is one module, `examples/web_shell/uk_web_shell.erl`. To change
 what each tab runs, change the `unkernel_beam:spawn/4` call in its `init/2`.
@@ -108,4 +136,3 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
   the network if you turned it on.
 - The page needs the CDN that serves xterm.js. Without internet access,
   serve those two files yourself and change the page's links.
-- Port 8722 is the default; pass `port` to use another.

@@ -17,6 +17,7 @@ FREEBSD_IMAGE_SHA256 = 960d15ddef7d8a6637e75de40ab3aff6d24527a6fbd2f98d8d62046ce
 FREEBSD_PINS = $(FREEBSD_KERNEL_COMMIT) $(FREEBSD_UNKERNEL_COMMIT) \
                $(FREEBSD_KERNEL_SHA256) $(FREEBSD_IMAGE_SHA256) $(FREEBSD_DEPLOYMENT)
 
+.PHONY: web-shell
 .PHONY: all fetch unit native-unit nif nif-linux nif-freebsd nif-tool kernel-artifact hot alpine debian freebsd run tcp shell test boot-test docs pages clean distclean FORCE
 
 all: priv/unkernel.wasm
@@ -116,6 +117,15 @@ run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),p
 	    $(if $(JIT),jit=$(JIT)) $(if $(MEMORY_MIB),memory_mib=$(MEMORY_MIB)) \
 	    $(if $(MEMORY),memory=$(MEMORY)) \
 	    $(if $(RESTORE),restore=$(RESTORE))
+
+# A guest shell in a web browser, the example in docs/web-shell.md:
+# http://127.0.0.1:8722/ unless PORT says otherwise, with BACKEND, DISTRO
+# and NET=1 as for run. Ctrl-C stops it.
+web-shell: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter nif,$(BACKEND)),nif)
+	rebar3 as examples compile
+	erl +Bd -noshell -pa _build/examples/lib/*/ebin _build/examples/lib/unkernel_beam/examples/web_shell \
+	    -s uk_web_shell main $(if $(PORT),port=$(PORT)) $(if $(BACKEND),backend=$(BACKEND)) \
+	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(NET),net)
 
 # The same, with the console on a TCP port instead:
 #   socat -,raw,echo=0 TCP:127.0.0.1:2323
