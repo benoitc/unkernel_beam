@@ -17,7 +17,7 @@ rebar3 as examples shell
 
 ```erlang
 {ok, Shell} = uk_web_shell:start(#{machine => #{backend => nif}}).
-%% open http://127.0.0.1:8080/
+%% open http://127.0.0.1:8722/
 ok = uk_web_shell:stop(Shell).
 ```
 
@@ -29,7 +29,7 @@ guide's notes before letting another computer reach it.
 -export([start/0, start/1, stop/1, handler/2]).
 -export([init/2, handle_in/2, handle_info/2, terminate/2]).
 
--define(PORT, 8080).
+-define(PORT, 8722).
 -define(COLS, 80).
 -define(ROWS, 24).
 
@@ -39,7 +39,7 @@ start() -> start(#{}).
 -doc """
 Boot a machine and serve its shell. `Opts`:
 
-- `port`: the port to listen on, 8080 unless set;
+- `port`: the port to listen on, 8722 unless set;
 - `ip`: the address to listen on, `{127, 0, 0, 1}` unless set, so only
   this computer can connect;
 - `token`: a binary; when set, the page and the WebSocket answer only

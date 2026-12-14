@@ -20,7 +20,7 @@ rebar3 as examples shell
 1> {ok, Shell} = uk_web_shell:start().
 ```
 
-Open <http://127.0.0.1:8080/>. The first shell waits for the machine to
+Open <http://127.0.0.1:8722/>. The first shell waits for the machine to
 boot. Type as in any terminal; `exit` ends the shell and closes the page's
 connection.
 
@@ -50,7 +50,7 @@ address must then carry:
 
 ```erlang
 {ok, Shell} = uk_web_shell:start(#{ip => {0, 0, 0, 0}, token => <<"a-long-random-secret">>}).
-%% open http://this-host:8080/?token=a-long-random-secret
+%% open http://this-host:8722/?token=a-long-random-secret
 ```
 
 The token only keeps out people who do not know it. The connection itself
@@ -98,4 +98,4 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
   the network if you turned it on.
 - The page needs the CDN that serves xterm.js. Without internet access,
   serve those two files yourself and change the page's links.
-- Port 8080 is the default; pass `port` to use another.
+- Port 8722 is the default; pass `port` to use another.
