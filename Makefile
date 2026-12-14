@@ -119,13 +119,13 @@ run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),p
 	    $(if $(RESTORE),restore=$(RESTORE))
 
 # A guest shell in a web browser, the example in docs/web-shell.md:
-# http://127.0.0.1:8722/ unless PORT says otherwise, with BACKEND, DISTRO
-# and NET=1 as for run. Ctrl-C stops it.
+# http://127.0.0.1:8722/ unless PORT says otherwise, with BACKEND, DISTRO,
+# DATA=PATH and NET=1 as for run. Ctrl-C stops it.
 web-shell: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter nif,$(BACKEND)),nif)
 	rebar3 as examples compile
 	erl +Bd -noshell -pa _build/examples/lib/*/ebin _build/examples/lib/unkernel_beam/examples/web_shell \
 	    -s uk_web_shell main $(if $(PORT),port=$(PORT)) $(if $(BACKEND),backend=$(BACKEND)) \
-	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(NET),net)
+	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net)
 
 # The same, with the console on a TCP port instead:
 #   socat -,raw,echo=0 TCP:127.0.0.1:2323

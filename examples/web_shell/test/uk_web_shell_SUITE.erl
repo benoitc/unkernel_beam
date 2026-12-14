@@ -17,7 +17,7 @@ UNKERNEL_BOOT=1 rebar3 as examples ct --dir examples/web_shell/test
 -export([the_page_is_served/1, a_banner_says_what_runs/1, a_command_runs/1, each_tab_has_its_own_shell/1,
          a_resize_reaches_the_shell/1, exit_closes_the_connection/1,
          a_token_is_required_when_set/1, a_quiet_connection_is_kept_alive/1,
-         the_port_can_come_from_the_environment/1]).
+         the_port_can_come_from_the_environment/1, make_arguments_become_options/1]).
 %% The test's own WebSocket client.
 -export([init/2, handle_in/2, handle_info/2, terminate/2]).
 
@@ -29,7 +29,7 @@ all() ->
     [the_page_is_served, a_banner_says_what_runs, a_command_runs, each_tab_has_its_own_shell,
      a_resize_reaches_the_shell, exit_closes_the_connection,
      a_token_is_required_when_set, a_quiet_connection_is_kept_alive,
-     the_port_can_come_from_the_environment].
+     the_port_can_come_from_the_environment, make_arguments_become_options].
 
 init_per_suite(Config) ->
     Kernel = filename:join(code:priv_dir(unkernel_beam), "unkernel.wasm"),
@@ -161,6 +161,18 @@ the_port_can_come_from_the_environment(Config) ->
     after
         true = os:unsetenv("UK_WEB_SHELL_PORT")
     end.
+
+%% What `make web-shell PORT=9000 BACKEND=nif DISTRO=alpine DATA=... NET=1`
+%% passes on the command line.
+make_arguments_become_options(_Config) ->
+    #{port := 9000, machine := #{backend := nif, distro := alpine,
+                                  data := "python.img", net := true}} =
+        uk_web_shell:args(['port=9000', 'backend=nif', 'distro=alpine',
+                           'data=python.img', net]),
+    #{machine := M} = uk_web_shell:args([]),
+    0 = map_size(M),
+    {bad_argument, "colour=blue"} =
+        try uk_web_shell:args(['colour=blue']) catch error:Why -> Why end.
 
 %%% ------------------------------------------------------------- helpers ---
 
