@@ -38,7 +38,7 @@ priv/unkernel.version: FORCE
 
 # The kernel's compiled code, built ahead of time from the functions a boot to
 # the prompt spends its time in (`priv/unkernel.hot'), which `uk_vm' loads
-# while it starts the kernel. A few minutes and 7 GB of memory; without it
+# while it starts the kernel. About two minutes and 3.5 GB of memory; without it
 # the kernel boots interpreted. A unit fits one erlang_wasm
 # release. The build script checks each unit against the installed runtime,
 # the kernel and its hot list before deciding whether to reuse or rebuild it.

@@ -38,7 +38,7 @@ make run BACKEND=nif         # compiles the kernel to a NIF once (C compiler, ~1
 ```
 
 `make unit` is only for the `wasm` (`erlang_wasm`) backend. It is optional and
-takes a few minutes and 7 GB of memory. With it the kernel boots on compiled
+takes about two minutes and 3.5 GB of memory. With it the kernel boots on compiled
 BEAM code; without it, it boots interpreted. Run it again after you upgrade
 the kernel or erlang_wasm. A unit is built for a specific kernel and runtime.
 On `wasmtime`, Cranelift compiles the kernel once per node in under a second

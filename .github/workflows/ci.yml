@@ -67,7 +67,7 @@ jobs:
             priv/unkernel.version
           key: unkernel-${{ hashFiles('Makefile') }}
       - run: make fetch
-      # The kernel's compiled code takes about five minutes to build. It is
+      # The kernel's compiled code takes about two minutes to build. It is
       # kept until the kernel, its hot functions, erlang_wasm or OTP change,
       # and the packaging target validates a restored unit against the kernel.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
