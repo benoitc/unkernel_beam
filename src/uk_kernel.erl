@@ -2,8 +2,10 @@
 -moduledoc """
 Keep a kernel resident between machines. The holder owns the chosen backend's
 claim on the module in its module cache (and, on `wasm`, its compiled unit).
-Each boot still obtains its own claims, so releasing the holder leaves running
-guests independent.
+On `nif` there is no cache: the holder loads the compiled kernel and checks
+it against the kernel's bytes once, which every boot does again. Each boot
+still obtains its own claims, so releasing the holder leaves running guests
+independent.
 """.
 -behaviour(gen_server).
 
@@ -42,6 +44,8 @@ path(freebsd) -> filename:join(code:priv_dir(unkernel_beam), "freebsd.wasm").
 load(Path) ->
     load(uk_backend:default(), Path).
 
+load(nif, Path) ->
+    uk_wasm2nif:load(Path);
 load(Backend, Path) ->
     maybe
         {ok, Bin} ?= file:read_file(Path),
@@ -51,10 +55,11 @@ load(Backend, Path) ->
 init({Owner, Backend, Path, Kind}) ->
     Ref = monitor(process, Owner),
     case load(Backend, Path) of
-        {ok, _} ->
+        {ok, Handle} ->
             _ = case Backend of
                     wasm -> preload(wasm_unit_file:name(Path, Kind));
-                    wasmtime -> ok
+                    wasmtime -> ok;
+                    nif -> uk_wasm2nif:claim(Handle)
                 end,
             %% The holder can idle indefinitely after loading the kernel.
             %% Release temporary loader allocations before acknowledging it.

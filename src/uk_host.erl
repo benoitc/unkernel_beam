@@ -199,8 +199,8 @@ snapshot_point(Ctx, [Result, Blocker, FreeMap, FreeBits]) ->
                     case uk_vm:snapshot_taken(Bytes, Pages, clock_ns(1)) of
                         stop ->
                             case backend() of
-                                wasmtime -> {suspend, snapshot_stop};
-                                wasm -> receive after infinity -> ok end
+                                wasm -> receive after infinity -> ok end;
+                                _ -> {suspend, snapshot_stop}
                             end;
                         continue -> {ok, [0]}
                     end
@@ -344,8 +344,8 @@ wasi(<<"proc_exit">>, _) ->
     fun(_Ctx, [Code]) ->
         uk_vm:halt(Code),
         case backend() of
-            wasmtime -> {suspend, {halt, Code}};
-            wasm -> receive after infinity -> ok end
+            wasm -> receive after infinity -> ok end;
+            _ -> {suspend, {halt, Code}}
         end
     end;
 wasi(<<"sched_yield">>, _) ->
@@ -524,8 +524,6 @@ wait(Subs) ->
 %% the task that did, as Linux's `switch_to' does.
 switch_to(_Ctx, [Prev, Next, IsNew, PrevDead]) ->
     case backend() of
-        wasmtime ->
-            {suspend, {switch, Prev, Next, IsNew =/= 0, PrevDead =/= 0}};
         wasm ->
             ok = wasm_instance:commit_inflight(),
             ok = uk_vm:switch(Prev, Next, IsNew =/= 0, PrevDead =/= 0, self()),
@@ -539,7 +537,11 @@ switch_to(_Ctx, [Prev, Next, IsNew, PrevDead]) ->
                     end;
                 _ ->
                     receive after infinity -> ok end
-            end
+            end;
+        %% `wasmtime' and `nif': the task's fiber parks, and the runner
+        %% resumes the next one (`dispatch_fiber' in `uk_vm').
+        _ ->
+            {suspend, {switch, Prev, Next, IsNew =/= 0, PrevDead =/= 0}}
     end.
 
 %%% -------------------------------------------------------------- helpers ---
@@ -579,6 +581,8 @@ put32(Ctx, P, V) -> ok = write_mem(Ctx, P, <<V:32/little>>).
 u32(V) -> V band 16#FFFFFFFF.
 put64(Ctx, P, V) -> ok = write_mem(Ctx, P, <<V:64/little>>).
 
+%% The module that reaches the instance: `wasm', `wasmtime' or `uk_wasm2nif',
+%% which the task's process keeps.
 read_mem(Ctx, Addr, Len) -> (backend()):read_memory(Ctx, Addr, Len).
 write_mem(Ctx, Addr, Data) -> (backend()):write_memory(Ctx, Addr, Data).
 mem_size(Ctx) -> (backend()):memory_size(Ctx).

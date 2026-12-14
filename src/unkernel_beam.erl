@@ -146,6 +146,7 @@ cli_opts(Args) ->
 
 cli_opt(["backend", "wasm"]) -> {backend, wasm};
 cli_opt(["backend", "wasmtime"]) -> {backend, wasmtime};
+cli_opt(["backend", "nif"]) -> {backend, nif};
 cli_opt(["kernel", "linux"]) -> {kernel, linux};
 cli_opt(["kernel", "freebsd"]) -> {kernel, freebsd};
 cli_opt(["distro", Name]) ->
@@ -181,8 +182,11 @@ stops. `Opts`:
 
 - `backend`: `wasm` (the default, or `UNKERNEL_BACKEND` / application env
   `backend`), pure-Erlang [erlang_wasm](https://github.com/benoitc/erlang_wasm),
-  or `wasmtime`, [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime)
-  (Wasmtime C API NIF with Cranelift and cooperative fibers). Snapshots are
+  `wasmtime`, [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime)
+  (Wasmtime C API NIF with Cranelift and cooperative fibers), or `nif`, the
+  kernel compiled ahead of time to C by
+  [wasm2nif](https://github.com/benoitc/wasm2nif), which `make nif` (Linux)
+  or `make nif-freebsd` builds first (`uk_wasm2nif`). Snapshots are
   portable across backends; `jit => true` is only supported on `wasm`;
 - `kernel`: `linux`, the default, or `freebsd`, the FreeBSD kernel of
   stass/freebsd-unkernel that `make freebsd` fetched, which boots its
@@ -243,8 +247,8 @@ prewarm(Os) -> prewarm(Os, #{}).
 
 -doc """
 As `prewarm/1`, taking either a guest memory kind (`words64` or `native`, for
-`wasm`) or an options map (`#{backend => wasm | wasmtime, memory => words64 |
-native}`). Boots and restores of the same kernel on that backend share this
+`wasm`) or an options map (`#{backend => wasm | wasmtime | nif, memory =>
+words64 | native}`). Boots and restores of the same kernel on that backend share this
 work while the holder lives. The holder ends when its caller exits or calls
 `release_kernel/1`.
 """.

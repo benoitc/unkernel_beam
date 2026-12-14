@@ -11,13 +11,13 @@ names the module that does each part and the test that checks it.
 emulator for aarch64 user programs inside it. It imports 83 functions: WASI
 for its console, clocks and initrd, and an `unkernel` interface for the
 context switch and the devices. Whoever provides those functions is the
-host. The SDK's host is JavaScript; this one is Erlang, running on either
-`wasm` (`erlang_wasm`, pure Erlang, default) or `wasmtime` (`erlang_wasmtime`,
-Wasmtime C API NIF).
+host. The SDK's host is JavaScript; this one is Erlang, running on `wasm`
+(`erlang_wasm`, pure Erlang, default), `wasmtime` (`erlang_wasmtime`, Wasmtime
+C API NIF) or `nif` (the kernel compiled to C by `wasm2nif`).
 
-## Two backends: `wasm` and `wasmtime`
+## Three backends: `wasm`, `wasmtime` and `nif`
 
-Both backends share the same Erlang device stack (`uk_console`, `uk_vsock`,
+All backends share the same Erlang device stack (`uk_console`, `uk_vsock`,
 `uk_tty`, `uk_9p`, `uk_block`, `uk_net`, `uk_snapshot`) and the same host
 import implementations (`uk_host`). `uk_backend` hides the small API
 differences for loading, inspecting custom sections and imports, allocating
@@ -42,10 +42,24 @@ They differ in how guest code executes and how kernel tasks switch:
   store per instance and does not share tables across stores, `jit => true` is
   refused on `wasmtime`; the kernel and kwemu interpreter already run as
   Cranelift-compiled native code.
+- On **`nif` (`wasm2nif`)**, `make nif` compiled the kernel to C ahead of
+  time: `priv/uk_linux_nif.so` and its Erlang module, which `uk_wasm2nif`
+  loads on first use after checking that the module's SHA-256 is the
+  kernel's. Every import is the same `uk_host` function as on the other
+  backends (`erlang_imports => all`). Each machine owns one instance, whose
+  linear memory the NIF maps on demand, and one runner process. The kernel's
+  tasks are wasm2nif fibers, stacks of their own in C, and the runner drives
+  them with the same loop as on `wasmtime` (`dispatch_fiber` in `uk_vm`). A
+  fiber runs on a dirty CPU scheduler until its next host call, which comes
+  back to the runner as `{host_call, ...}`; the runner runs the Erlang
+  function and resumes the fiber. An idle kernel waits in `poll_oneoff` in
+  the runner's `receive`, so it holds no scheduler. `stop/1` kills the
+  runner, which cancels the fiber within microseconds, and waits for its
+  exit before it frees the instance. `jit => true` is refused.
 
 Because snapshots only record guest linear memory and host device state (never
-Erlang processes or Wasmtime fiber stacks), a snapshot saved on one backend
-restores cleanly on the other.
+Erlang processes or fiber stacks), a snapshot saved on one backend restores
+cleanly on any other.
 
 ## A task is a process (`wasm` backend)
 
@@ -274,6 +288,28 @@ compiled code they make the lookup 5 to 7% faster, on either kind of guest
 memory, for a unit that is 3% larger and loads 4% slower.
 [Lookup benchmark](https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md#the-18-functions-the-lookup-runs-interpreted)
 
+### The compiled kernel (`nif`)
+
+On the same M5 Pro, OTP 29.1.3, erlang_wasm 0.22.0, erlang_wasmtime 0.4.0
+and wasm2nif 0.3.0, with the December 8 Linux kernel (`e33fa0c`) and its
+compiled unit for `wasm`. Each figure is three fresh nodes, one per
+backend in turn; the host's load was 1.1 to 2.9. `bench/backends` has the
+script.
+
+| From a fresh node | `nif` | `wasmtime` | `wasm` |
+| --- | ---: | ---: | ---: |
+| `boot/1` returns | 17 to 18 ms | 453 to 780 ms | 0.83 to 1.60 s |
+| First `uname -s`, Linux | 137 to 138 ms | 565 to 892 ms | 2.10 to 2.86 s |
+| First command, FreeBSD | 6.46 to 6.47 s | 5.82 to 6.83 s | 153 to 198 s |
+| First command after a restore | 33 to 34 ms | 469 to 526 ms | 0.88 to 0.92 s |
+| Offline `apk search`, later lookups | 466 to 475 ms | 421 to 425 ms | 25.5 to 25.6 s |
+| Peak node RSS, 512 MiB Alpine guest | 153 to 154 MiB | 562 to 567 MiB | 1,111 to 1,113 MiB |
+
+`wasmtime` and `nif` both run the kernel as native code; `wasmtime`'s
+Cranelift code runs emulated programs about 11% faster, and `nif` saves the
+compile, about half a second a node, and most of the memory. The FreeBSD
+boot waits on its own rc scripts more than on the CPU.
+
 ### Guest SIMD
 
 On the same M5 Pro, erlang_wasm 0.18.1 ran the December 2 Linux kernel
@@ -299,6 +335,8 @@ the expected lanes and digest and reported zero JIT compilation failures.
 | --- | --- | --- |
 | `unkernel_beam` | the API: boot, console, programs, vsock, mounts, disks | `uk_boot_SUITE` |
 | `uk_vm` | the machine: the instance, input, files, the vsock queue, parked tasks, snapshots and restores | `uk_boot_SUITE`, `uk_restore_SUITE` |
+| `uk_backend` | which backend a machine runs on, and what differs between them | `uk_backend_SUITE` |
+| `uk_wasm2nif` | the `nif` backend: the compiled kernel, checked against the kernel's bytes, and its instances | `uk_backend_SUITE`, every boot suite with `UNKERNEL_BACKEND=nif` |
 | `uk_host` | the kernel's imports | `uk_boot_SUITE` |
 | `uk_console` | the console: stdio, a TCP port, a log, or none; its subscribers | `uk_boot_SUITE` |
 | `uk_vsock` | the host's end of vsock: connections and listeners | `uk_vsock_SUITE` |

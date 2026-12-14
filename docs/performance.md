@@ -110,6 +110,69 @@ code, on the Mac mini, measured on erlang_wasm's `main` just before 0.20.0:
   changes; the others on its `main` with the 347-function unit.
   [Lookup benchmark](https://github.com/benoitc/unkernel_beam/blob/main/bench/apk-search/README.md)
 
+## The compiled kernel (`nif`)
+
+With `backend => nif` the kernel runs as C that `make nif` compiled ahead
+of time, loaded as a NIF. Use it when a machine must answer soon after it
+starts or is restored, when the node runs many machines and memory is the
+limit, or when the host forbids a JIT. Use `wasmtime` when the guests run
+long CPU-bound jobs and every percent counts.
+
+```sh
+make nif            # once per kernel and host, about a minute
+make run BACKEND=nif
+```
+
+```erlang
+{ok, Vm} = unkernel_beam:boot(#{backend => nif, memory_mib => 64}).
+```
+
+Measured on the Mac mini below, each figure from a fresh Erlang node:
+
+| | `nif` | `wasmtime` | `wasm` |
+|---|---:|---:|---:|
+| First Linux command | 137 to 138 ms | 565 to 892 ms | 2.10 to 2.86 s |
+| First command after a restore | 33 to 34 ms | 469 to 526 ms | 0.88 to 0.92 s |
+| Offline `apk search`, later lookups | 466 to 475 ms | 421 to 425 ms | 25.5 to 25.6 s |
+| Peak node RSS, 512 MiB Alpine guest | 153 to 154 MiB | 562 to 567 MiB | 1,093 to 1,113 MiB |
+
+Workers of 64 MiB each running `seq 300000 | sha256sum` in a loop for two
+minutes, one run per row:
+
+| Busy workers | Backend | Jobs/min | Median job | Timer delay, p99 / max | Peak node RSS |
+|---:|---|---:|---:|---:|---:|
+| 1 | `nif` | 34.0 | 1.77 s | 1.09 / 1.21 ms | 125 MiB |
+| 1 | `wasmtime` | 38.5 | 1.57 s | 1.09 / 1.17 ms | 538 MiB |
+| 1 | `wasm` | 0.5 | 128 s | 1.05 / 1.16 ms | 625 MiB |
+| 10 | `nif` | 218.5 | 2.79 s | 1.14 / 3.56 ms | 415 MiB |
+| 10 | `wasmtime` | 260.5 | 2.31 s | 1.05 / 2.03 ms | 854 MiB |
+| 10 | `wasm` | 5.0 | 143 s | 6.72 / 25.6 ms | 3,947 MiB |
+| 16 | `nif` | 261.5 | 3.58 s | 3.53 / 11.5 ms | 611 MiB |
+| 16 | `wasmtime` | 316.0 | 3.08 s | 1.34 / 6.25 ms | 990 MiB |
+| 16 | `wasm` | 8.0 | 182 s | 1.84 / 6.15 ms | 6,178 MiB |
+
+- **What you trade.** Emulated programs run 11 to 13% slower than on
+  `wasmtime` alone, and 16 to 17% fewer jobs finish per minute at 10 and 16
+  workers. Both run 50 to 70 times faster than `wasm`. In exchange there is
+  no compile when a node starts, and guest memory is mapped only as the
+  guest touches it.
+- **Your other processes stay responsive.** The guest runs on dirty CPU
+  schedulers and comes back to Erlang at every host call, and an idle guest
+  holds no scheduler. With 10 busy workers a process sleeping 20 ms woke at
+  most 1.14 ms late at p99. At 16 workers, more than this host's cores, the
+  worst wake-up was 11.5 ms late.
+- **Native code in the node.** As with `wasmtime`, a defect in the compiled
+  kernel or its runtime could crash the node, where `wasm` raises in one
+  process.
+- **One build per kernel and host.** A kernel upgrade needs `make nif`
+  again; `boot/1` refuses a NIF built from another kernel
+  (`nif_kernel_mismatch`). `make kernel-artifact` packs the NIF for hosts
+  of the same architecture without a C compiler.
+- The figures are from OTP 29.1.3, erlang_wasm 0.22.0, erlang_wasmtime
+  0.4.0 and wasm2nif 0.3.0, with the December 8 Linux kernel. The load was
+  1.1 to 2.9 for the first table and rose to 17 during the worker runs,
+  which caused it. `bench/backends` has the script and its gates.
+
 ## What was measured
 
 The host was an Apple M5 Pro Mac mini with 24 GiB RAM and 15 BEAM schedulers,

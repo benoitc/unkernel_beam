@@ -3,10 +3,12 @@
 [unkernel](https://github.com/pithings/unkernel) is a real Linux kernel
 compiled to one WebAssembly module, with aarch64 user programs emulated
 inside it. Its own host is JavaScript. This project boots the same
-`unkernel.wasm` from Erlang on either
-[erlang_wasm](https://github.com/benoitc/erlang_wasm) (default, pure Erlang)
-or [erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime) (Wasmtime
-NIF), and gives you the kernel's console as a terminal.
+`unkernel.wasm` from Erlang on
+[erlang_wasm](https://github.com/benoitc/erlang_wasm) (default, pure Erlang),
+[erlang_wasmtime](https://github.com/benoitc/erlang-wasmtime) (Wasmtime
+NIF), or as C compiled ahead of time by
+[wasm2nif](https://github.com/benoitc/wasm2nif) (opt-in NIF), and gives you
+the kernel's console as a terminal.
 
 [Website and demos](https://benoitc.github.io/unkernel_beam/) ·
 [Guides and API reference](https://benoitc.github.io/unkernel_beam/docs/)
@@ -32,6 +34,7 @@ make fetch                   # downloads unkernel.wasm (13 MB) from npm, once
 make unit                    # compiles the kernel's boot code for erlang_wasm, once
 make run                     # boots on erlang_wasm (default); Ctrl-] quits
 make run BACKEND=wasmtime    # boots on erlang_wasmtime (no make unit needed)
+make run BACKEND=nif         # compiles the kernel to a NIF once (C compiler, ~1 min), then boots on it
 ```
 
 `make unit` is only for the `wasm` (`erlang_wasm`) backend. It is optional and
@@ -39,7 +42,8 @@ takes a few minutes and 7 GB of memory. With it the kernel boots on compiled
 BEAM code; without it, it boots interpreted. Run it again after you upgrade
 the kernel or erlang_wasm. A unit is built for a specific kernel and runtime.
 On `wasmtime`, Cranelift compiles the kernel once per node in under a second
-and shares it across machines.
+and shares it across machines. On `nif`, `make nif` compiles the kernel to C
+once per kernel and host, and nothing is compiled when a machine boots.
 
 The unit builder reports cache hits, BEAM compiler pass timings, and elapsed
 time every 15 seconds during a long run. Set `ERL_COMPILER_OPTIONS='[]'` to
@@ -47,29 +51,32 @@ hide the compiler pass timings.
 
 ## Choose a backend
 
-Every machine picks its WebAssembly runtime with `backend => wasm | wasmtime`
-(or `BACKEND=wasmtime`, `UNKERNEL_BACKEND=wasmtime`, or application env
-`{unkernel_beam, [{backend, wasmtime}]}`). The default is `wasm`.
+Every machine picks its WebAssembly runtime with `backend => wasm | wasmtime |
+nif` (or `BACKEND=nif`, `UNKERNEL_BACKEND=nif`, or application env
+`{unkernel_beam, [{backend, nif}]}`). The default is `wasm`.
 
-| | `wasm` (`erlang_wasm`) | `wasmtime` (`erlang_wasmtime`) |
-| --- | --- | --- |
-| Implementation | Pure Erlang (no Wasm NIF in the BEAM) | C NIF wrapping Wasmtime 51 (Cranelift) |
-| Isolation and scheduling | Runs as ordinary BEAM processes, preempted by reductions, no native code in the VM address space | One OS thread per instance; guest traps become Erlang error terms and schedulers never wait, but native code runs in the VM process |
-| Task switching | One Erlang process per kernel task | One Erlang runner process switching OS-level `StoreFiber` stacks |
-| Boot and runtime speed | Seconds to tens of seconds (needs `make unit` for compiled BEAM code) | ~0.1–0.2 s cold Linux/Alpine boot, near-native Cranelift execution, no `.unit` build step |
-| Memory per machine | Higher BEAM heap footprint across parked task processes | Lower BEAM memory: one shared compiled module and one linear memory |
-| kwemu guest JIT (`jit => true`) | Supported (shares kernel memory and indirect function table across instances) | Refused (`{jit, unsupported_on_wasmtime}`); the kernel and kwemu are already Cranelift-compiled native code |
-| Build requirements | Erlang/OTP and rebar3 only | Adds a C compiler and `curl` (downloads pinned Wasmtime C API once) |
-| Snapshots (`uk_snapshot`) | Portable: save on `wasm`, restore on `wasmtime` or `wasm` | Portable: save on `wasmtime`, restore on `wasm` or `wasmtime` |
+| | `wasm` (`erlang_wasm`) | `wasmtime` (`erlang_wasmtime`) | `nif` (`wasm2nif`) |
+| --- | --- | --- | --- |
+| Implementation | Pure Erlang (no Wasm NIF in the BEAM) | C NIF wrapping Wasmtime 51 (Cranelift) | The kernel compiled ahead of time to portable C11 and loaded as a NIF |
+| Isolation and scheduling | Runs as ordinary BEAM processes, preempted by reductions, no native code in the VM address space | One OS thread per instance; guest traps become Erlang error terms and schedulers never wait, but native code runs in the VM process | Guest code runs on dirty CPU schedulers and returns to Erlang on every host call; no JIT and no executable memory mapped at run time, but native code runs in the VM process |
+| Task switching | One Erlang process per kernel task | One Erlang runner process switching OS-level `StoreFiber` stacks | One Erlang runner process switching wasm2nif fibers |
+| Boot and runtime speed | Seconds to tens of seconds (needs `make unit` for compiled BEAM code) | ~0.6 s from a fresh node to the first command (the Cranelift compile included), near-native Cranelift execution | ~0.14 s from a fresh node to the first command; emulated programs 11 to 17% slower than on `wasmtime` |
+| Memory per machine | Higher BEAM heap footprint across parked task processes | Lower BEAM memory: one shared compiled module and one linear memory | Lowest: guest memory is mapped on demand, and the compiled kernel is shared code |
+| kwemu guest JIT (`jit => true`) | Supported (shares kernel memory and indirect function table across instances) | Refused (`{jit, unsupported_on_wasmtime}`); the kernel and kwemu are already Cranelift-compiled native code | Refused (`{jit, unsupported_on_nif}`) |
+| Build requirements | Erlang/OTP and rebar3 only | Adds a C compiler and `curl` (downloads pinned Wasmtime C API once) | Adds a C compiler and `make nif` (about a minute per kernel), or a kernel artifact that carries the NIF |
+| Snapshots (`uk_snapshot`) | Portable to every backend | Portable to every backend | Portable to every backend |
 
 Pick `wasm` when you want pure-BEAM fault isolation with no native runtime in
 the node, or when testing kwemu's table-based guest JIT. Pick `wasmtime` when
 you want fast cold starts, low BEAM memory per machine, or CPU-heavy guest
-workloads (Linux/Alpine packages, Python, FreeBSD).
+workloads (Linux/Alpine packages, Python, FreeBSD). Pick `nif` for the same
+reasons when the host forbids JIT or executable mappings, or when boot and
+restore time matter most. [Performance](docs/performance.md#the-compiled-kernel-nif)
 
 ```erlang
 {ok, Vm1} = unkernel_beam:boot(#{backend => wasm}),
-{ok, Vm2} = unkernel_beam:boot(#{backend => wasmtime, distro => alpine, net => true}).
+{ok, Vm2} = unkernel_beam:boot(#{backend => wasmtime, distro => alpine, net => true}),
+{ok, Vm3} = unkernel_beam:boot(#{backend => nif, kernel => freebsd}).
 ```
 
 To boot Alpine or Debian instead of the base shell, name it. Its image is
@@ -121,7 +128,10 @@ Python and other local clients can [manage workers over a Unix-domain socket](do
 ## Package the upstream Linux kernel for deployment
 
 Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
-optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. You can
+optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. When `make
+nif` has built the kernel's NIF from the same kernel, the archive carries
+`priv/uk_linux_nif.so` and `priv/uk_linux_nif.beam` too, for hosts of the
+same architecture that have no C compiler. You can
 also download the `unkernel-linux-…` artifact from a GitHub Actions CI run
 after its Linux boot and restore tests pass.
 
