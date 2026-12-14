@@ -151,9 +151,9 @@ docs:
 pages:
 	mkdir -p _build/pages/assets
 	cp docs/.nojekyll docs/index.html docs/site.css docs/site.js _build/pages/
-	cp docs/assets/theme.css docs/assets/terminal.svg docs/assets/wasmtime-python-poster.jpg \
-	    docs/assets/unkernel-wasmtime-python-setup.mp4 \
-	    docs/assets/unkernel-wasmtime-python.mp4 _build/pages/assets/
+	cp docs/assets/theme.css docs/assets/terminal.svg docs/assets/nif-python-poster.jpg \
+	    docs/assets/unkernel-nif-python-setup.mp4 \
+	    docs/assets/unkernel-nif-python.mp4 _build/pages/assets/
 	rebar3 ex_doc -f html -n https://benoitc.github.io/unkernel_beam/docs \
 	    -o "$(CURDIR)/_build/pages/docs"
 	cp docs/ex_doc_config.js _build/pages/docs/docs_config.js
