@@ -250,3 +250,49 @@ After the release:
 7. `docs/deployment.md`.
 8. The backend contract; then decide about `uk_vm`.
 9. The three diagrams.
+
+## Update for 0.3.0, main at `1ff67df`
+
+Since `0d3760a`: the kernel update (#45), 0.2.0 (#46), the web shell example
+(#47, #48, #50), the website on the `nif` backend (#49), a prebuilt build
+attached to each release (#51) and erlang_wasm 0.25.0 (#53). No module in
+`src/` changed apart from the version, so sections 8 to 10 stand as written.
+
+**Done.** The three must-fix items went into 0.2.0: `CHANGELOG.md`, the
+getting-started numbers, and the module map with `uk_control`, `uk_jit` and
+`uk_kernel`.
+
+**New since the review.**
+
+- `docs/web-shell.md` follows the guide template and is in the ex_doc
+  extras. `examples/` is not mentioned in `docs/how-it-works.md`; a line
+  saying it holds runnable examples, built only in the `examples` profile,
+  is enough.
+- How you get the kernel's compiled code changed twice. A release now
+  carries a prebuilt build per platform, which `make fetch` installs. And
+  since erlang_wasm 0.25.0 a unit loads on any machine with the same OTP
+  release; only the NIF is per platform. Two sections still say to build
+  on the target platform: "Package the upstream Linux kernel for
+  deployment" in `README.md` and "Keep a Linux kernel for deployment" in
+  `docs/getting-started.md`.
+- The release process now has moving parts that are written down only in
+  workflow comments: tagging `v<vsn>` runs `.github/workflows/release.yml`,
+  which builds, boots and attaches the builds and creates the release from
+  the CHANGELOG section if it is missing; `workflow_dispatch` rebuilds for
+  an existing tag; `PREBUILT=0` turns the fetch off, as CI does. This
+  belongs in the CONTRIBUTING guide proposed in section 11.
+
+**Still open.** Questions 2 to 8 in section 13 have no answer yet.
+`README.md`'s "What to expect" is still measured on erlang_wasm 0.16.0.
+
+**Proposed before 0.3.0.**
+
+1. Both deployment sections: say a release carries the archive per
+   platform, that the unit inside fits any machine with the same OTP
+   release, and that `make kernel-artifact` is for a kernel or OTP the
+   release was not built for.
+2. CHANGELOG: turn Unreleased into 0.3.0. The unit format change is
+   breaking, so a minor version.
+
+**After 0.3.0.** Everything in section 14 from step 4, with the release
+process added to CONTRIBUTING, and the `examples/` line in how-it-works.
