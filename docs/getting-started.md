@@ -116,6 +116,40 @@ writing to one disk break its file system.
 ok
 ```
 
+## Choose a backend
+
+The kernel runs on one of three backends, chosen per machine. Everything
+else is the same on all three: the guest, this API, and the snapshots,
+which restore on any backend whatever saved them.
+
+```erlang
+{ok, A} = unkernel_beam:boot(#{}),                    % wasm, the default
+{ok, B} = unkernel_beam:boot(#{backend => wasmtime}),
+{ok, C} = unkernel_beam:boot(#{backend => nif}).
+```
+
+```sh
+make run                    # wasm
+make run BACKEND=wasmtime
+make run BACKEND=nif
+UNKERNEL_BACKEND=nif make shell   # the default for every boot/1 of the node
+```
+
+| | `wasm` (default) | `wasmtime` | `nif` |
+| --- | --- | --- | --- |
+| What runs the kernel | Erlang: hot functions compiled to BEAM code, the rest interpreted | Wasmtime's JIT, in a NIF | C compiled ahead of time by wasm2nif, in a NIF |
+| You need | OTP 29; `make unit` once for speed | A C compiler and curl | A C compiler; `make nif` once per kernel |
+| First command, fresh node | 2 to 3 s | 0.6 to 0.9 s | 0.14 s |
+| Package lookup in Alpine | 25 s | 0.42 s | 0.47 s |
+| Node memory, 512 MiB guest | About 1.1 GB | About 560 MiB | About 150 MiB |
+| Native code in the node | None | Yes, with a JIT | Yes, no JIT |
+| Guest JIT (`jit => true`) | Yes | No | No |
+
+Measured on an Apple M5 Pro. Pick `wasm` to keep native code out of the
+node, `wasmtime` for the fastest long-running guest programs, and `nif`
+for fast starts and small memory where a JIT is not allowed.
+[Performance](performance.md#the-compiled-kernel-nif) has the details.
+
 ## Boot on the compiled kernel
 
 The `nif` backend runs the kernel compiled ahead of time to C by
