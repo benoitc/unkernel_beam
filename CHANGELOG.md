@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- An example opens a shell on a guest machine in a web browser. Each
+  browser tab gets a shell of its own, which starts with a line saying
+  which version, backend and kernel it runs on. It listens on this
+  computer only, on port 8722 unless you choose another, and can require a
+  token. Start it with `make web-shell`, or from Erlang in the new
+  `examples` profile, which brings in the Livery web server only for
+  examples. See "Open a guest shell in a web browser" in the docs.
+
 ## 0.2.0 - 2026-12-14
 
 ### New

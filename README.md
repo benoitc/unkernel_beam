@@ -98,6 +98,9 @@ make freebsd unit                      # 5 MB and 52 MB, pinned by hash
 make run KERNEL=freebsd                # FreeBSD 16.0-CURRENT, arm64 programs
 ```
 
+To open a shell on a guest from a web browser, with a page and a WebSocket
+served by Livery, see [Open a guest shell in a web browser](docs/web-shell.md).
+
 Or put the console on a TCP port and connect from any terminal:
 
 ```sh
