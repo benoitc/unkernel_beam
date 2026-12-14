@@ -72,7 +72,7 @@
       <section id="nif" class="usage-panel" aria-labelledby="nif-title">
         <div class="explanation">
           <h3 id="nif-title">Boot on the compiled kernel</h3>
-          <p>The <code>nif</code> backend runs the kernel compiled ahead of time to C by <code>wasm2nif</code> and loaded as a NIF: no JIT and no executable memory mapped at run time, and a machine answers its first command in about 0.14 s. Build it once per kernel with a C compiler, then boot as usual.</p>
+          <p>With the <code>nif</code> backend, the Linux kernel is turned into native machine code once, when you build it, rather than while it runs. A machine answers its first command in about 0.14 s and uses little memory, and no code is generated while it runs, which some locked-down hosts require. The one-time build needs a C compiler.</p>
           <a href="docs/getting-started.html#boot-on-the-compiled-kernel">Compiled kernel guide</a>
           <a href="docs/performance.html#the-compiled-kernel-nif">How the backends compare</a>
         </div>
@@ -160,25 +160,25 @@ end.</code></pre>
 
     <section class="compare" aria-labelledby="compare-title">
       <h2 id="compare-title">Choose a backend</h2>
-      <p>Every machine picks how its kernel runs, with <code>backend =&gt;</code> in <code>boot/1</code> or <code>BACKEND=</code> on <code>make run</code>. The guest, the API and the snapshots are the same on all three: a snapshot saved on one restores on the others.</p>
+      <p>Each machine chooses how its Linux kernel is run: <code>backend =&gt;</code> in <code>boot/1</code>, or <code>BACKEND=</code> with <code>make run</code>. Everything else works the same with all three: the Linux guest, the Erlang functions you call, and saved snapshots, which you can restore with a different backend from the one that saved them.</p>
       <div class="table-wrap" tabindex="0">
         <table>
           <thead>
-            <tr><th scope="col"></th><th scope="col">Compiled kernel<br><code>nif</code></th><th scope="col">Wasmtime<br><code>wasmtime</code></th><th scope="col">erlang_wasm<br><code>wasm</code>, the default</th></tr>
+            <tr><th scope="col"></th><th scope="col">Compiled kernel<br><code>nif</code></th><th scope="col">Wasmtime<br><code>wasmtime</code></th><th scope="col">Pure Erlang<br><code>wasm</code>, the default</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">What runs the kernel</th><td>C compiled ahead of time by <code>wasm2nif</code>, loaded as a NIF</td><td>Cranelift, a JIT, in a NIF</td><td>Erlang: its hot functions compiled to BEAM code, the rest interpreted</td></tr>
-            <tr><th scope="row">You need</th><td>A C compiler; <code>make nif</code> once per kernel</td><td>A C compiler and curl; Wasmtime is downloaded once</td><td>Erlang/OTP 29 only; <code>make unit</code> once for speed</td></tr>
+            <tr><th scope="row">How the kernel runs</th><td>Turned into native code once, when you build it</td><td>Turned into native code while it runs, by the Wasmtime engine</td><td>Run by Erlang itself: its busiest parts prepared in advance, the rest read step by step</td></tr>
+            <tr><th scope="row">What you install</th><td>A C compiler; run <code>make nif</code> once per kernel</td><td>A C compiler and curl; Wasmtime downloads itself once</td><td>Nothing beyond Erlang/OTP 29; <code>make unit</code> once makes it faster</td></tr>
             <tr><th scope="row">Start it</th><td><code>make run BACKEND=nif</code></td><td><code>make run BACKEND=wasmtime</code></td><td><code>make run</code></td></tr>
-            <tr><th scope="row">First command, fresh node</th><td>0.14 s</td><td>0.6 to 0.9 s</td><td>2 to 3 s</td></tr>
-            <tr><th scope="row">Package lookup in Alpine</th><td>0.47 s</td><td>0.42 s</td><td>25 s</td></tr>
-            <tr><th scope="row">Node memory, 512 MiB guest</th><td>About 150 MiB</td><td>About 560 MiB</td><td>About 1.1 GB</td></tr>
-            <tr><th scope="row">Native code in the node</th><td>Yes, without a JIT or executable memory</td><td>Yes, with a JIT</td><td>None: a defect raises in one process</td></tr>
-            <tr><th scope="row">Guest JIT (<code>jit =&gt; true</code>)</th><td>No</td><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">First answer after starting</th><td>0.14 s</td><td>0.6 to 0.9 s</td><td>2 to 3 s</td></tr>
+            <tr><th scope="row">A package search in Alpine</th><td>0.47 s</td><td>0.42 s</td><td>25 s</td></tr>
+            <tr><th scope="row">Memory used, for a 512 MiB guest</th><td>About 150 MiB</td><td>About 560 MiB</td><td>About 1.1 GB</td></tr>
+            <tr><th scope="row">Code outside Erlang's safety net</th><td>Yes, built in advance; nothing is generated while it runs</td><td>Yes, and code is generated while it runs</td><td>No: a fault stays inside one Erlang process</td></tr>
+            <tr><th scope="row">Speeds up guest programs as they run (<code>jit =&gt; true</code>)</th><td>No</td><td>No</td><td>Yes</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Measured on an Apple M5 Pro with the base system, except the lookup and the memory, measured in Alpine. Pick <code>nif</code> for fast starts and small memory where a JIT is not allowed, <code>wasmtime</code> for the fastest long-running guest programs, and <code>wasm</code> to keep native code out of the node. <a href="docs/performance.html#the-compiled-kernel-nif">Performance and trade-offs</a></p>
+      <p class="note">Measured on an Apple M5 Pro: the first answer with the base system, the search and the memory with Alpine. Choose <code>nif</code> to start fast and use little memory, also on hosts that forbid generating code while running; <code>wasmtime</code> when guests run long, heavy programs; <code>wasm</code> to keep everything inside Erlang. <a href="docs/performance.html#the-compiled-kernel-nif">Performance and trade-offs</a></p>
     </section>
   </main>
 

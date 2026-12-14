@@ -4,31 +4,35 @@
 
 ### New
 
-- A third backend, `nif`, runs the kernel compiled ahead of time to native
-  code by wasm2nif. A machine answers its first command in about 0.14 s
-  from a fresh node and a restored one in about 33 ms, it takes a quarter
-  to a half of the memory it takes on Wasmtime, and nothing is compiled
-  while the node runs: no JIT, no executable memory. Guest programs run 11
-  to 17% slower than on Wasmtime. You build it once per kernel and host
-  with `make nif` (Linux) and `make nif-freebsd`, which need a C compiler;
-  `make kernel-artifact` packs it for hosts without one.
-- A snapshot saved on any backend restores on any other.
+- A third way to run the kernel, the `nif` backend: wasm2nif turns the
+  kernel into native machine code once, when you build it. A machine then
+  answers its first command in about 0.14 s, a restored machine in about
+  33 ms, and it uses a quarter to a half of the memory it uses with
+  Wasmtime. No code is generated while it runs, which some locked-down
+  hosts require. Programs inside the guest run 11 to 17% slower than with
+  Wasmtime. You build it once per kernel with `make nif` (Linux) and
+  `make nif-freebsd`, which need a C compiler; `make kernel-artifact`
+  includes it for hosts that have none.
+- A snapshot saved with any backend can be restored with any other.
 - The Linux kernel is now Unkernel 0.3.0-261211-8c60aa6, and the FreeBSD
-  kernel the build of December 5 (kernel 6fb6d50), which adds sound and
-  virtio drivers; the host reports both devices as absent.
-- `bench/backends` compares the three backends on boot, restore, a package
-  lookup and busy workers.
+  kernel the build of December 5 (kernel 6fb6d50). The new FreeBSD kernel
+  has drivers for sound and for virtio devices; the host tells it that
+  neither device is present.
+- A new benchmark, `bench/backends`, compares the three backends on start
+  time, restore time, a package search and many busy machines.
 
 ### Fixed
 
-- The first command after a restore could fail with a reset connection,
-  about one restore in four with FreeBSD on Wasmtime: the restored kernel
-  dropped the connection the host had just opened. It now keeps it.
-- Ctrl-C at the console opened the Erlang node's break menu, and the next
-  key typed stopped the node. It now goes to the guest's program, as in
-  `npx unkernel`, and the node `make run` starts ignores it.
-- Stopping a machine now waits until its kernel has stopped running before
-  freeing its memory.
+- The first command after restoring a snapshot could fail with a reset
+  connection, about once in four restores with FreeBSD on Wasmtime: the
+  restored kernel closed the connection the host had just opened. It now
+  keeps it.
+- Pressing Ctrl-C in the console opened Erlang's emergency menu, and the
+  next key stopped the whole node. Ctrl-C now reaches the program running
+  in the guest, as with `npx unkernel`, and can no longer stop the node
+  that `make run` starts.
+- Stopping a machine now waits for its kernel to finish before releasing
+  the machine's memory.
 - Fetching a distro image no longer prints compiler warnings.
 
 ### Upgrading

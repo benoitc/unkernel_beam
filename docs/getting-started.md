@@ -118,9 +118,10 @@ ok
 
 ## Choose a backend
 
-The kernel runs on one of three backends, chosen per machine. Everything
-else is the same on all three: the guest, this API, and the snapshots,
-which restore on any backend whatever saved them.
+Each machine chooses how its Linux kernel is run, its backend. Everything
+else works the same with all three: the Linux guest, the functions on this
+page, and saved snapshots, which you can restore with a different backend
+from the one that saved them.
 
 ```erlang
 {ok, A} = unkernel_beam:boot(#{}),                    % wasm, the default
@@ -137,26 +138,28 @@ UNKERNEL_BACKEND=nif make shell   # the default for every boot/1 of the node
 
 | | `wasm` (default) | `wasmtime` | `nif` |
 | --- | --- | --- | --- |
-| What runs the kernel | Erlang: hot functions compiled to BEAM code, the rest interpreted | Wasmtime's JIT, in a NIF | C compiled ahead of time by wasm2nif, in a NIF |
-| You need | OTP 29; `make unit` once for speed | A C compiler and curl | A C compiler; `make nif` once per kernel |
-| First command, fresh node | 2 to 3 s | 0.6 to 0.9 s | 0.14 s |
-| Package lookup in Alpine | 25 s | 0.42 s | 0.47 s |
-| Node memory, 512 MiB guest | About 1.1 GB | About 560 MiB | About 150 MiB |
-| Native code in the node | None | Yes, with a JIT | Yes, no JIT |
-| Guest JIT (`jit => true`) | Yes | No | No |
+| How the kernel runs | Run by Erlang itself: its busiest parts prepared in advance, the rest read step by step | Turned into native code while it runs, by the Wasmtime engine | Turned into native code once, when you build it |
+| What you install | Nothing beyond OTP 29; `make unit` once makes it faster | A C compiler and curl | A C compiler; `make nif` once per kernel |
+| First answer after starting | 2 to 3 s | 0.6 to 0.9 s | 0.14 s |
+| A package search in Alpine | 25 s | 0.42 s | 0.47 s |
+| Memory used, for a 512 MiB guest | About 1.1 GB | About 560 MiB | About 150 MiB |
+| Code outside Erlang's safety net | No | Yes, generated while it runs | Yes, built in advance |
+| Speeds up guest programs as they run (`jit => true`) | Yes | No | No |
 
-Measured on an Apple M5 Pro. Pick `wasm` to keep native code out of the
-node, `wasmtime` for the fastest long-running guest programs, and `nif`
-for fast starts and small memory where a JIT is not allowed.
+Measured on an Apple M5 Pro. Choose `wasm` to keep everything inside
+Erlang, `wasmtime` when guests run long, heavy programs, and `nif` to start
+fast and use little memory, also on hosts that forbid generating code while
+running.
 [Performance](performance.md#the-compiled-kernel-nif) has the details.
 
 ## Boot on the compiled kernel
 
-The `nif` backend runs the kernel compiled ahead of time to C by
-[wasm2nif](https://github.com/benoitc/wasm2nif) and loaded as a NIF. Use
-it when boot and restore time matter, or when your host forbids a JIT: a
-machine reaches its first command in about 0.15 s, and nothing is compiled
-while the node runs. It needs a C compiler once, to build the NIF:
+With the `nif` backend, [wasm2nif](https://github.com/benoitc/wasm2nif)
+turns the Linux kernel into native machine code once, when you build it.
+Use it when start and restore times matter, or on a host that forbids
+generating code while a program runs: a machine answers its first command
+in about 0.15 s, and nothing is generated while it runs. The one-time
+build needs a C compiler:
 
 ```sh
 make nif            # priv/uk_linux_nif.{beam,so}, about a minute
