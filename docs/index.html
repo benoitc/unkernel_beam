@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Boot a real Linux kernel compiled to WebAssembly from Erlang. Watch Alpine and Python run on Wasmtime, then embed a guest in your own BEAM application.">
+  <meta name="description" content="Boot a real Linux kernel compiled to WebAssembly from Erlang, on erlang_wasm, Wasmtime or a kernel compiled ahead of time to native code. Watch Alpine and Python run, then embed a guest in your own BEAM application.">
   <meta name="theme-color" content="#11131b">
   <title>unkernel_beam · Linux on the BEAM</title>
   <link rel="icon" href="assets/terminal.svg" type="image/svg+xml">
@@ -30,8 +30,8 @@
     <section class="hero" aria-labelledby="headline">
       <div class="intro">
         <h1 id="headline">Linux on<br> the <em>BEAM.</em></h1>
-        <p>Boot a real Linux kernel compiled to WebAssembly from Erlang. Run it on <code>erlang_wasm</code> or Wasmtime, then work in the guest shell or drive it from your application.</p>
-        <a class="cta" href="#quickstart">Get started</a>
+        <p>Boot a real Linux kernel compiled to WebAssembly from Erlang. Run it on <code>erlang_wasm</code>, on Wasmtime, or compiled ahead of time to native code with <code>wasm2nif</code>, then work in the guest shell or drive it from your application.</p>
+        <a class="cta" href="#nif">Get started</a>
       </div>
 
       <figure class="demo" aria-labelledby="demo-title">
@@ -64,9 +64,40 @@
     <section class="usage" aria-labelledby="usage-title">
       <h2 id="usage-title">Use unkernel_beam</h2>
       <nav class="tabs" aria-label="Usage examples" data-tabs>
+        <a id="tab-nif" href="#nif">Compiled kernel</a>
         <a id="tab-quickstart" href="#quickstart">Quickstart</a>
         <a id="tab-embedded" href="#embedded">Embedded usage</a>
       </nav>
+
+      <section id="nif" class="usage-panel" aria-labelledby="nif-title">
+        <div class="explanation">
+          <h3 id="nif-title">Boot on the compiled kernel</h3>
+          <p>With the <code>nif</code> backend, the Linux kernel is turned into native machine code once, when you build it, rather than while it runs. A machine answers its first command in about 0.14 s and uses little memory, and no code is generated while it runs, which some locked-down hosts require. The one-time build needs a C compiler.</p>
+          <a href="docs/getting-started.html#boot-on-the-compiled-kernel">Compiled kernel guide</a>
+          <a href="docs/performance.html#the-compiled-kernel-nif">How the backends compare</a>
+        </div>
+        <div class="snippets">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Host shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>make nif
+make run BACKEND=nif DISTRO=alpine</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Erlang shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>{ok, Vm} = unkernel_beam:boot(#{backend =&gt; nif}).
+{ok, #{exit_code := 0, stdout := Out}} =
+    unkernel_beam:exec(Vm, "uname", ["-sm"]),
+io:put_chars(Out).</code></pre>
+          </div>
+          <p class="note"><code>make nif</code> takes about a minute; <code>make nif-freebsd</code> builds the FreeBSD kernel's. Run it again after a kernel upgrade. Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to quit; <kbd>Ctrl</kbd>+<kbd>C</kbd> goes to the guest.</p>
+        </div>
+      </section>
 
       <section id="quickstart" class="usage-panel" aria-labelledby="quickstart-title">
         <div class="explanation">
@@ -125,6 +156,29 @@ end.</code></pre>
           <p class="note">The first command waits for the guest to become ready. Reuse the machine handle for more commands, or attach a prepared Alpine disk to run Python inside the guest.</p>
         </div>
       </section>
+    </section>
+
+    <section class="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">Choose a backend</h2>
+      <p>Each machine chooses how its Linux kernel is run: <code>backend =&gt;</code> in <code>boot/1</code>, or <code>BACKEND=</code> with <code>make run</code>. Everything else works the same with all three: the Linux guest, the Erlang functions you call, and saved snapshots, which you can restore with a different backend from the one that saved them.</p>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Compiled kernel<br><code>nif</code></th><th scope="col">Wasmtime<br><code>wasmtime</code></th><th scope="col">Pure Erlang<br><code>wasm</code>, the default</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">How the kernel runs</th><td>Turned into native code once, when you build it</td><td>Turned into native code while it runs, by the Wasmtime engine</td><td>Run by Erlang itself: its busiest parts prepared in advance, the rest read step by step</td></tr>
+            <tr><th scope="row">What you install</th><td>A C compiler; run <code>make nif</code> once per kernel</td><td>A C compiler and curl; Wasmtime downloads itself once</td><td>Nothing beyond Erlang/OTP 29; <code>make unit</code> once makes it faster</td></tr>
+            <tr><th scope="row">Start it</th><td><code>make run BACKEND=nif</code></td><td><code>make run BACKEND=wasmtime</code></td><td><code>make run</code></td></tr>
+            <tr><th scope="row">First answer after starting</th><td>0.14 s</td><td>0.6 to 0.9 s</td><td>2 to 3 s</td></tr>
+            <tr><th scope="row">A package search in Alpine</th><td>0.47 s</td><td>0.42 s</td><td>25 s</td></tr>
+            <tr><th scope="row">Memory used, for a 512 MiB guest</th><td>About 150 MiB</td><td>About 560 MiB</td><td>About 1.1 GB</td></tr>
+            <tr><th scope="row">Code outside Erlang's safety net</th><td>Yes, built in advance; nothing is generated while it runs</td><td>Yes, and code is generated while it runs</td><td>No: a fault stays inside one Erlang process</td></tr>
+            <tr><th scope="row">Speeds up guest programs as they run (<code>jit =&gt; true</code>)</th><td>No</td><td>No</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Measured on an Apple M5 Pro: the first answer with the base system, the search and the memory with Alpine. Choose <code>nif</code> to start fast and use little memory, also on hosts that forbid generating code while running; <code>wasmtime</code> when guests run long, heavy programs; <code>wasm</code> to keep everything inside Erlang. <a href="docs/performance.html#the-compiled-kernel-nif">Performance and trade-offs</a></p>
     </section>
   </main>
 

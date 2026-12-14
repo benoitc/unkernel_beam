@@ -13,6 +13,7 @@ WebAssembly toolchain.
 git clone https://github.com/benoitc/unkernel_beam
 cd unkernel_beam
 make fetch    # downloads unkernel.wasm (13 MB) from npm, once
+make unit     # optional: compiles the kernel's boot code, a few minutes, once
 make shell    # compiles, then an Erlang shell with everything loaded
 ```
 
@@ -38,10 +39,11 @@ Linux unkernel 7.3.8+ #bdb9ff8723eb Tue Dec  8 09:12:39 UTC 2026 aarch64 Linux
 ok
 ```
 
-The first program waits for the base system to boot: about 40 seconds on
-an Apple M4 Pro, longer on a slower machine;
-the shell says the command is taking a long time, which is expected. After
-that, each program takes a few seconds.
+The first program waits for the base system to boot: 2 to 3 seconds with
+the kernel's compiled code (`make unit`), about 20 seconds without it, on
+an Apple M5 Pro, and longer on a slower machine. Without it the shell may
+say the command is taking a long time, which is expected. Later programs
+do not wait for the boot.
 
 ## Share a directory
 
@@ -102,10 +104,10 @@ disks, console and network, and they run at the same time:
 
 A machine runs one task at a time, so it keeps at most one core busy.
 The machines running one kernel share its code, which the node loads once.
-Each machine adds about 450 MB to the node with the kernel's compiled code
-(`make unit`), and about 1.2 GB without. Give each machine its own data disk and
-its own console port: two machines writing to one disk break its file
-system.
+Each machine adds about 350 MiB to the node with the kernel's compiled code
+(`make unit`), and about 500 MiB without (Apple M5 Pro, the base system).
+Give each machine its own data disk and its own console port: two machines
+writing to one disk break its file system.
 
 ## Stop
 
@@ -114,13 +116,50 @@ system.
 ok
 ```
 
+## Choose a backend
+
+Each machine chooses how its Linux kernel is run, its backend. Everything
+else works the same with all three: the Linux guest, the functions on this
+page, and saved snapshots, which you can restore with a different backend
+from the one that saved them.
+
+```erlang
+{ok, A} = unkernel_beam:boot(#{}),                    % wasm, the default
+{ok, B} = unkernel_beam:boot(#{backend => wasmtime}),
+{ok, C} = unkernel_beam:boot(#{backend => nif}).
+```
+
+```sh
+make run                    # wasm
+make run BACKEND=wasmtime
+make run BACKEND=nif
+UNKERNEL_BACKEND=nif make shell   # the default for every boot/1 of the node
+```
+
+| | `wasm` (default) | `wasmtime` | `nif` |
+| --- | --- | --- | --- |
+| How the kernel runs | Run by Erlang itself: its busiest parts prepared in advance, the rest read step by step | Turned into native code while it runs, by the Wasmtime engine | Turned into native code once, when you build it |
+| What you install | Nothing beyond OTP 29; `make unit` once makes it faster | A C compiler and curl | A C compiler; `make nif` once per kernel |
+| First answer after starting | 2 to 3 s | 0.6 to 0.9 s | 0.14 s |
+| A package search in Alpine | 25 s | 0.42 s | 0.47 s |
+| Memory used, for a 512 MiB guest | About 1.1 GB | About 560 MiB | About 150 MiB |
+| Code outside Erlang's safety net | No | Yes, generated while it runs | Yes, built in advance |
+| Speeds up guest programs as they run (`jit => true`) | Yes | No | No |
+
+Measured on an Apple M5 Pro. Choose `wasm` to keep everything inside
+Erlang, `wasmtime` when guests run long, heavy programs, and `nif` to start
+fast and use little memory, also on hosts that forbid generating code while
+running.
+[Performance](performance.md#the-compiled-kernel-nif) has the details.
+
 ## Boot on the compiled kernel
 
-The `nif` backend runs the kernel compiled ahead of time to C by
-[wasm2nif](https://github.com/benoitc/wasm2nif) and loaded as a NIF. Use
-it when boot and restore time matter, or when your host forbids a JIT: a
-machine reaches its first command in about 0.15 s, and nothing is compiled
-while the node runs. It needs a C compiler once, to build the NIF:
+With the `nif` backend, [wasm2nif](https://github.com/benoitc/wasm2nif)
+turns the Linux kernel into native machine code once, when you build it.
+Use it when start and restore times matter, or on a host that forbids
+generating code while a program runs: a machine answers its first command
+in about 0.15 s, and nothing is generated while it runs. The one-time
+build needs a C compiler:
 
 ```sh
 make nif            # priv/uk_linux_nif.{beam,so}, about a minute
