@@ -26,7 +26,7 @@ guide's notes before letting another computer reach it.
 """.
 -behaviour(ws_handler).
 
--export([start/0, start/1, stop/1, main/1, handler/2]).
+-export([start/0, start/1, stop/1, main/1, args/1, handler/2]).
 -export([init/2, handle_in/2, handle_info/2, terminate/2]).
 
 -define(PORT, 8722).
@@ -99,17 +99,22 @@ port(Opts) ->
 -doc """
 Serve until the node stops: what `make web-shell` runs. `Args`, as the
 command line gives them: `port=N`, `backend=nif|wasmtime|wasm`,
-`distro=alpine|debian` and `net`.
+`distro=alpine|debian`, `data=PATH` and `net`.
 """.
 main(Args) ->
-    Opts = lists:foldl(fun arg/2, #{machine => #{}}, [atom_to_list(A) || A <- Args]),
+    Opts = args(Args),
     {ok, _} = start(Opts),
     io:format("[uk_web_shell] serving on http://127.0.0.1:~b/; Ctrl-C quits~n", [port(Opts)]),
     receive after infinity -> ok end.
 
+-doc "The `start/1` options for `main/1`'s command line arguments.".
+args(Args) ->
+    lists:foldl(fun arg/2, #{machine => #{}}, [atom_to_list(A) || A <- Args]).
+
 arg("port=" ++ N, Opts) -> Opts#{port => list_to_integer(N)};
 arg("backend=" ++ B, #{machine := M} = Opts) -> Opts#{machine := M#{backend => list_to_atom(B)}};
 arg("distro=" ++ D, #{machine := M} = Opts) -> Opts#{machine := M#{distro => list_to_atom(D)}};
+arg("data=" ++ P, #{machine := M} = Opts) -> Opts#{machine := M#{data => P}};
 arg("net", #{machine := M} = Opts) -> Opts#{machine := M#{net => true}};
 arg(Other, _Opts) -> error({bad_argument, Other}).
 

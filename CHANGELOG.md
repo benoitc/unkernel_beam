@@ -8,7 +8,8 @@
   browser tab gets a shell of its own, which starts with a line saying
   which version, backend and kernel it runs on. It listens on this
   computer only, on port 8722 unless you choose another, and can require a
-  token. Start it with `make web-shell`, or from Erlang in the new
+  token. Start it with `make web-shell`, adding `DATA=file` to keep what
+  you install between starts, or from Erlang in the new
   `examples` profile, which brings in the Livery web server only for
   examples. See "Open a guest shell in a web browser" in the docs.
 

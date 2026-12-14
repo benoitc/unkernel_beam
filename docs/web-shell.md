@@ -16,7 +16,12 @@ serves until you press Ctrl-C:
 make web-shell                              # http://127.0.0.1:8722/
 make web-shell PORT=9000 BACKEND=nif        # another port, another backend
 make web-shell DISTRO=alpine NET=1          # Alpine, with a network
+make web-shell DISTRO=alpine NET=1 DATA=python.img   # keep what you install
 ```
+
+With `DATA`, what you install or write in the guest is kept in that file,
+and is there again the next time you start with the same `DATA`. The file
+is made the first time.
 
 From an Erlang shell instead: the example lives in its own rebar3 profile,
 `examples`, so Livery is only fetched when you use it:
