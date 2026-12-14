@@ -215,21 +215,33 @@ make run
 
 ## Keep a Linux kernel for deployment
 
-Run `make kernel-artifact` on the target platform with the OTP version used
-by the application. This fetches the pinned upstream kernel, compiles the hot
-functions with the runtime from `rebar.lock`, checks that the unit belongs to
-this kernel and loads successfully, and writes
-`_build/kernel-artifacts/linux.tar.gz`. Set `KERNEL_ARTIFACT` on the make
-command line to keep the archive at another path. The Linux boot CI job
-uploads this archive after its boot and restore tests pass.
+Each release carries the kernel packed for deployment, one archive per
+platform, as `unkernel-linux-<platform>-otp29.tar.gz` (Linux x86-64, Linux
+arm64, macOS on Apple silicon). Download the one for the machine you deploy
+to from the release page:
 
-Extract the archive into a staging directory and verify it there with
+```sh
+gh release download v0.3.0 -R benoitc/unkernel_beam -p 'unkernel-linux-x86_64-linux-gnu-otp29.tar.gz'
+```
+
+Extract it into a staging directory and verify it there with
 `shasum -a 256 -c SHA256SUMS`. Install the files under its `priv/` into
 the application's `priv/` at release assembly time. The runtime reads
 `unkernel.wasm` and `unkernel.wasm.unit` there, and `uk_linux_nif.so` and
-`uk_linux_nif.beam` for `backend => nif` when the archive has them. The
-kernel Wasm is portable; the NIF is built for one architecture and OS.
-Generate the compiled unit for each target runtime, OTP and architecture.
+`uk_linux_nif.beam` for `backend => nif`.
+
+- The kernel Wasm is portable.
+- The unit fits any machine with the same OTP release and erlang_wasm
+  version, whatever its operating system or processor.
+- The NIF fits only the platform in the archive's name.
+
+For a kernel, an OTP release or a platform the release was not built for,
+run `make kernel-artifact`. It fetches the pinned kernel, compiles the hot
+functions with the runtime from `rebar.lock`, checks that the unit belongs
+to this kernel and loads, packs the NIF when `make nif` built it, and
+writes `_build/kernel-artifacts/linux.tar.gz`. Set `KERNEL_ARTIFACT` on the
+make command line to keep the archive at another path.
+
 For an Alpine worker, `make alpine` also fetches the pinned Alpine disk.
 Prepared snapshots need that same disk available when restored.
 

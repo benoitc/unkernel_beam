@@ -43,7 +43,7 @@ Open <http://127.0.0.1:8722/>. The first shell waits for the machine to
 boot. Before its prompt, the page shows what you are connected to:
 
 ```text
-unkernel_beam 0.2.0, nif backend
+unkernel_beam 0.3.0, nif backend
 Linux unkernel 7.3.8+ #bdb9ff8723eb Tue Dec  8 09:12:39 UTC 2026 aarch64 Linux
 ```
 

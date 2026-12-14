@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-15
 
 ### New
 
@@ -26,7 +26,7 @@
   minutes with 3.5 GB of memory, for both kernels, where it took several
   minutes and 7 to 9 GB. It also loads on any machine with the same OTP
   release, so a release's prebuilt build works on every Mac, not only the
-  one it was built on.
+  one it was built on. Programs in the guest run 2 to 4% slower on it.
 
 ### Upgrading
 
