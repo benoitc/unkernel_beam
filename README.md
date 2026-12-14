@@ -15,7 +15,7 @@ the kernel's console as a terminal.
 
 ```text
 base ~ # uname -a
-Linux unkernel 7.3.8+ #3c60c9d1b216 Tue Dec  8 00:03:03 UTC 2026 aarch64 Linux
+Linux unkernel 7.3.8+ #bdb9ff8723eb Tue Dec  8 09:12:39 UTC 2026 aarch64 Linux
 ```
 
 A running machine saved to a file, and a new one started from it
