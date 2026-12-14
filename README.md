@@ -138,19 +138,20 @@ Python and other local clients can [manage workers over a Unix-domain socket](do
 
 ## Package the upstream Linux kernel for deployment
 
-Run `make kernel-artifact` to fetch the pinned kernel, build or reuse its
-optimized unit, and write `_build/kernel-artifacts/linux.tar.gz`. When `make
-nif` has built the kernel's NIF from the same kernel, the archive carries
-`priv/uk_linux_nif.so` and `priv/uk_linux_nif.beam` too, for hosts of the
-same architecture that have no C compiler. You can
-also download the `unkernel-linux-…` artifact from a GitHub Actions CI run
-after its Linux boot and restore tests pass.
+Each release carries the kernel packed for deployment, one archive per
+platform: `unkernel-linux-<platform>-otp29.tar.gz` for Linux x86-64, Linux
+arm64 and macOS on Apple silicon. Each holds the kernel, its compiled unit and
+its NIF, and was booted before it was published. The unit fits any machine
+with the same OTP release; the NIF fits only its own platform.
 
 Extract the archive and run `shasum -a 256 -c SHA256SUMS` in the extracted
-directory. Install `priv/unkernel.wasm` and `priv/unkernel.wasm.unit` together
-in the `unkernel_beam` application's `priv/` directory. The Wasm kernel is
-portable. Build the optimized unit on a platform matching the deployment's
-architecture, OTP and erlang_wasm version. [Deployment guide](docs/getting-started.md#keep-a-linux-kernel-for-deployment)
+directory. Install the files under its `priv/` in the `unkernel_beam`
+application's `priv/` directory.
+
+For a kernel, an OTP release or a platform the release was not built for,
+run `make kernel-artifact` instead: it fetches the pinned kernel, builds or
+reuses its unit, packs the NIF when `make nif` built it, and writes
+`_build/kernel-artifacts/linux.tar.gz`. [Deployment guide](docs/getting-started.md#keep-a-linux-kernel-for-deployment)
 
 To boot the 64 MiB Alpine configuration, follow [A small Linux worker on the BEAM](docs/small-linux-worker.md).
 For agent and CI workloads, see [Performance and worker sizing](docs/performance.md)
