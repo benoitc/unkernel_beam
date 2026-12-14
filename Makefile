@@ -106,9 +106,11 @@ priv/%.erofs: priv/unkernel.version
 # boots that distro instead of the base shell, DATA=PATH keeps its changes
 # on a data disk there, NET=1 gives the guest a network, and RESTORE=FILE
 # starts from a snapshot instead.
+# Ctrl-C goes to the guest's programs; +Bi makes the node ignore SIGINT too,
+# so the key never stops it, even on a terminal whose keys stay on.
 run: all $(if $(DISTRO),priv/$(DISTRO).erofs) $(if $(filter freebsd,$(KERNEL)),priv/freebsd-minimal.uzip) \
      $(if $(filter nif,$(BACKEND)),nif-$(or $(KERNEL),linux))
-	erl -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
+	erl +Bi -noshell -pa _build/default/lib/*/ebin -s unkernel_beam main \
 	    $(if $(BACKEND),backend=$(BACKEND)) $(if $(KERNEL),kernel=$(KERNEL)) \
 	    $(if $(DISTRO),distro=$(DISTRO)) $(if $(DATA),data=$(DATA)) $(if $(NET),net) \
 	    $(if $(JIT),jit=$(JIT)) $(if $(MEMORY_MIB),memory_mib=$(MEMORY_MIB)) \

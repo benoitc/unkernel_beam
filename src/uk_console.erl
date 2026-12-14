@@ -14,6 +14,8 @@ The console has one terminal end, or none:
   by subscribing.
 
 Ctrl-] on a terminal end ends the session, as it does in `npx unkernel`.
+On `stdio`, Ctrl-C, Ctrl-Z and Ctrl-\ go to the guest's programs, not to
+the node.
 
 Any process can subscribe: it gets `{unkernel_output, Vm, Bytes}`, first
 everything kept since boot (the last MiB), then the output as it comes, as
@@ -66,7 +68,10 @@ init(Mode, Opts, Parent) ->
     loop(St).
 
 device(stdio, Owner, Vm) ->
-    _ = shell:start_interactive({noshell, raw}),
+    %% `{error, enotsup}' too, which its spec leaves out, where there is no
+    %% terminal to make raw: then there is none to take the keys of either.
+    Raw = shell:start_interactive({noshell, raw}),
+    _ = lists:member(Raw, [ok, {error, already_started}]) andalso keys_to_guest(),
     ok = io:setopts(standard_io, [binary, {encoding, latin1}]),
     spawn_link(fun() -> stdio_reader(Owner, Vm) end),
     stdio;
@@ -157,6 +162,47 @@ trim(St) ->
 
 quit(#st{owner = undefined}) -> ok;
 quit(#st{owner = Owner}) -> Owner ! uk_console_quit, ok.
+
+%%% ------------------------------------------------------------ terminal ---
+
+%% OTP's raw mode leaves the terminal's signal keys on: Ctrl-C reaches the
+%% node's BREAK handler, where the next key typed halts it, and never the
+%% guest. As `npx unkernel' does, the console turns them off while it owns
+%% the terminal, so the guest's tty gets Ctrl-C, Ctrl-Z and Ctrl-\ as bytes
+%% and signals its own programs. They come back when the console ends; a
+%% node that halts puts its terminal back as it found it anyway.
+keys_to_guest() ->
+    case tty_device() of
+        none ->
+            ok;
+        Dev ->
+            _ = stty(Dev, "-isig"),
+            Console = self(),
+            _ = spawn(fun() ->
+                              Ref = monitor(process, Console),
+                              receive {'DOWN', Ref, process, Console, _} -> stty(Dev, "isig") end
+                      end),
+            ok
+    end.
+
+%% The node's terminal, by name: what `stty' runs in has none of its own,
+%% as a port's program starts in a session of its own.
+tty_device() ->
+    case os:type() of
+        {unix, _} ->
+            Name = string:trim(os:cmd("ps -o tty= -p " ++ os:getpid())),
+            Dev = "/dev/" ++ Name,
+            case re:run(Name, "^[A-Za-z0-9/._-]+$", [{capture, none}]) =:= match
+                andalso element(1, file:read_file_info(Dev)) =:= ok of
+                true -> Dev;
+                false -> none
+            end;
+        _ ->
+            none
+    end.
+
+stty(Dev, Setting) ->
+    os:cmd("stty " ++ Setting ++ " < " ++ Dev ++ " 2>/dev/null").
 
 %%% ------------------------------------------------------------- readers ---
 
