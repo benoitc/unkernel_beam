@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Boot a real Linux kernel compiled to WebAssembly from Erlang. Watch Alpine and Python run on Wasmtime, then embed a guest in your own BEAM application.">
+  <meta name="description" content="Boot a real Linux kernel compiled to WebAssembly from Erlang, on erlang_wasm, Wasmtime or a kernel compiled ahead of time to native code. Watch Alpine and Python run, then embed a guest in your own BEAM application.">
   <meta name="theme-color" content="#11131b">
   <title>unkernel_beam · Linux on the BEAM</title>
   <link rel="icon" href="assets/terminal.svg" type="image/svg+xml">
@@ -30,8 +30,8 @@
     <section class="hero" aria-labelledby="headline">
       <div class="intro">
         <h1 id="headline">Linux on<br> the <em>BEAM.</em></h1>
-        <p>Boot a real Linux kernel compiled to WebAssembly from Erlang. Run it on <code>erlang_wasm</code> or Wasmtime, then work in the guest shell or drive it from your application.</p>
-        <a class="cta" href="#quickstart">Get started</a>
+        <p>Boot a real Linux kernel compiled to WebAssembly from Erlang. Run it on <code>erlang_wasm</code>, on Wasmtime, or compiled ahead of time to native code with <code>wasm2nif</code>, then work in the guest shell or drive it from your application.</p>
+        <a class="cta" href="#nif">Get started</a>
       </div>
 
       <figure class="demo" aria-labelledby="demo-title">
@@ -64,9 +64,40 @@
     <section class="usage" aria-labelledby="usage-title">
       <h2 id="usage-title">Use unkernel_beam</h2>
       <nav class="tabs" aria-label="Usage examples" data-tabs>
+        <a id="tab-nif" href="#nif">Compiled kernel</a>
         <a id="tab-quickstart" href="#quickstart">Quickstart</a>
         <a id="tab-embedded" href="#embedded">Embedded usage</a>
       </nav>
+
+      <section id="nif" class="usage-panel" aria-labelledby="nif-title">
+        <div class="explanation">
+          <h3 id="nif-title">Boot on the compiled kernel</h3>
+          <p>The <code>nif</code> backend runs the kernel compiled ahead of time to C by <code>wasm2nif</code> and loaded as a NIF: no JIT and no executable memory mapped at run time, and a machine answers its first command in about 0.14 s. Build it once per kernel with a C compiler, then boot as usual.</p>
+          <a href="docs/getting-started.html#boot-on-the-compiled-kernel">Compiled kernel guide</a>
+          <a href="docs/performance.html#the-compiled-kernel-nif">How the backends compare</a>
+        </div>
+        <div class="snippets">
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Host shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>make nif
+make run BACKEND=nif DISTRO=alpine</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar">
+              <span>Erlang shell</span>
+              <button type="button" class="copy" hidden>Copy</button>
+            </div>
+            <pre tabindex="0"><code>{ok, Vm} = unkernel_beam:boot(#{backend =&gt; nif}).
+{ok, #{exit_code := 0, stdout := Out}} =
+    unkernel_beam:exec(Vm, "uname", ["-sm"]),
+io:put_chars(Out).</code></pre>
+          </div>
+          <p class="note"><code>make nif</code> takes about a minute; <code>make nif-freebsd</code> builds the FreeBSD kernel's. Run it again after a kernel upgrade. Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to quit; <kbd>Ctrl</kbd>+<kbd>C</kbd> goes to the guest.</p>
+        </div>
+      </section>
 
       <section id="quickstart" class="usage-panel" aria-labelledby="quickstart-title">
         <div class="explanation">

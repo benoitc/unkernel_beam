@@ -337,9 +337,11 @@ the expected lanes and digest and reported zero JIT compilation failures.
 | `uk_vm` | the machine: the instance, input, files, the vsock queue, parked tasks, snapshots and restores | `uk_boot_SUITE`, `uk_restore_SUITE` |
 | `uk_backend` | which backend a machine runs on, and what differs between them | `uk_backend_SUITE` |
 | `uk_wasm2nif` | the `nif` backend: the compiled kernel, checked against the kernel's bytes, and its instances | `uk_backend_SUITE`, every boot suite with `UNKERNEL_BACKEND=nif` |
-| `uk_host` | the kernel's imports | `uk_boot_SUITE` |
+| `uk_kernel` | a kernel kept resident between machines (`prewarm/1,2`): its module, and on `wasm` its compiled unit | `uk_boot_SUITE` |
+| `uk_host` | the kernel's imports | `uk_boot_SUITE`, `uk_vsock_keep_SUITE` |
+| `uk_jit` | the host side of kwemu's JIT, on `wasm` only (`jit => true`): compiles the guest's hot blocks and puts them in the kernel's table | `uk_jit_SUITE`, `uk_boot_SUITE` |
 | `uk_console` | the console: stdio, a TCP port, a log, or none; its subscribers | `uk_boot_SUITE` |
-| `uk_vsock` | the host's end of vsock: connections and listeners | `uk_vsock_SUITE` |
+| `uk_vsock` | the host's end of vsock: connections and listeners, and which ones a restored kernel keeps | `uk_vsock_SUITE`, `uk_vsock_keep_SUITE` |
 | `uk_tty` | the kwtty client: sessions, `exec`, `connect` | `uk_vsock_SUITE` |
 | `uk_9p` | the 9p server for shared directories, and its sessions in snapshots | `uk_9p_SUITE`, `uk_restore_SUITE` |
 | `uk_block` | the disks' files, their write generations, and the data disk made from the kernel's template | `uk_block_SUITE`, `uk_distro_SUITE` |
@@ -347,6 +349,7 @@ the expected lanes and digest and reported zero JIT compilation failures.
 | `uk_net` | the network: ARP, DHCP, DNS, ICMP, UDP flows, the TCP connections | `uk_net_SUITE`, `uk_boot_SUITE` |
 | `uk_net_tcp` | one TCP connection of the guest, over a host socket | `uk_net_SUITE` |
 | `uk_net_pkt` | frames: parsing, building, checksums | `uk_net_SUITE` |
+| `uk_control` | managing machines from outside the node, over a Unix-domain socket, one JSON request a line ([embedded worker guide](embedded-linux-worker.md)) | `uk_control_SUITE` |
 
 `uk_vsock_SUITE`, `uk_9p_SUITE` and `uk_net_SUITE` play the guest's side of
 the protocol in the test, so they run in seconds and need no kernel. `uk_boot_SUITE` boots

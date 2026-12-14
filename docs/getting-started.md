@@ -13,6 +13,7 @@ WebAssembly toolchain.
 git clone https://github.com/benoitc/unkernel_beam
 cd unkernel_beam
 make fetch    # downloads unkernel.wasm (13 MB) from npm, once
+make unit     # optional: compiles the kernel's boot code, a few minutes, once
 make shell    # compiles, then an Erlang shell with everything loaded
 ```
 
@@ -38,10 +39,11 @@ Linux unkernel 7.3.8+ #bdb9ff8723eb Tue Dec  8 09:12:39 UTC 2026 aarch64 Linux
 ok
 ```
 
-The first program waits for the base system to boot: about 40 seconds on
-an Apple M4 Pro, longer on a slower machine;
-the shell says the command is taking a long time, which is expected. After
-that, each program takes a few seconds.
+The first program waits for the base system to boot: 2 to 3 seconds with
+the kernel's compiled code (`make unit`), about 20 seconds without it, on
+an Apple M5 Pro, and longer on a slower machine. Without it the shell may
+say the command is taking a long time, which is expected. Later programs
+do not wait for the boot.
 
 ## Share a directory
 
@@ -102,10 +104,10 @@ disks, console and network, and they run at the same time:
 
 A machine runs one task at a time, so it keeps at most one core busy.
 The machines running one kernel share its code, which the node loads once.
-Each machine adds about 450 MB to the node with the kernel's compiled code
-(`make unit`), and about 1.2 GB without. Give each machine its own data disk and
-its own console port: two machines writing to one disk break its file
-system.
+Each machine adds about 350 MiB to the node with the kernel's compiled code
+(`make unit`), and about 500 MiB without (Apple M5 Pro, the base system).
+Give each machine its own data disk and its own console port: two machines
+writing to one disk break its file system.
 
 ## Stop
 
