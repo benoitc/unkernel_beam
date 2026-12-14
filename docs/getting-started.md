@@ -13,7 +13,7 @@ WebAssembly toolchain.
 git clone https://github.com/benoitc/unkernel_beam
 cd unkernel_beam
 make fetch    # downloads unkernel.wasm (13 MB) from npm, once
-make unit     # optional: compiles the kernel's boot code, a few minutes, once
+make unit     # optional: compiles the kernel's boot code, about two minutes, once
 make shell    # compiles, then an Erlang shell with everything loaded
 ```
 

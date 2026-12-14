@@ -20,6 +20,20 @@
   and OTP, and never replaces what you built yourself. `make fetch
   PREBUILT=0` fetches the kernel only.
 
+### Changed
+
+- erlang_wasm 0.25.0. The kernel's compiled code now builds in about two
+  minutes with 3.5 GB of memory, for both kernels, where it took several
+  minutes and 7 to 9 GB. It also loads on any machine with the same OTP
+  release, so a release's prebuilt build works on every Mac, not only the
+  one it was built on.
+
+### Upgrading
+
+- The format of compiled code changed: run `make unit` again, and
+  `make native-unit` if you use it. Until then the kernel boots
+  interpreted.
+
 ## 0.2.0 - 2026-12-14
 
 ### New

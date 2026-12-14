@@ -11,7 +11,7 @@ starts many programs, and every one of them is emulated.
 
 ```sh
 make freebsd   # priv/freebsd.wasm (5 MB) and priv/freebsd-minimal.uzip (52 MB)
-make unit      # its compiled code, with Linux's: a few minutes, 9 GB of memory
+make unit      # its compiled code, with Linux's: about two minutes, 3.5 GB of memory
 ```
 
 The Makefile pins the project's GitHub Pages deployment and verifies both

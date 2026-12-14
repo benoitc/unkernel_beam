@@ -23,7 +23,7 @@ package(SourceInfo, Extras, Output) ->
     Request = wasm_unit_file:request_digest(
         [I || L <- binary:split(Hot, <<"\n">>, [global]),
               {I, _} <- [string:to_integer(string:trim(L))], is_integer(I)]),
-    {ok, #{hash := Hash, request := Request, quality := full, functions := [_|_],
+    {ok, #{hash := Hash, request := Request, quality := full, units := [_|_],
            architecture := Arch, otp := OTP, version := Runtime}} = wasm_unit_file:decode(Unit),
     ok = wasm_jit:preload_unit(Unit, self()),
     {NifInfo, Nif} = nif(Hash),
