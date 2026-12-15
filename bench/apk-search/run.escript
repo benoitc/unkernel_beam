@@ -15,6 +15,13 @@ main([Index, Jit, Mode | Rest]) when
             filelib:wildcard("_build/default/checkouts/*/ebin"),
     ok = code:add_pathsa(Ebins),
     {ok, Bytes} = file:read_file(Index),
+    %% WASM_MAX_COMPILED_MODULES sizes erlang_wasm's pool of compiled-module
+    %% slots (0.26.0 and later), before the application starts.
+    case os:getenv("WASM_MAX_COMPILED_MODULES") of
+        false -> ok;
+        N -> ok = application:load(wasm),
+             ok = application:set_env(wasm, max_compiled_modules, list_to_integer(N))
+    end,
     T0 = erlang:monotonic_time(millisecond),
     %% UK_MEMORY chooses how the guest's memory is held; its unit must be built.
     Memory = list_to_atom(os:getenv("UK_MEMORY", "words64")),
@@ -36,6 +43,8 @@ main([Index, Jit, Mode | Rest]) when
             "dump" -> dump(Vm, Names, case Rest of [Dir] -> Dir; [] -> "." end);
             _ -> [lookup(Vm, I, Mode, Names) || I <- lists:seq(1, ?LOOKUPS)]
         end,
+        io:format("jit_stats=~w~n", [uk_jit:stats(Vm)]),
+        io:format("slots_loaded=~b/~b~n", slots()),
         io:format("load_end=~s~n", [load()])
     after
         unkernel_beam:stop(Vm)
@@ -44,6 +53,11 @@ main(_) ->
     io:format(standard_error,
               "usage: escript bench/apk-search/run.escript INDEX on|off time|sample|dump [DIR]~n", []),
     halt(2).
+
+%% How many of erlang_wasm's compiled-module slots hold loaded code, of all.
+slots() ->
+    Names = wasm_code_slots:slots(),
+    [length([M || M <- Names, code:is_loaded(M) =/= false]), length(Names)].
 
 fail(Msg) ->
     io:format(standard_error, "apk-search: ~s~n", [Msg]),

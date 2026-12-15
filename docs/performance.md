@@ -48,6 +48,43 @@ sixteen was the best count tested.** At 24, throughput fell and the median
 build took over four minutes. Host memory pressure stayed normal throughout.
 Counting how many guests fit in RAM would have missed that slowdown.
 
+## The guest JIT on several machines
+
+With `jit => true`, each block of guest code the JIT compiles becomes a
+compiled module on the node, and the node holds 256 of them unless you
+raise erlang_wasm's `max_compiled_modules`. One machine keeps about a
+hundred blocks live, so one machine fits. Several machines with the JIT on
+share the same 256 and run out: their blocks then take turns in the slots,
+and the guests run slower than with the JIT off.
+
+Raise the limit before the `wasm` application starts, in `sys.config`:
+
+```erlang
+[{wasm, [{max_compiled_modules, 1024}]}].
+```
+
+or on the command line: `erl -wasm max_compiled_modules 1024`. It is read
+once per node; a change needs a restart.
+
+Four Alpine machines with 512 MiB each, in one node, each running the
+offline `apk search -x python3` of `bench/apk-search` at the same time
+(Apple M5 Pro, OTP 29.1.3, erlang_wasm 0.26.0, load 2 to 12; second
+round, three runs each):
+
+| Guest JIT | Slots | Slots in use | Each lookup |
+|---|---:|---:|---:|
+| off | 256 | 8 | 24.0 s |
+| on | 256 | 256 | 43.4 s |
+| on | 1024 | about 520 | 26.4 s |
+
+- With the JIT on and 256 slots the lookups took 1.8 times as long as with
+  the JIT off.
+- 1024 slots removed most of that, but four machines still did not gain
+  from the JIT on this job. One machine alone did: 18.0 s against 22.5 s
+  without it.
+- With several machines on one node, either leave the JIT off or raise
+  `max_compiled_modules`, and measure your own workload.
+
 ## How much memory does a worker need?
 
 The 64 MiB guest passed five consecutive clean builds with at least 52.5% of

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- erlang_wasm 0.26.0. Nothing changes for you by default, and the
+  kernel's compiled code from 0.3.0 keeps working. It adds a setting for
+  how many compiled modules a node keeps, which matters when several
+  machines run the guest JIT in one node: with the default of 256 they run
+  out, and four such machines ran 1.8 times slower than with the JIT off.
+  "The guest JIT on several machines" in the performance guide says how to
+  raise it.
+
 ## 0.3.0 - 2026-12-15
 
 ### New
