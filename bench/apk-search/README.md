@@ -34,6 +34,8 @@ jit=off mode=time index=APKINDEX.tar.gz index_bytes=529922 index_sha256=...
 unit=wasm_code_1 ready_ms=6079 load_start=4.07 3.09 2.05
 ```
 
+A run ends with `jit_stats`, the guest JIT's blocks compiled, live and freed, and `slots_loaded`, how many of erlang_wasm's compiled-module slots hold code. Set `WASM_MAX_COMPILED_MODULES` to size that pool (erlang_wasm 0.26.0 and later).
+
 For a comparison, start a fresh node for every run, alternate the two sides, and write the load beside each figure. A sampled run is slower than a timed one: do not compare the two.
 
 ## Measure a branch of erlang_wasm
